@@ -107,7 +107,7 @@ def presentation_filename(club, kind, existing_names, today=None):
     return name
 
 
-def build_presentation_pdf(pages, manifest, title=""):
+def build_presentation_pdf(pages, manifest, title="JR & Co. Presentation"):
     """pages: [jpeg/png bytes], one proof per page. Returns PDF bytes with jrco-manifest.json attached
     (the same handoff the Photoshop presentation exporter makes, so the order form reads it)."""
     from PIL import Image
@@ -117,8 +117,8 @@ def build_presentation_pdf(pages, manifest, title=""):
 
     buf = io.BytesIO()
     c = rl_canvas.Canvas(buf, pageCompression=1)
-    if title:
-        c.setTitle(title)
+    c.setTitle(title or "JR & Co. Presentation")
+    c.setSubject(f"jrco-presentation:{manifest.get('presentationId', '')}")
     c.setAuthor("JR & Co.")
     c.setCreator("JR & Co. Headcover Studio")
     for raw in pages:
@@ -176,12 +176,13 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         if not data or len(data) > MAX_FLAT_BYTES or not data.startswith(b"\x89PNG"):
             return jsonify({"error": "The flat must be a PNG under 60 MB."}), 400
         name = re.sub(r'[\\/:*?"<>|]+', " ", (request.form.get("name") or "flat").strip())[:120] or "flat"
-        if not name.lower().endswith(".png"):
-            name += ".png"
+        name = re.sub(r"\.png$", "", name, flags=re.I)
+        sha = hashlib.sha256(data).hexdigest()
+        name = f"{name}__{sha[:32]}.png"   # <design>__<artworkVersion>.png, like the Photoshop exporter
         try:
             drive = get_drive()
             res = upload_bytes(io.BytesIO(data), name, "image/png", _exports_folder_id(drive), resumable=len(data) > 5 * 1024 * 1024)
-            return jsonify({"ok": True, "fileId": res["id"], "sha256": hashlib.sha256(data).hexdigest(), "fileName": name})
+            return jsonify({"ok": True, "fileId": res["id"], "sha256": sha, "fileName": name})
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] save flat failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
@@ -229,7 +230,7 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                 return jsonify({"needsChoice": True, "candidates": candidates})
             existing = [f.get("name", "") for f in list_children(drive, folder["id"])]
             fname = presentation_filename(club, kind, existing)
-            pdf = build_presentation_pdf(pages, manifest, title=fname[:-4])
+            pdf = build_presentation_pdf(pages, manifest)
             res = upload_bytes(io.BytesIO(pdf), fname, "application/pdf", folder["id"], resumable=len(pdf) > 5 * 1024 * 1024)
             try:
                 drive.files().update(fileId=res["id"], body={"description": "JR & Co. Headcover Studio presentation (upload this PDF on the order form)"},
