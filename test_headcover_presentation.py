@@ -50,6 +50,70 @@ class HeadcoverPresentationTests(unittest.TestCase):
                          "Peachtree GC – Headcover Picks – 2026-11-29 (2).pdf")
 
 
+class ShareTests(unittest.TestCase):
+    def setUp(self):
+        import logging
+        from flask import Flask
+        self.files = {}
+        files = self.files
+
+        class Call:
+            def __init__(self, fn):
+                self.fn = fn
+
+            def execute(self):
+                return self.fn()
+
+        class Files:
+            def list(self, q="", **k):
+                tok = q.split("value='")[1].split("'")[0]
+                return Call(lambda: {"files": [dict(id=i, **f) for i, f in files.items() if f.get("appProperties", {}).get("jrShare") == tok]})
+
+            def update(self, fileId, body=None, media_body=None, **k):
+                def run():
+                    files[fileId].update(body or {})
+                    if media_body is not None:
+                        files[fileId]["updated"] = True
+                    return {}
+                return Call(run)
+
+        class Drive:
+            def files(self):
+                return Files()
+
+        def upload(stream, name, mime, fid, resumable=False):
+            i = f"f{len(files)}"
+            files[i] = {"name": name, "parent": fid, "data": stream.read()}
+            return {"id": i}
+        app = Flask(__name__)
+        hs.register_routes(app, login_required=lambda f: f, get_drive=lambda: Drive(), send_cached_json=None, material_rows=None,
+                           list_children=lambda d, p: [{"id": "CS", "name": "CustomerShares", "mimeType": hs.FOLDER_MIME}],
+                           create_folder=lambda d, n, p: "NEW", upload_bytes=upload, logger=logging.getLogger())
+        self.c = app.test_client()
+
+    def test_share_then_page(self):
+        tok = "AbCdEfGhIjKlMnOpQrSt"
+        self.assertIn("on the way", self.c.get(f"/share/{tok}").get_data(as_text=True))
+        r = self.c.post("/api/headcover-studio/share", data={"token": tok, "club": "Peachtree Golf Club", "page0": (io.BytesIO(_jpeg("red")), "a.jpg")})
+        self.assertEqual(r.status_code, 200)
+        (f,) = self.files.values()
+        self.assertEqual((f["parent"], f["name"]), ("CS", "Peachtree Golf Club – JR & Co. Headcover Designs.pdf"))
+        self.assertNotIn(b"jrco-manifest", f["data"])
+        html = self.c.get(f"/share/{tok}").get_data(as_text=True)
+        self.assertIn("Peachtree Golf Club", html)
+        self.assertNotIn("drive", html.lower())
+        # a second save updates the same file (same link, latest designs)
+        import sys, types
+        g = types.ModuleType("googleapiclient"); h = types.ModuleType("googleapiclient.http")
+        h.MediaIoBaseUpload = lambda *a, **k: object(); sys.modules.setdefault("googleapiclient", g); sys.modules.setdefault("googleapiclient.http", h)
+        self.c.post("/api/headcover-studio/share", data={"token": tok, "club": "Peachtree Golf Club", "page0": (io.BytesIO(_jpeg("blue")), "a.jpg")})
+        self.assertEqual(len(self.files), 1)
+
+    def test_bad_token(self):
+        self.assertEqual(self.c.get("/share/..%2f..").status_code, 404)
+        self.assertEqual(self.c.post("/api/headcover-studio/share", data={"token": "short"}).status_code, 400)
+
+
 class FetchImageTests(unittest.TestCase):
     def test_blocks_private_and_non_web_links(self):
         for url in ["file:///etc/passwd", "http://127.0.0.1/x.png", "http://localhost/x.png", "http://169.254.169.254/latest", "ftp://x/y"]:

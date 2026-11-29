@@ -4,6 +4,8 @@ Headcover Studio backend (/headcover-studio page).
 The studio renders everything in the browser. The backend only:
   GET  /api/headcover-studio/materials   live Material Inventory names (+ vendor/color); furs = rows named "<Color> Fur"
   POST /api/headcover-studio/sheets      save a finished proof sheet into the club's customer folder
+  POST /api/headcover-studio/share      the customer's copy (proof pages only, nothing about Drive) behind a QR link
+  GET  /share/<token>                    public page the QR code opens (served on the app's domain as /designs/<token>)
   GET  /api/headcover-studio/fetch-image  fetch a logo picture by link for the paste button (sites block the browser)
   POST /api/headcover-studio/flats       store one design's flat PNG in Design/PresentationExports (-> Drive id + sha256)
   POST /api/headcover-studio/presentation  build the multi-page JR presentation PDF (one proof per page, with the
@@ -33,7 +35,9 @@ CUSTOMER_PARENT_ID = (
     os.environ.get("HEADCOVER_CUSTOMER_PARENT_ID") or "1ByURKxvYfdOvdlpCZRZVtB-ps15KYADR"
 ).strip()
 # folders in Design that are not customers
-NOT_CUSTOMERS = {"designtemplates", "presentationexports"}
+NOT_CUSTOMERS = {"designtemplates", "presentationexports", "customershares"}
+SHARES_FOLDER = "CustomerShares"
+SHARE_TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,48}$")
 FOLDER_MIME = "application/vnd.google-apps.folder"
 MAX_SHEET_BYTES = 25 * 1024 * 1024
 MAX_FLAT_BYTES = 60 * 1024 * 1024
@@ -196,6 +200,56 @@ def build_presentation_pdf(pages, manifest, title="JR & Co. Presentation"):
     return out.getvalue()
 
 
+def customer_pdf(pages, club):
+    """The customer's copy: the proof pages, a clean title, no manifest, no file ids, nothing internal."""
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas as rl_canvas
+    from PIL import Image
+    buf = io.BytesIO()
+    c = rl_canvas.Canvas(buf, pageCompression=1)
+    c.setTitle(f"{club} – Headcover Designs by JR & Co.")
+    c.setAuthor("JR & Co.")
+    c.setCreator("JR & Co.")
+    c.setProducer("JR & Co.")
+    c.setSubject("")
+    for raw in pages:
+        w, h = Image.open(io.BytesIO(raw)).size
+        pw, ph = w * 72.0 / PAGE_DPI, h * 72.0 / PAGE_DPI
+        c.setPageSize((pw, ph))
+        c.drawImage(ImageReader(io.BytesIO(raw)), 0, 0, width=pw, height=ph)
+        c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def customer_filename(club):
+    safe = re.sub(r'[\\/:*?"<>|]+', " ", club or "").strip() or "Your club"
+    return f"{safe} – JR & Co. Headcover Designs.pdf"
+
+
+_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>{refresh}
+<style>body{{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#f5f3ee;color:#111}}
+.top{{background:#000;color:#fff;padding:18px 20px;font-size:13px;letter-spacing:3px}}.top b{{font-family:Georgia,serif;font-style:italic;letter-spacing:0;font-size:22px;margin-right:12px}}
+.box{{max-width:560px;margin:28px auto;padding:0 20px}}h1{{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:28px;margin:0 0 6px}}
+p{{color:#555;line-height:1.5}}a.btn{{display:block;text-align:center;background:#111;color:#fff;text-decoration:none;padding:16px;border-radius:10px;font-weight:600;margin:18px 0}}
+.foot{{font-size:13px;color:#777;margin-top:30px}}.foot a{{color:#111}}</style></head>
+<body><div class="top"><b>JR &amp; Co.</b>HEADCOVERS</div><div class="box">{body}
+<div class="foot">Questions or ready to order? <a href="mailto:info@jrcogolf.com">info@jrcogolf.com</a> · <a href="https://www.jrcogolf.com">jrcogolf.com</a></div></div></body></html>"""
+
+
+def share_page(club, ready, token):
+    from html import escape
+    club = escape(club or "Your designs")
+    if ready:
+        body = (f"<h1>{club}</h1><p>Here are your headcover designs from JR &amp; Co. Open them below, "
+                f"or save the PDF to your phone.</p><a class=\"btn\" href=\"{escape(token)}/file\">View your designs (PDF)</a>")
+        return _PAGE.format(title=f"{club} – JR &amp; Co. Headcover Designs", refresh="", body=body)
+    body = ("<h1>Your designs are on the way</h1><p>We're finishing them now. This page updates by itself, "
+            "so keep it open, or come back to this link any time.</p>")
+    return _PAGE.format(title="JR &amp; Co. Headcover Designs", refresh='<meta http-equiv="refresh" content="20">', body=body)
+
+
 def register_routes(app, *, login_required, get_drive, send_cached_json, material_rows,
                     list_children, create_folder, upload_bytes, logger):
     """Wire the Headcover Studio routes into the Flask app (called once from server.py)."""
@@ -222,6 +276,94 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         folder = {"id": create_folder(drive, club, CUSTOMER_PARENT_ID), "name": club}
         logger.info("[headcover-studio] created customer folder Design/%s", club)
         return folder, True, None
+
+    def _folder_id(drive, name):
+        for f in list_children(drive, CUSTOMER_PARENT_ID):
+            if f.get("mimeType") == FOLDER_MIME and norm_name(f.get("name")) == norm_name(name):
+                return f["id"]
+        return create_folder(drive, name, CUSTOMER_PARENT_ID)
+
+    def _share_file(drive, token):
+        q = f"appProperties has {{ key='jrShare' and value='{token}' }} and trashed = false"
+        res = drive.files().list(q=q, fields="files(id,name,appProperties)", pageSize=1,
+                                 supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+        files = res.get("files") or []
+        return files[0] if files else None
+
+    @app.route("/api/headcover-studio/share", methods=["POST"])
+    @login_required
+    def headcover_studio_share():
+        token = (request.form.get("token") or "").strip()
+        club = (request.form.get("club") or "").strip()[:120]
+        if not SHARE_TOKEN.match(token):
+            return jsonify({"error": "Bad share code."}), 400
+        pages = []
+        for i in range(60):
+            f = request.files.get(f"page{i}")
+            if not f:
+                break
+            raw = f.read()
+            if not raw or len(raw) > MAX_PAGE_BYTES or not (raw[:2] == b"\xff\xd8" or raw.startswith(b"\x89PNG")):
+                return jsonify({"error": f"Page {i + 1} is missing or too big."}), 400
+            pages.append(raw)
+        if not pages:
+            return jsonify({"error": "No pages were sent."}), 400
+        try:
+            drive = get_drive()
+            pdf = customer_pdf(pages, club)
+            name = customer_filename(club)
+            old = _share_file(drive, token)
+            if old:   # the same link always shows the latest designs
+                from googleapiclient.http import MediaIoBaseUpload
+                drive.files().update(fileId=old["id"], body={"name": name, "appProperties": {"jrShare": token, "club": club}},
+                                     media_body=MediaIoBaseUpload(io.BytesIO(pdf), mimetype="application/pdf"),
+                                     supportsAllDrives=True).execute()
+            else:
+                res = upload_bytes(io.BytesIO(pdf), name, "application/pdf", _folder_id(drive, SHARES_FOLDER))
+                drive.files().update(fileId=res["id"], body={"appProperties": {"jrShare": token, "club": club}},
+                                     supportsAllDrives=True).execute()
+            return jsonify({"ok": True, "pages": len(pages)})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] share failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
+    @app.route("/share/<token>", methods=["GET"])
+    def headcover_studio_share_page(token):
+        if not SHARE_TOKEN.match(token or ""):
+            return app.response_class("Not found", status=404)
+        try:
+            f = _share_file(get_drive(), token)
+        except Exception:   # pragma: no cover
+            logger.exception("[headcover-studio] share page lookup failed")
+            f = None
+        club = ((f or {}).get("appProperties") or {}).get("club", "")
+        return app.response_class(share_page(club, bool(f), token), mimetype="text/html",
+                                  headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+    @app.route("/share/<token>/file", methods=["GET"])
+    def headcover_studio_share_file(token):
+        if not SHARE_TOKEN.match(token or ""):
+            return app.response_class("Not found", status=404)
+        try:
+            from googleapiclient.http import MediaIoBaseDownload
+            drive = get_drive()
+            f = _share_file(drive, token)
+            if not f:
+                return app.response_class(share_page("", False, token), mimetype="text/html", headers={"Cache-Control": "no-store"})
+            buf = io.BytesIO()
+            dl = MediaIoBaseDownload(buf, drive.files().get_media(fileId=f["id"], supportsAllDrives=True))
+            done = False
+            while not done:
+                _, done = dl.next_chunk()
+        except Exception:   # pragma: no cover
+            logger.exception("[headcover-studio] share file failed")
+            return app.response_class("Please try again in a minute.", status=503)
+        from urllib.parse import quote
+        club = (f.get("appProperties") or {}).get("club", "")
+        fname = customer_filename(club)
+        return app.response_class(buf.getvalue(), mimetype="application/pdf", headers={
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(fname)}",
+            "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
     def _exports_folder_id(drive):
         for f in list_children(drive, CUSTOMER_PARENT_ID):
