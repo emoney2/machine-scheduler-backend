@@ -11,6 +11,7 @@ id means that design has no print file. ``local:`` means it was never uploaded.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import logging
@@ -100,7 +101,9 @@ def read_jrco_manifest(pdf_bytes: bytes) -> dict[str, Any]:
     for i, d in enumerate(designs):
         if not isinstance(d, dict):
             raise JrcoPresentationError(f"designs[{i}] must be an object")
-        for key in ("page", "designId", "flatPngDriveFileId", "flatPngSha256"):
+        # Headcover Studio designs carry a recipe (redrawn at order time) instead of a stored flat
+        required = ("page", "designId") if isinstance(d.get("studio"), dict) else ("page", "designId", "flatPngDriveFileId", "flatPngSha256")
+        for key in required:
             if d.get(key) in (None, ""):
                 raise JrcoPresentationError(f"designs[{i}] missing required field: {key}")
     return data
@@ -483,6 +486,9 @@ def inspect_presentation(
         print_id = str(d.get("printPdfDriveFileId") or "").strip()
         print_kind = classify_flat_png_id(print_id)
         err = None
+        studio = d.get("studio") if isinstance(d.get("studio"), dict) else None
+        if studio and kind == "empty":
+            kind = "studio"   # the order form redraws this flat from the recipe
         if kind == "local":
             err = (
                 "This PDF was produced without Drive upload — re-export after "
@@ -511,6 +517,7 @@ def inspect_presentation(
             "printView": str(d.get("printView") or "").strip(),
             "printIdKind": print_kind,
             "printError": LOCAL_PRINT_ERROR if print_kind == "local" else None,
+            "studio": studio,
         }
         row.update(design_order_fields(d))
         designs_out.append(row)
@@ -533,8 +540,18 @@ def inspect_presentation(
         except (TypeError, ValueError):
             page_n = 0
         d["pageThumbDataUrl"] = tiles_by_page.get(page_n) or ""
+    studio_common = manifest.get("studio") if isinstance(manifest.get("studio"), dict) else None
+    if studio_common:
+        studio_common = dict(studio_common)
+        for key, field in (("logoFile", "logoDataUrl"), ("courseFile", "courseDataUrl")):
+            name = str(studio_common.get(key) or "")
+            raw = extract_embedded_file(pdf_bytes, name) if name else None
+            if raw:
+                mime = "image/png" if raw.startswith(b"\x89PNG") else "image/webp" if raw[8:12] == b"WEBP" else "image/jpeg"
+                studio_common[field] = f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
     return {
         "ok": not blocking_errors,
+        "studio": studio_common,
         "schemaVersion": manifest.get("schemaVersion"),
         "presentationId": manifest.get("presentationId"),
         "club": _text(manifest.get("club")),

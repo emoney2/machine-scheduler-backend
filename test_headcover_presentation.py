@@ -50,6 +50,21 @@ class HeadcoverPresentationTests(unittest.TestCase):
                          "Peachtree GC – Headcover Picks – 2026-11-29 (2).pdf")
 
 
+class StudioRecipeTests(unittest.TestCase):
+    def test_recipe_designs_and_logo_round_trip(self):
+        b = io.BytesIO(); Image.new("RGBA", (40, 40), (0, 80, 0, 255)).save(b, "PNG"); logo = b.getvalue()
+        manifest = {"schemaVersion": 1, "presentationId": "p", "club": "Peachtree",
+                    "studio": {"v": 1, "club": "Peachtree", "logoMap": [], "logoFile": hs.STUDIO_LOGO_FILE, "courseFile": ""},
+                    "designs": [{"page": 1, "designId": "d1", "productType": "driver", "designName": "Camo",
+                                 "studio": {"spec": {"product": "Driver", "roles": []}, "logoScale": 2.2}}]}
+        pdf = hs.build_presentation_pdf([_jpeg("red")], manifest, extra_files={hs.STUDIO_LOGO_FILE: logo})
+        info = inspect_presentation(pdf, "a.pdf")
+        self.assertTrue(info["ok"])
+        d = info["designs"][0]
+        self.assertEqual((d["idKind"], d["studio"]["logoScale"]), ("studio", 2.2))
+        self.assertTrue(info["studio"]["logoDataUrl"].startswith("data:image/png;base64,"))
+
+
 class ShareTests(unittest.TestCase):
     def setUp(self):
         import logging

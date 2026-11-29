@@ -172,7 +172,11 @@ def presentation_filename(club, kind, existing_names, today=None):
     return name
 
 
-def build_presentation_pdf(pages, manifest, title="JR & Co. Presentation"):
+STUDIO_LOGO_FILE = "jrco-studio-logo.png"
+STUDIO_COURSE_FILE = "jrco-studio-course"   # + the photo's extension
+
+
+def build_presentation_pdf(pages, manifest, title="JR & Co. Presentation", extra_files=None):
     """pages: [jpeg/png bytes], one proof per page. Returns PDF bytes with jrco-manifest.json attached
     (the same handoff the Photoshop presentation exporter makes, so the order form reads it)."""
     from PIL import Image
@@ -195,6 +199,8 @@ def build_presentation_pdf(pages, manifest, title="JR & Co. Presentation"):
     c.save()
     writer = PdfWriter(clone_from=io.BytesIO(buf.getvalue()))
     writer.add_attachment("jrco-manifest.json", json.dumps(manifest, indent=1).encode("utf-8"))
+    for name, data in (extra_files or {}).items():   # the studio logo / course photo, so designs can be redrawn later
+        writer.add_attachment(name, data)
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue()
@@ -412,6 +418,7 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             manifest = json.loads(request.form.get("manifest") or "{}")
         except ValueError:
             return jsonify({"error": "Bad design list."}), 400
+        manifest_in = manifest
         designs = manifest.get("designs") if isinstance(manifest, dict) else None
         if not isinstance(designs, list) or not designs:
             return jsonify({"error": "No designs were sent."}), 400
@@ -423,9 +430,25 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                 return jsonify({"error": f"Proof page {i + 1} is missing or too big."}), 400
             pages.append(raw)
         for i, d in enumerate(designs):
-            if not isinstance(d, dict) or not d.get("flatPngDriveFileId") or not re.fullmatch(r"[0-9a-f]{64}", str(d.get("flatPngSha256") or "")):
-                return jsonify({"error": f"Design {i + 1} has no stored flat."}), 400
+            has_flat = isinstance(d, dict) and d.get("flatPngDriveFileId") and re.fullmatch(r"[0-9a-f]{64}", str(d.get("flatPngSha256") or ""))
+            has_recipe = isinstance(d, dict) and isinstance(d.get("studio"), dict) and isinstance(d["studio"].get("spec"), dict)
+            if not (has_flat or has_recipe):
+                return jsonify({"error": f"Design {i + 1} has no flat or studio recipe."}), 400
             d["page"] = i + 1
+        extra = {}
+        logo = request.files.get("studioLogo")
+        if logo:
+            raw = logo.read()
+            if raw.startswith(b"\x89PNG") and len(raw) <= MAX_PAGE_BYTES:
+                extra[STUDIO_LOGO_FILE] = raw
+        course = request.files.get("studioCourse")
+        if course:
+            raw = course.read()
+            ext = "png" if raw.startswith(b"\x89PNG") else "jpg" if raw[:3] == b"\xff\xd8\xff" else "webp" if raw[8:12] == b"WEBP" else ""
+            if ext and len(raw) <= MAX_FLAT_BYTES:
+                extra[f"{STUDIO_COURSE_FILE}.{ext}"] = raw
+        if any(isinstance(d.get("studio"), dict) for d in designs) and STUDIO_LOGO_FILE not in extra:
+            return jsonify({"error": "The logo didn't come through with the designs."}), 400
         manifest = {
             "schemaVersion": 1,
             "presentationId": str(manifest.get("presentationId") or ""),
@@ -434,6 +457,10 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             "createdAt": datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z",
             "designs": designs,
         }
+        studio = manifest_in.get("studio") if isinstance(manifest_in, dict) else None
+        if isinstance(studio, dict):
+            manifest["studio"] = {**studio, "logoFile": STUDIO_LOGO_FILE if STUDIO_LOGO_FILE in extra else "",
+                                  "courseFile": next((k for k in extra if k.startswith(STUDIO_COURSE_FILE)), "")}
         kind = (request.form.get("kind") or "concepts").strip().lower()
         try:
             drive = get_drive()
@@ -445,7 +472,7 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                 return jsonify({"needsChoice": True, "candidates": candidates})
             existing = [f.get("name", "") for f in list_children(drive, folder["id"])]
             fname = presentation_filename(club, kind, existing)
-            pdf = build_presentation_pdf(pages, manifest)
+            pdf = build_presentation_pdf(pages, manifest, extra_files=extra)
             res = upload_bytes(io.BytesIO(pdf), fname, "application/pdf", folder["id"], resumable=len(pdf) > 5 * 1024 * 1024)
             try:
                 drive.files().update(fileId=res["id"], body={"description": "JR & Co. Headcover Studio presentation (upload this PDF on the order form)"},
