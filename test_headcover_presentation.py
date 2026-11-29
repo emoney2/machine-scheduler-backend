@@ -1,5 +1,6 @@
 """Headcover Studio presentation PDF -> the order form's JR presentation reader."""
 import io
+import json
 import unittest
 
 from PIL import Image
@@ -81,8 +82,9 @@ class ShareTests(unittest.TestCase):
 
         class Files:
             def list(self, q="", **k):
+                key = q.split("key='")[1].split("'")[0]
                 tok = q.split("value='")[1].split("'")[0]
-                return Call(lambda: {"files": [dict(id=i, **f) for i, f in files.items() if f.get("appProperties", {}).get("jrShare") == tok]})
+                return Call(lambda: {"files": [dict(id=i, **f) for i, f in files.items() if f.get("appProperties", {}).get(key) == tok]})
 
             def update(self, fileId, body=None, media_body=None, **k):
                 def run():
@@ -108,21 +110,34 @@ class ShareTests(unittest.TestCase):
 
     def test_share_then_page(self):
         tok = "AbCdEfGhIjKlMnOpQrSt"
-        self.assertIn("on the way", self.c.get(f"/share/{tok}").get_data(as_text=True))
+        self.assertIn("opening", self.c.get(f"/share/{tok}").get_data(as_text=True))
+        self.assertEqual(self.c.get(f"/share/{tok}/status").get_json(), {"ready": False})
         r = self.c.post("/api/headcover-studio/share", data={"token": tok, "club": "Peachtree Golf Club", "page0": (io.BytesIO(_jpeg("red")), "a.jpg")})
         self.assertEqual(r.status_code, 200)
         (f,) = self.files.values()
         self.assertEqual((f["parent"], f["name"]), ("CS", "Peachtree Golf Club – JR & Co. Headcover Designs.pdf"))
         self.assertNotIn(b"jrco-manifest", f["data"])
-        html = self.c.get(f"/share/{tok}").get_data(as_text=True)
-        self.assertIn("Peachtree Golf Club", html)
-        self.assertNotIn("drive", html.lower())
+        r = self.c.get(f"/share/{tok}")   # ready: the link goes straight to the PDF
+        self.assertEqual((r.status_code, r.headers["Location"].endswith(f"{tok}/file")), (302, True))
+        self.assertEqual(self.c.get(f"/share/{tok}/status").get_json(), {"ready": True})
         # a second save updates the same file (same link, latest designs)
         import sys, types
         g = types.ModuleType("googleapiclient"); h = types.ModuleType("googleapiclient.http")
         h.MediaIoBaseUpload = lambda *a, **k: object(); sys.modules.setdefault("googleapiclient", g); sys.modules.setdefault("googleapiclient.http", h)
         self.c.post("/api/headcover-studio/share", data={"token": tok, "club": "Peachtree Golf Club", "page0": (io.BytesIO(_jpeg("blue")), "a.jpg")})
         self.assertEqual(len(self.files), 1)
+
+    def test_design_number_sessions(self):
+        import sys, types
+        g = types.ModuleType("googleapiclient"); h = types.ModuleType("googleapiclient.http")
+        h.MediaIoBaseUpload = lambda *a, **k: object(); sys.modules.setdefault("googleapiclient", g); sys.modules.setdefault("googleapiclient.http", h)
+        r = self.c.post("/api/headcover-studio/studio-session", data={"number": "482913", "key": "s1", "name": "Peachtree", "data": (io.BytesIO(json.dumps({"designs": [], "logo": "x" * 900000}).encode()), "s.json")})
+        self.assertEqual(r.get_json(), {"ok": True, "number": "482913"})
+        self.assertEqual(self.c.post("/api/headcover-studio/studio-session", data={"number": "482913", "key": "s1", "name": "Peachtree", "data": "{}"}).status_code, 200)
+        r = self.c.post("/api/headcover-studio/studio-session", data={"number": "482913", "key": "other", "name": "X", "data": "{}"})
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(self.c.post("/api/headcover-studio/studio-session", data={"number": "12", "data": "{}"}).status_code, 400)
+        self.assertEqual(len([f for f in self.files.values() if f.get("appProperties", {}).get("jrDesignNo")]), 1)
 
     def test_bad_token(self):
         self.assertEqual(self.c.get("/share/..%2f..").status_code, 404)

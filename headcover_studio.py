@@ -6,6 +6,8 @@ The studio renders everything in the browser. The backend only:
   POST /api/headcover-studio/sheets      save a finished proof sheet into the club's customer folder
   POST /api/headcover-studio/share      the customer's copy (proof pages only, nothing about Drive) behind a QR link
   GET  /share/<token>                    public page the QR code opens (served on the app's domain as /designs/<token>)
+  POST /api/headcover-studio/studio-session        keep a whole studio session under its 6-digit design number
+  GET  /api/headcover-studio/studio-session/<no>   open it again on any device
   GET  /api/headcover-studio/fetch-image  fetch a logo picture by link for the paste button (sites block the browser)
   POST /api/headcover-studio/flats       store one design's flat PNG in Design/PresentationExports (-> Drive id + sha256)
   POST /api/headcover-studio/presentation  build the multi-page JR presentation PDF (one proof per page, with the
@@ -35,7 +37,10 @@ CUSTOMER_PARENT_ID = (
     os.environ.get("HEADCOVER_CUSTOMER_PARENT_ID") or "1ByURKxvYfdOvdlpCZRZVtB-ps15KYADR"
 ).strip()
 # folders in Design that are not customers
-NOT_CUSTOMERS = {"designtemplates", "presentationexports", "customershares"}
+NOT_CUSTOMERS = {"designtemplates", "presentationexports", "customershares", "studiosessions"}
+SESSIONS_FOLDER = "StudioSessions"
+DESIGN_NO = re.compile(r"^\d{6}$")
+MAX_SESSION_BYTES = 40 * 1024 * 1024
 SHARES_FOLDER = "CustomerShares"
 SHARE_TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,48}$")
 FOLDER_MIME = "application/vnd.google-apps.folder"
@@ -233,27 +238,22 @@ def customer_filename(club):
     return f"{safe} – JR & Co. Headcover Designs.pdf"
 
 
-_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}</title>{refresh}
-<style>body{{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#f5f3ee;color:#111}}
-.top{{background:#000;color:#fff;padding:18px 20px;font-size:13px;letter-spacing:3px}}.top b{{font-family:Georgia,serif;font-style:italic;letter-spacing:0;font-size:22px;margin-right:12px}}
-.box{{max-width:560px;margin:28px auto;padding:0 20px}}h1{{font-family:Georgia,serif;font-style:italic;font-weight:400;font-size:28px;margin:0 0 6px}}
-p{{color:#555;line-height:1.5}}a.btn{{display:block;text-align:center;background:#111;color:#fff;text-decoration:none;padding:16px;border-radius:10px;font-weight:600;margin:18px 0}}
-.foot{{font-size:13px;color:#777;margin-top:30px}}.foot a{{color:#111}}</style></head>
-<body><div class="top"><b>JR &amp; Co.</b>HEADCOVERS</div><div class="box">{body}
-<div class="foot">Questions or ready to order? <a href="mailto:info@jrcogolf.com">info@jrcogolf.com</a> · <a href="https://www.jrcogolf.com">jrcogolf.com</a></div></div></body></html>"""
+JR_LOGO_WHITE = "data:image/png;base64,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"
+
+_WAIT_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JR &amp; Co. Headcover Designs</title><meta http-equiv="refresh" content="15">
+<style>body{{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#000;color:#fff;min-height:100vh;display:flex;
+align-items:center;justify-content:center;text-align:center}}img{{width:96px;height:auto;margin-bottom:22px}}
+p{{color:#bbb;font-size:15px;margin:10px 24px}}.dot{{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin:14px 4px 0;
+animation:b 1s infinite alternate}}.dot:nth-child(2){{animation-delay:.2s}}.dot:nth-child(3){{animation-delay:.4s}}@keyframes b{{to{{opacity:.15}}}}</style></head>
+<body><div><img src="{logo}" alt="JR &amp; Co."><p>Your headcover designs are opening…</p><div><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
+<script>(function(){{var t="{token}";function go(){{fetch(t+"/status",{{cache:"no-store"}}).then(function(r){{return r.json()}}).then(function(j){{
+if(j&&j.ready){{location.replace(t+"/file")}}else{{setTimeout(go,1500)}}}}).catch(function(){{setTimeout(go,3000)}})}}go()}})()</script></body></html>"""
 
 
-def share_page(club, ready, token):
+def share_wait_page(token):
     from html import escape
-    club = escape(club or "Your designs")
-    if ready:
-        body = (f"<h1>{club}</h1><p>Here are your headcover designs from JR &amp; Co. Open them below, "
-                f"or save the PDF to your phone.</p><a class=\"btn\" href=\"{escape(token)}/file\">View your designs (PDF)</a>")
-        return _PAGE.format(title=f"{club} – JR &amp; Co. Headcover Designs", refresh="", body=body)
-    body = ("<h1>Your designs are on the way</h1><p>We're finishing them now. This page updates by itself, "
-            "so keep it open, or come back to this link any time.</p>")
-    return _PAGE.format(title="JR &amp; Co. Headcover Designs", refresh='<meta http-equiv="refresh" content="20">', body=body)
+    return _WAIT_PAGE.format(logo=JR_LOGO_WHITE, token=escape(token))
 
 
 def register_routes(app, *, login_required, get_drive, send_cached_json, material_rows,
@@ -296,6 +296,76 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         files = res.get("files") or []
         return files[0] if files else None
 
+    def _session_file(drive, number):
+        q = f"appProperties has {{ key='jrDesignNo' and value='{number}' }} and trashed = false"
+        res = drive.files().list(q=q, fields="files(id,name,appProperties)", pageSize=1,
+                                 supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+        files = res.get("files") or []
+        return files[0] if files else None
+
+    @app.route("/api/headcover-studio/studio-session", methods=["POST"])
+    @login_required
+    def headcover_studio_put_session():
+        """Body: number (6 digits, made on the device), key (the device session id), name, data (JSON with
+        designs, settings, logo/course as data URLs). The same number is updated by the same session; another
+        session asking for a taken number gets 409 and picks a new one."""
+        number = (request.form.get("number") or "").strip()
+        key = (request.form.get("key") or "").strip()[:80]
+        name = (request.form.get("name") or "").strip()[:120] or "Untitled"
+        up = request.files.get("data")   # sent as a file: logo + course photo make it too big for a form field
+        data = up.read().decode("utf-8", "replace") if up else (request.form.get("data") or "")
+        if not DESIGN_NO.match(number):
+            return jsonify({"error": "Bad design number."}), 400
+        if not data or len(data) > MAX_SESSION_BYTES:
+            return jsonify({"error": "Session missing or too big."}), 400
+        try:
+            json.loads(data)
+        except ValueError:
+            return jsonify({"error": "Bad session data."}), 400
+        try:
+            drive = get_drive()
+            old = _session_file(drive, number)
+            safe = re.sub(r'[\\/:*?"<>|]+', " ", name)
+            fname = f"{number} – {safe}.json"
+            props = {"jrDesignNo": number, "jrSessionKey": key, "club": name}
+            if old:
+                if key and (old.get("appProperties") or {}).get("jrSessionKey") not in ("", key):
+                    return jsonify({"error": "That design number is taken.", "taken": True}), 409
+                from googleapiclient.http import MediaIoBaseUpload
+                drive.files().update(fileId=old["id"], body={"name": fname, "appProperties": props},
+                                     media_body=MediaIoBaseUpload(io.BytesIO(data.encode("utf-8")), mimetype="application/json"),
+                                     supportsAllDrives=True).execute()
+            else:
+                res = upload_bytes(io.BytesIO(data.encode("utf-8")), fname, "application/json", _folder_id(drive, SESSIONS_FOLDER),
+                                   resumable=len(data) > 5 * 1024 * 1024)
+                drive.files().update(fileId=res["id"], body={"appProperties": props}, supportsAllDrives=True).execute()
+            return jsonify({"ok": True, "number": number})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] session save failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
+    @app.route("/api/headcover-studio/studio-session/<number>", methods=["GET"])
+    @login_required
+    def headcover_studio_get_session(number):
+        number = re.sub(r"\D", "", number or "")
+        if not DESIGN_NO.match(number):
+            return jsonify({"error": "Design numbers have 6 digits."}), 400
+        try:
+            from googleapiclient.http import MediaIoBaseDownload
+            drive = get_drive()
+            f = _session_file(drive, number)
+            if not f:
+                return jsonify({"error": f"No designs saved under #{number}."}), 404
+            buf = io.BytesIO()
+            dl = MediaIoBaseDownload(buf, drive.files().get_media(fileId=f["id"], supportsAllDrives=True))
+            done = False
+            while not done:
+                _, done = dl.next_chunk()
+            return app.response_class(buf.getvalue(), mimetype="application/json", headers={"Cache-Control": "no-store"})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] session open failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
     @app.route("/api/headcover-studio/share", methods=["POST"])
     @login_required
     def headcover_studio_share():
@@ -335,16 +405,28 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
 
     @app.route("/share/<token>", methods=["GET"])
     def headcover_studio_share_page(token):
+        """The QR code link: straight to the PDF; if the tablet is still sending it, a short wait that opens it."""
         if not SHARE_TOKEN.match(token or ""):
             return app.response_class("Not found", status=404)
         try:
-            f = _share_file(get_drive(), token)
+            ready = bool(_share_file(get_drive(), token))
         except Exception:   # pragma: no cover
-            logger.exception("[headcover-studio] share page lookup failed")
-            f = None
-        club = ((f or {}).get("appProperties") or {}).get("club", "")
-        return app.response_class(share_page(club, bool(f), token), mimetype="text/html",
+            logger.exception("[headcover-studio] share lookup failed")
+            ready = False
+        if ready:
+            return app.response_class("", status=302, headers={"Location": f"{token}/file", "Cache-Control": "no-store"})
+        return app.response_class(share_wait_page(token), mimetype="text/html",
                                   headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+    @app.route("/share/<token>/status", methods=["GET"])
+    def headcover_studio_share_status(token):
+        if not SHARE_TOKEN.match(token or ""):
+            return jsonify({"ready": False}), 404
+        try:
+            ready = bool(_share_file(get_drive(), token))
+        except Exception:   # pragma: no cover
+            ready = False
+        return jsonify({"ready": ready}), 200, {"Cache-Control": "no-store"}
 
     @app.route("/share/<token>/file", methods=["GET"])
     def headcover_studio_share_file(token):
@@ -355,7 +437,7 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             drive = get_drive()
             f = _share_file(drive, token)
             if not f:
-                return app.response_class(share_page("", False, token), mimetype="text/html", headers={"Cache-Control": "no-store"})
+                return app.response_class(share_wait_page(token), mimetype="text/html", headers={"Cache-Control": "no-store"})
             buf = io.BytesIO()
             dl = MediaIoBaseDownload(buf, drive.files().get_media(fileId=f["id"], supportsAllDrives=True))
             done = False
@@ -415,7 +497,8 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         if not club:
             return jsonify({"error": "Type the club name first."}), 400
         try:
-            manifest = json.loads(request.form.get("manifest") or "{}")
+            mf = request.files.get("manifest")   # a file part when big (many designs with recipes)
+            manifest = json.loads((mf.read().decode("utf-8") if mf else request.form.get("manifest")) or "{}")
         except ValueError:
             return jsonify({"error": "Bad design list."}), 400
         manifest_in = manifest
@@ -452,6 +535,7 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         manifest = {
             "schemaVersion": 1,
             "presentationId": str(manifest.get("presentationId") or ""),
+            "designNumber": str(manifest.get("designNumber") or ""),
             "source": "headcover-studio",
             "club": club,
             "createdAt": datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z",
