@@ -518,6 +518,7 @@ def inspect_presentation(
             "printIdKind": print_kind,
             "printError": LOCAL_PRINT_ERROR if print_kind == "local" else None,
             "studio": studio,
+            "designLetter": _text(d.get("designLetter")),
         }
         row.update(design_order_fields(d))
         designs_out.append(row)
@@ -552,6 +553,7 @@ def inspect_presentation(
     return {
         "ok": not blocking_errors,
         "studio": studio_common,
+        "designNumber": _text(manifest.get("designNumber")),
         "schemaVersion": manifest.get("schemaVersion"),
         "presentationId": manifest.get("presentationId"),
         "club": _text(manifest.get("club")),

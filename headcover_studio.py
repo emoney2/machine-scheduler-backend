@@ -6,8 +6,10 @@ The studio renders everything in the browser. The backend only:
   POST /api/headcover-studio/sheets      save a finished proof sheet into the club's customer folder
   POST /api/headcover-studio/share      the customer's copy (proof pages only, nothing about Drive) behind a QR link
   GET  /share/<token>                    public page the QR code opens (served on the app's domain as /designs/<token>)
-  POST /api/headcover-studio/studio-session        keep a whole studio session under its 6-digit design number
-  GET  /api/headcover-studio/studio-session/<no>   open it again on any device
+  POST /api/headcover-studio/design-number         next design number (D1001, D1002, …) for a session
+  POST /api/headcover-studio/studio-session        keep a whole studio session under its design number
+  GET  /api/headcover-studio/studio-sessions       the Designs list
+  GET  /api/headcover-studio/studio-session/<no>   open it again on any device (+ /thumb, POST /ordered)
   GET  /api/headcover-studio/fetch-image  fetch a logo picture by link for the paste button (sites block the browser)
   POST /api/headcover-studio/flats       store one design's flat PNG in Design/PresentationExports (-> Drive id + sha256)
   POST /api/headcover-studio/presentation  build the multi-page JR presentation PDF (one proof per page, with the
@@ -39,7 +41,20 @@ CUSTOMER_PARENT_ID = (
 # folders in Design that are not customers
 NOT_CUSTOMERS = {"designtemplates", "presentationexports", "customershares", "studiosessions"}
 SESSIONS_FOLDER = "StudioSessions"
-DESIGN_NO = re.compile(r"^\d{6}$")
+FIRST_DESIGN_NO = 1001
+
+
+def design_no(value):
+    """'D1042', 'd 1042' or '1042' -> 'D1042'; the early 6-digit numbers still work."""
+    v = re.sub(r"\s+", "", str(value or "")).upper()
+    if re.fullmatch(r"\d{6}", v):
+        return v
+    m = re.fullmatch(r"D?(\d{3,5})", v)
+    return f"D{int(m.group(1))}" if m else ""
+
+
+def _safe_name(name):
+    return re.sub(r'[\\/:*?"<>|]+', " ", name or "").strip() or "Untitled"
 MAX_SESSION_BYTES = 40 * 1024 * 1024
 SHARES_FOLDER = "CustomerShares"
 SHARE_TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,48}$")
@@ -298,23 +313,65 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
 
     def _session_file(drive, number):
         q = f"appProperties has {{ key='jrDesignNo' and value='{number}' }} and trashed = false"
-        res = drive.files().list(q=q, fields="files(id,name,appProperties)", pageSize=1,
+        res = drive.files().list(q=q, fields="files(id,name,appProperties,modifiedTime)", pageSize=1,
                                  supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
         files = res.get("files") or []
         return files[0] if files else None
 
+    def _thumb_file(drive, number):
+        q = f"appProperties has {{ key='jrThumbFor' and value='{number}' }} and trashed = false"
+        res = drive.files().list(q=q, fields="files(id)", pageSize=1, supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+        files = res.get("files") or []
+        return files[0] if files else None
+
+    def _sessions_in_folder(drive):
+        fid = _folder_id(drive, SESSIONS_FOLDER)
+        out, token = [], None
+        while True:
+            res = drive.files().list(q=f"'{fid}' in parents and trashed = false", pageToken=token, pageSize=1000,
+                                     fields="nextPageToken, files(id,name,modifiedTime,appProperties)",
+                                     supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+            out += [f for f in res.get("files") or [] if (f.get("appProperties") or {}).get("jrDesignNo")]
+            token = res.get("nextPageToken")
+            if not token:
+                return fid, out
+
+    @app.route("/api/headcover-studio/design-number", methods=["POST"])
+    @login_required
+    def headcover_studio_new_design_number():
+        """Next design number in the series (D1001, D1002, …), claimed right away for this session."""
+        key = (request.form.get("key") or "").strip()[:80]
+        name = (request.form.get("name") or "").strip()[:120] or "Untitled"
+        try:
+            drive = get_drive()
+            fid, files = _sessions_in_folder(drive)
+            if key:   # this session already has one (asked twice): give the same number back
+                mine = [f for f in files if (f.get("appProperties") or {}).get("jrSessionKey") == key]
+                if mine:
+                    return jsonify({"ok": True, "number": mine[0]["appProperties"]["jrDesignNo"]})
+            used = [int(m.group(1)) for f in files for m in [re.match(r"^D(\d+)$", f["appProperties"]["jrDesignNo"])] if m]
+            number = f"D{max(used + [FIRST_DESIGN_NO - 1]) + 1}"
+            res = upload_bytes(io.BytesIO(b"{}"), f"{number} – {_safe_name(name)}.json", "application/json", fid)
+            drive.files().update(fileId=res["id"], body={"appProperties": {"jrDesignNo": number, "jrSessionKey": key, "club": name,
+                                                                           "count": "0", "locked": "0"}},
+                                 supportsAllDrives=True).execute()
+            return jsonify({"ok": True, "number": number})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] design number failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
     @app.route("/api/headcover-studio/studio-session", methods=["POST"])
     @login_required
     def headcover_studio_put_session():
-        """Body: number (6 digits, made on the device), key (the device session id), name, data (JSON with
-        designs, settings, logo/course as data URLs). The same number is updated by the same session; another
-        session asking for a taken number gets 409 and picks a new one."""
-        number = (request.form.get("number") or "").strip()
+        """Body: number, key (the session's own id), name, count, locked, data (JSON file: designs, settings,
+        logo/course as data URLs), thumb (small JPEG). The same number is updated by the same session; another
+        session using a taken number gets 409."""
+        number = design_no(request.form.get("number"))
         key = (request.form.get("key") or "").strip()[:80]
         name = (request.form.get("name") or "").strip()[:120] or "Untitled"
         up = request.files.get("data")   # sent as a file: logo + course photo make it too big for a form field
         data = up.read().decode("utf-8", "replace") if up else (request.form.get("data") or "")
-        if not DESIGN_NO.match(number):
+        if not number:
             return jsonify({"error": "Bad design number."}), 400
         if not data or len(data) > MAX_SESSION_BYTES:
             return jsonify({"error": "Session missing or too big."}), 400
@@ -323,15 +380,16 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         except ValueError:
             return jsonify({"error": "Bad session data."}), 400
         try:
+            from googleapiclient.http import MediaIoBaseUpload
             drive = get_drive()
             old = _session_file(drive, number)
-            safe = re.sub(r'[\\/:*?"<>|]+', " ", name)
-            fname = f"{number} – {safe}.json"
-            props = {"jrDesignNo": number, "jrSessionKey": key, "club": name}
+            fname = f"{number} – {_safe_name(name)}.json"
+            keep = {k: v for k, v in ((old or {}).get("appProperties") or {}).items() if k.startswith("ord_")}   # orders stay
+            props = {**keep, "jrDesignNo": number, "jrSessionKey": key, "club": name,
+                     "count": str(int(request.form.get("count") or 0)), "locked": str(int(request.form.get("locked") or 0))}
             if old:
-                if key and (old.get("appProperties") or {}).get("jrSessionKey") not in ("", key):
+                if key and (old.get("appProperties") or {}).get("jrSessionKey") not in ("", None, key):
                     return jsonify({"error": "That design number is taken.", "taken": True}), 409
-                from googleapiclient.http import MediaIoBaseUpload
                 drive.files().update(fileId=old["id"], body={"name": fname, "appProperties": props},
                                      media_body=MediaIoBaseUpload(io.BytesIO(data.encode("utf-8")), mimetype="application/json"),
                                      supportsAllDrives=True).execute()
@@ -339,31 +397,100 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                 res = upload_bytes(io.BytesIO(data.encode("utf-8")), fname, "application/json", _folder_id(drive, SESSIONS_FOLDER),
                                    resumable=len(data) > 5 * 1024 * 1024)
                 drive.files().update(fileId=res["id"], body={"appProperties": props}, supportsAllDrives=True).execute()
+            th = request.files.get("thumb")
+            raw = th.read() if th else b""
+            if raw[:3] == b"\xff\xd8\xff" and len(raw) < 400_000:   # the picture on the Designs list
+                old_t = _thumb_file(drive, number)
+                if old_t:
+                    drive.files().update(fileId=old_t["id"], media_body=MediaIoBaseUpload(io.BytesIO(raw), mimetype="image/jpeg"),
+                                         supportsAllDrives=True).execute()
+                else:
+                    r = upload_bytes(io.BytesIO(raw), f"{number} – thumb.jpg", "image/jpeg", _folder_id(drive, SESSIONS_FOLDER))
+                    drive.files().update(fileId=r["id"], body={"appProperties": {"jrThumbFor": number}}, supportsAllDrives=True).execute()
             return jsonify({"ok": True, "number": number})
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] session save failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
 
+    @app.route("/api/headcover-studio/studio-sessions", methods=["GET"])
+    @login_required
+    def headcover_studio_list_sessions():
+        """The Designs list: every saved design project, newest first."""
+        try:
+            _, files = _sessions_in_folder(get_drive())
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] session list failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+        rows = []
+        for f in files:
+            ap = f.get("appProperties") or {}
+            if ap.get("count") == "0" and not any(k.startswith("ord_") for k in ap):
+                continue   # a number that was claimed but never saved
+            rows.append({"number": ap.get("jrDesignNo"), "club": ap.get("club", ""), "updated": f.get("modifiedTime", ""),
+                         "count": int(ap.get("count") or 0), "locked": int(ap.get("locked") or 0),
+                         "orders": {k[4:]: v for k, v in ap.items() if k.startswith("ord_")}})
+        rows.sort(key=lambda r: r["updated"], reverse=True)
+        return jsonify({"sessions": rows})
+
+    def _download(drive, fid):
+        from googleapiclient.http import MediaIoBaseDownload
+        buf = io.BytesIO()
+        dl = MediaIoBaseDownload(buf, drive.files().get_media(fileId=fid, supportsAllDrives=True))
+        done = False
+        while not done:
+            _, done = dl.next_chunk()
+        return buf.getvalue()
+
     @app.route("/api/headcover-studio/studio-session/<number>", methods=["GET"])
     @login_required
     def headcover_studio_get_session(number):
-        number = re.sub(r"\D", "", number or "")
-        if not DESIGN_NO.match(number):
-            return jsonify({"error": "Design numbers have 6 digits."}), 400
+        number = design_no(number)
+        if not number:
+            return jsonify({"error": "That isn't a design number (they look like D1042)."}), 400
         try:
-            from googleapiclient.http import MediaIoBaseDownload
+            drive = get_drive()
+            f = _session_file(drive, number)
+            if not f or (f.get("appProperties") or {}).get("count") == "0":
+                return jsonify({"error": f"Nothing saved under {number} yet."}), 404
+            data = json.loads(_download(drive, f["id"]).decode("utf-8"))
+            data["number"] = number
+            data["orders"] = {k[4:]: v for k, v in (f.get("appProperties") or {}).items() if k.startswith("ord_")}
+            return jsonify(data), 200, {"Cache-Control": "no-store"}
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] session open failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
+    @app.route("/api/headcover-studio/studio-session/<number>/thumb", methods=["GET"])
+    @login_required
+    def headcover_studio_session_thumb(number):
+        number = design_no(number)
+        try:
+            drive = get_drive()
+            t = _thumb_file(drive, number) if number else None
+            if not t:
+                return app.response_class("", status=404)
+            return app.response_class(_download(drive, t["id"]), mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
+        except Exception:   # pragma: no cover
+            return app.response_class("", status=404)
+
+    @app.route("/api/headcover-studio/studio-session/<number>/ordered", methods=["POST"])
+    @login_required
+    def headcover_studio_session_ordered(number):
+        """A design (by its letter) became an order: kept on the design record only; orders aren't touched."""
+        number = design_no(number)
+        letter = (request.form.get("letter") or (request.get_json(silent=True) or {}).get("letter") or "").strip().upper()
+        order = (request.form.get("order") or (request.get_json(silent=True) or {}).get("order") or "").strip()[:40]
+        if not number or not re.fullmatch(r"[A-Z]{1,3}", letter) or not order:
+            return jsonify({"error": "Need a design number, a design letter and an order number."}), 400
+        try:
             drive = get_drive()
             f = _session_file(drive, number)
             if not f:
-                return jsonify({"error": f"No designs saved under #{number}."}), 404
-            buf = io.BytesIO()
-            dl = MediaIoBaseDownload(buf, drive.files().get_media(fileId=f["id"], supportsAllDrives=True))
-            done = False
-            while not done:
-                _, done = dl.next_chunk()
-            return app.response_class(buf.getvalue(), mimetype="application/json", headers={"Cache-Control": "no-store"})
+                return jsonify({"error": f"No design {number}."}), 404
+            drive.files().update(fileId=f["id"], body={"appProperties": {f"ord_{letter}": order}}, supportsAllDrives=True).execute()
+            return jsonify({"ok": True})
         except Exception as e:   # pragma: no cover - Drive errors
-            logger.exception("[headcover-studio] session open failed")
+            logger.exception("[headcover-studio] mark ordered failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
 
     @app.route("/api/headcover-studio/share", methods=["POST"])

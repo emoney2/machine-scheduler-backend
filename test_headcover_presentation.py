@@ -82,13 +82,19 @@ class ShareTests(unittest.TestCase):
 
         class Files:
             def list(self, q="", **k):
+                if "in parents" in q:
+                    fid = q.split("'")[1]
+                    return Call(lambda: {"files": [dict(id=i, **f) for i, f in files.items() if f.get("parent") == fid]})
                 key = q.split("key='")[1].split("'")[0]
                 tok = q.split("value='")[1].split("'")[0]
                 return Call(lambda: {"files": [dict(id=i, **f) for i, f in files.items() if f.get("appProperties", {}).get(key) == tok]})
 
             def update(self, fileId, body=None, media_body=None, **k):
                 def run():
-                    files[fileId].update(body or {})
+                    body2 = dict(body or {})
+                    if "appProperties" in body2:   # Drive merges appProperties
+                        files[fileId]["appProperties"] = {**files[fileId].get("appProperties", {}), **body2.pop("appProperties")}
+                    files[fileId].update(body2)
                     if media_body is not None:
                         files[fileId]["updated"] = True
                     return {}
@@ -138,6 +144,26 @@ class ShareTests(unittest.TestCase):
         self.assertEqual(r.status_code, 409)
         self.assertEqual(self.c.post("/api/headcover-studio/studio-session", data={"number": "12", "data": "{}"}).status_code, 400)
         self.assertEqual(len([f for f in self.files.values() if f.get("appProperties", {}).get("jrDesignNo")]), 1)
+
+    def test_design_numbers_in_order_and_designs_list(self):
+        import sys, types
+        g = types.ModuleType("googleapiclient"); h = types.ModuleType("googleapiclient.http")
+        h.MediaIoBaseUpload = lambda *a, **k: object(); sys.modules.setdefault("googleapiclient", g); sys.modules.setdefault("googleapiclient.http", h)
+        n1 = self.c.post("/api/headcover-studio/design-number", data={"key": "k1", "name": "Peachtree"}).get_json()["number"]
+        n2 = self.c.post("/api/headcover-studio/design-number", data={"key": "k2", "name": "Oakmont"}).get_json()["number"]
+        self.assertEqual((n1, n2), ("D1001", "D1002"))
+        self.assertEqual(self.c.post("/api/headcover-studio/design-number", data={"key": "k1"}).get_json()["number"], "D1001")
+        self.assertEqual(self.c.get("/api/headcover-studio/studio-sessions").get_json()["sessions"], [])   # claimed, not saved yet
+        r = self.c.post("/api/headcover-studio/studio-session", data={"number": "d1001", "key": "k1", "name": "Peachtree", "count": "4", "locked": "2",
+                                                                       "data": (io.BytesIO(b'{"designs": []}'), "s.json")})
+        self.assertEqual(r.get_json()["number"], "D1001")
+        self.assertEqual(self.c.post("/api/headcover-studio/studio-session/D1001/ordered", data={"letter": "c", "order": "1234"}).status_code, 200)
+        rows = self.c.get("/api/headcover-studio/studio-sessions").get_json()["sessions"]
+        self.assertEqual([(x["number"], x["club"], x["count"], x["locked"], x["orders"]) for x in rows], [("D1001", "Peachtree", 4, 2, {"C": "1234"})])
+        # saving again keeps the order link
+        self.c.post("/api/headcover-studio/studio-session", data={"number": "D1001", "key": "k1", "name": "Peachtree", "count": "5",
+                                                                  "data": (io.BytesIO(b"{}"), "s.json")})
+        self.assertEqual(self.c.get("/api/headcover-studio/studio-sessions").get_json()["sessions"][0]["orders"], {"C": "1234"})
 
     def test_bad_token(self):
         self.assertEqual(self.c.get("/share/..%2f..").status_code, 404)
