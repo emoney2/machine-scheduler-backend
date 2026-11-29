@@ -4,6 +4,9 @@ Headcover Studio backend (/headcover-studio page).
 The studio renders everything in the browser. The backend only:
   GET  /api/headcover-studio/materials   live Material Inventory names (+ vendor/color); furs = rows named "<Color> Fur"
   POST /api/headcover-studio/sheets      save a finished proof sheet into the club's customer folder
+  POST /api/headcover-studio/flats       store one design's flat PNG in Design/PresentationExports (-> Drive id + sha256)
+  POST /api/headcover-studio/presentation  build the multi-page JR presentation PDF (one proof per page, with the
+                                         jrco-manifest.json attachment the order form reads) into the customer folder
   GET  /api/headcover-studio/sheets      list sheets already saved for a club
 
 Customer folders are the club folders in My Drive / Design (e.g. "Atlanta Athletic Club",
@@ -16,7 +19,9 @@ import-time dependency on server.py.
 """
 import datetime
 import difflib
+import hashlib
 import io
+import json
 import os
 import re
 
@@ -30,6 +35,10 @@ CUSTOMER_PARENT_ID = (
 NOT_CUSTOMERS = {"designtemplates", "presentationexports"}
 FOLDER_MIME = "application/vnd.google-apps.folder"
 MAX_SHEET_BYTES = 25 * 1024 * 1024
+MAX_FLAT_BYTES = 60 * 1024 * 1024
+MAX_PAGE_BYTES = 8 * 1024 * 1024
+EXPORTS_FOLDER = "PresentationExports"
+PAGE_DPI = 144   # proof pages are 1536 px wide -> 10.67 in
 
 _ABBREV = [
     (r"\bg\s*&\s*cc\b", "golf and country club"),
@@ -85,6 +94,47 @@ def sheet_filename(club, kind, existing_names, today=None):
     return name
 
 
+def presentation_filename(club, kind, existing_names, today=None):
+    today = today or datetime.date.today()
+    label = "Picks" if kind == "picks" else "Concepts"
+    safe = re.sub(r'[\\/:*?"<>|]+', " ", club).strip() or "Club"
+    base = f"{safe} – Headcover {label} – {today.isoformat()}"
+    name, n = f"{base}.pdf", 2
+    taken = set(existing_names or [])
+    while name in taken:
+        name = f"{base} ({n}).pdf"
+        n += 1
+    return name
+
+
+def build_presentation_pdf(pages, manifest, title=""):
+    """pages: [jpeg/png bytes], one proof per page. Returns PDF bytes with jrco-manifest.json attached
+    (the same handoff the Photoshop presentation exporter makes, so the order form reads it)."""
+    from PIL import Image
+    from pypdf import PdfWriter
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas as rl_canvas
+
+    buf = io.BytesIO()
+    c = rl_canvas.Canvas(buf, pageCompression=1)
+    if title:
+        c.setTitle(title)
+    c.setAuthor("JR & Co.")
+    c.setCreator("JR & Co. Headcover Studio")
+    for raw in pages:
+        w, h = Image.open(io.BytesIO(raw)).size
+        pw, ph = w * 72.0 / PAGE_DPI, h * 72.0 / PAGE_DPI
+        c.setPageSize((pw, ph))
+        c.drawImage(ImageReader(io.BytesIO(raw)), 0, 0, width=pw, height=ph)
+        c.showPage()
+    c.save()
+    writer = PdfWriter(clone_from=io.BytesIO(buf.getvalue()))
+    writer.add_attachment("jrco-manifest.json", json.dumps(manifest, indent=1).encode("utf-8"))
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
 def register_routes(app, *, login_required, get_drive, send_cached_json, material_rows,
                     list_children, create_folder, upload_bytes, logger):
     """Wire the Headcover Studio routes into the Flask app (called once from server.py)."""
@@ -92,6 +142,107 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
     def _customer_folders(drive):
         return [{"id": f["id"], "name": f["name"]}
                 for f in list_children(drive, CUSTOMER_PARENT_ID) if f.get("mimeType") == FOLDER_MIME]
+
+    def _resolve_customer_folder(drive, club):
+        """-> (folder, created, None) or (None, False, candidates) when the person must pick."""
+        folders = _customer_folders(drive)
+        folder_id = (request.form.get("folderId") or "").strip()
+        if folder_id:
+            folder = next((f for f in folders if f["id"] == folder_id), None)
+            if not folder:
+                raise ValueError("That folder isn't in Design any more.")
+            return folder, False, None
+        folder, candidates = match_folder(club, folders)
+        if folder:
+            return folder, False, None
+        if request.form.get("create") != "1" and candidates:
+            # close but not exact: let the person pick, so we don't make a near-duplicate folder
+            return None, False, candidates
+        folder = {"id": create_folder(drive, club, CUSTOMER_PARENT_ID), "name": club}
+        logger.info("[headcover-studio] created customer folder Design/%s", club)
+        return folder, True, None
+
+    def _exports_folder_id(drive):
+        for f in list_children(drive, CUSTOMER_PARENT_ID):
+            if f.get("mimeType") == FOLDER_MIME and norm_name(f.get("name")) == norm_name(EXPORTS_FOLDER):
+                return f["id"]
+        return create_folder(drive, EXPORTS_FOLDER, CUSTOMER_PARENT_ID)
+
+    @app.route("/api/headcover-studio/flats", methods=["POST"])
+    @login_required
+    def headcover_studio_save_flat():
+        up = request.files.get("file")
+        data = up.read() if up else b""
+        if not data or len(data) > MAX_FLAT_BYTES or not data.startswith(b"\x89PNG"):
+            return jsonify({"error": "The flat must be a PNG under 60 MB."}), 400
+        name = re.sub(r'[\\/:*?"<>|]+', " ", (request.form.get("name") or "flat").strip())[:120] or "flat"
+        if not name.lower().endswith(".png"):
+            name += ".png"
+        try:
+            drive = get_drive()
+            res = upload_bytes(io.BytesIO(data), name, "image/png", _exports_folder_id(drive), resumable=len(data) > 5 * 1024 * 1024)
+            return jsonify({"ok": True, "fileId": res["id"], "sha256": hashlib.sha256(data).hexdigest(), "fileName": name})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] save flat failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
+    @app.route("/api/headcover-studio/presentation", methods=["POST"])
+    @login_required
+    def headcover_studio_save_presentation():
+        club = (request.form.get("club") or "").strip()
+        if not club:
+            return jsonify({"error": "Type the club name first."}), 400
+        try:
+            manifest = json.loads(request.form.get("manifest") or "{}")
+        except ValueError:
+            return jsonify({"error": "Bad design list."}), 400
+        designs = manifest.get("designs") if isinstance(manifest, dict) else None
+        if not isinstance(designs, list) or not designs:
+            return jsonify({"error": "No designs were sent."}), 400
+        pages = []
+        for i in range(len(designs)):
+            f = request.files.get(f"page{i}")
+            raw = f.read() if f else b""
+            if not raw or len(raw) > MAX_PAGE_BYTES or not (raw[:2] == b"\xff\xd8" or raw.startswith(b"\x89PNG")):
+                return jsonify({"error": f"Proof page {i + 1} is missing or too big."}), 400
+            pages.append(raw)
+        for i, d in enumerate(designs):
+            if not isinstance(d, dict) or not d.get("flatPngDriveFileId") or not re.fullmatch(r"[0-9a-f]{64}", str(d.get("flatPngSha256") or "")):
+                return jsonify({"error": f"Design {i + 1} has no stored flat."}), 400
+            d["page"] = i + 1
+        manifest = {
+            "schemaVersion": 1,
+            "presentationId": str(manifest.get("presentationId") or ""),
+            "source": "headcover-studio",
+            "club": club,
+            "createdAt": datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z",
+            "designs": designs,
+        }
+        kind = (request.form.get("kind") or "concepts").strip().lower()
+        try:
+            drive = get_drive()
+            try:
+                folder, created, candidates = _resolve_customer_folder(drive, club)
+            except ValueError as e:
+                return jsonify({"error": str(e)}), 400
+            if not folder:
+                return jsonify({"needsChoice": True, "candidates": candidates})
+            existing = [f.get("name", "") for f in list_children(drive, folder["id"])]
+            fname = presentation_filename(club, kind, existing)
+            pdf = build_presentation_pdf(pages, manifest, title=fname[:-4])
+            res = upload_bytes(io.BytesIO(pdf), fname, "application/pdf", folder["id"], resumable=len(pdf) > 5 * 1024 * 1024)
+            try:
+                drive.files().update(fileId=res["id"], body={"description": "JR & Co. Headcover Studio presentation (upload this PDF on the order form)"},
+                                     supportsAllDrives=True).execute()
+            except Exception:
+                logger.warning("[headcover-studio] could not set description on %s", res.get("id"))
+            return jsonify({
+                "ok": True, "fileId": res.get("id"), "fileName": fname, "webViewLink": res.get("webViewLink"),
+                "folderId": folder["id"], "folderName": folder["name"], "createdFolder": created, "pages": len(pages),
+            })
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] save presentation failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
 
     @app.route("/api/headcover-studio/materials", methods=["GET"])
     @login_required
