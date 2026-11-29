@@ -199,3 +199,18 @@ class FetchImageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CustomArtConvertTest(unittest.TestCase):
+    def test_png_jpg_and_bad(self):
+        import io as _io
+        from PIL import Image
+        import headcover_studio as hs
+        b = _io.BytesIO(); Image.new("RGB", (400, 300), "red").save(b, "JPEG", dpi=(150, 150))
+        png, w, h, dpi = hs.convert_art(b.getvalue(), "a.jpg")
+        self.assertTrue(png.startswith(b"\x89PNG")); self.assertEqual((w, h, dpi), (400, 300, 150))
+        b = _io.BytesIO(); Image.new("RGBA", (50, 40), (0, 0, 0, 0)).save(b, "PNG")
+        self.assertEqual(hs.convert_art(b.getvalue())[1:3], (50, 40))
+        with self.assertRaises(ValueError):
+            hs.convert_art(b"not an image")
+        self.assertTrue(hs.art_preview(png, 100).startswith(b"\x89PNG"))

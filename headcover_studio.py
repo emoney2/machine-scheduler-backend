@@ -39,7 +39,11 @@ CUSTOMER_PARENT_ID = (
     os.environ.get("HEADCOVER_CUSTOMER_PARENT_ID") or "1ByURKxvYfdOvdlpCZRZVtB-ps15KYADR"
 ).strip()
 # folders in Design that are not customers
-NOT_CUSTOMERS = {"designtemplates", "presentationexports", "customershares", "studiosessions"}
+NOT_CUSTOMERS = {"designtemplates", "presentationexports", "customershares", "studiosessions", "customart"}
+CUSTOM_ART_FOLDER = "CustomArt"
+MAX_ART_BYTES = 250 * 1024 * 1024   # a layered 300 dpi PSD can be big
+MAX_ART_SIDE = 14000                # px; ~46 in at 300 dpi, bigger than any flat
+ART_PREVIEW_SIDE = 2400
 SESSIONS_FOLDER = "StudioSessions"
 FIRST_DESIGN_NO = 1001
 
@@ -264,6 +268,62 @@ animation:b 1s infinite alternate}}.dot:nth-child(2){{animation-delay:.2s}}.dot:
 <body><div><img src="{logo}" alt="JR &amp; Co."><p>Your headcover designs are opening…</p><div><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
 <script>(function(){{var t="{token}";function go(){{fetch(t+"/status",{{cache:"no-store"}}).then(function(r){{return r.json()}}).then(function(j){{
 if(j&&j.ready){{location.replace(t+"/file")}}else{{setTimeout(go,1500)}}}}).catch(function(){{setTimeout(go,3000)}})}}go()}})()</script></body></html>"""
+
+
+def convert_art(raw, filename=""):
+    """Custom art (PNG, JPG, PDF or PSD, already laid out on the cut pattern) -> (png_bytes, width, height, dpi).
+    PSD: the saved composite image (no layers are touched); PDF: page 1 at 300 dpi."""
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    head = raw[:8]
+    dpi = 300
+    if head.startswith(b"%PDF"):
+        import fitz
+        doc = fitz.open(stream=raw, filetype="pdf")
+        if doc.page_count < 1:
+            raise ValueError("That PDF has no pages.")
+        page = doc[0]
+        zoom = min(300 / 72, MAX_ART_SIDE / max(page.rect.width, page.rect.height, 1))
+        pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+        im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        dpi = round(72 * zoom)
+    elif head.startswith(b"\x89PNG") or head[:3] == b"\xff\xd8\xff" or head.startswith(b"8BPS"):
+        try:
+            im = Image.open(io.BytesIO(raw))
+            im.load()
+        except Exception as e:
+            kind = "PSD" if head.startswith(b"8BPS") else "image"
+            raise ValueError(f"Couldn't read that {kind}" + (" (save it with Maximize Compatibility on, or export a PNG)" if kind == "PSD" else "") + ".") from e
+        d = im.info.get("dpi")
+        if d and d[0] and float(d[0]) > 30:
+            dpi = round(float(d[0]))
+        if im.mode == "CMYK":
+            im = im.convert("RGB")
+        elif im.mode not in ("RGB", "RGBA"):
+            im = im.convert("RGBA")
+    else:
+        raise ValueError("Use a PNG, JPG, PDF or PSD file.")
+    if max(im.size) > MAX_ART_SIDE:
+        k = MAX_ART_SIDE / max(im.size)
+        im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+        dpi = max(1, round(dpi * k))
+    out = io.BytesIO()
+    im.save(out, "PNG", dpi=(dpi, dpi), optimize=False, compress_level=6)
+    return out.getvalue(), im.width, im.height, dpi
+
+
+def art_preview(png_bytes, side=ART_PREVIEW_SIDE):
+    """Smaller PNG of the art for drawing the 3D proof (the full file is only for the production flat)."""
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    im = Image.open(io.BytesIO(png_bytes))
+    im.load()
+    if max(im.size) > side:
+        k = side / max(im.size)
+        im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return out.getvalue()
 
 
 def share_wait_page(token):
@@ -586,6 +646,69 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                 return f["id"]
         return create_folder(drive, EXPORTS_FOLDER, CUSTOMER_PARENT_ID)
 
+    # ---- custom art: a finished layout (course drawing, hole map, mascot) uploaded as PNG / JPG / PDF / PSD ----
+    def _download(drive, file_id):
+        from googleapiclient.http import MediaIoBaseDownload
+        buf = io.BytesIO()
+        dl = MediaIoBaseDownload(buf, drive.files().get_media(fileId=file_id, supportsAllDrives=True))
+        done = False
+        while not done:
+            _, done = dl.next_chunk()
+        return buf.getvalue()
+
+    @app.route("/api/headcover-studio/custom-art", methods=["POST"])
+    @login_required
+    def headcover_studio_custom_art_upload():
+        up = request.files.get("file")
+        raw = up.read() if up else b""
+        if not raw:
+            return jsonify({"error": "No file was sent."}), 400
+        if len(raw) > MAX_ART_BYTES:
+            return jsonify({"error": "That file is over 250 MB. Export a PNG or PDF of the layout instead."}), 400
+        src = (up.filename or "art").strip()
+        try:
+            png, w, h, dpi = convert_art(raw, src)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+        except Exception as e:   # pragma: no cover - odd files
+            logger.exception("[headcover-studio] custom art convert failed")
+            return jsonify({"error": f"Couldn't read that file: {e}"}), 400
+        club = (request.form.get("club") or "").strip()[:120]
+        base = re.sub(r"\.[A-Za-z0-9]{2,4}$", "", _safe_name(src))[:80]
+        name = f"{_safe_name(club) + ' - ' if club else ''}{base}.png"
+        try:
+            drive = get_drive()
+            res = upload_bytes(io.BytesIO(png), name, "image/png", _folder_id(drive, CUSTOM_ART_FOLDER), resumable=len(png) > 5 * 1024 * 1024)
+            drive.files().update(fileId=res["id"], body={"appProperties": {"jrCustomArt": "1", "dpi": str(dpi), "club": club},
+                                                      "description": f"Headcover Studio custom art (from {src})"},
+                                 supportsAllDrives=True).execute()
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] custom art upload failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+        import base64
+        prev = art_preview(png)
+        return jsonify({"ok": True, "fileId": res["id"], "width": w, "height": h, "dpi": dpi, "name": src,
+                        "preview": "data:image/png;base64," + base64.b64encode(prev).decode("ascii")})
+
+    @app.route("/api/headcover-studio/custom-art/<file_id>", methods=["GET"])
+    @login_required
+    def headcover_studio_custom_art_get(file_id):
+        """?preview=1: the small copy for the 3D proof; otherwise the full-size PNG (the production flat)."""
+        if not re.fullmatch(r"[A-Za-z0-9_-]{10,80}", file_id or ""):
+            return jsonify({"error": "Bad file id."}), 400
+        try:
+            drive = get_drive()
+            meta = drive.files().get(fileId=file_id, fields="id,name,appProperties", supportsAllDrives=True).execute()
+            if (meta.get("appProperties") or {}).get("jrCustomArt") != "1":
+                return jsonify({"error": "Not custom art."}), 404
+            png = _download(drive, file_id)
+        except Exception:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] custom art get failed")
+            return jsonify({"error": "That art couldn't be loaded from Drive."}), 502
+        if request.args.get("preview"):
+            png = art_preview(png)
+        return app.response_class(png, mimetype="image/png", headers={"Cache-Control": "private, max-age=86400"})
+
     @app.route("/api/headcover-studio/fetch-image", methods=["GET"])
     @login_required
     def headcover_studio_fetch_image():
@@ -657,7 +780,8 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             ext = "png" if raw.startswith(b"\x89PNG") else "jpg" if raw[:3] == b"\xff\xd8\xff" else "webp" if raw[8:12] == b"WEBP" else ""
             if ext and len(raw) <= MAX_FLAT_BYTES:
                 extra[f"{STUDIO_COURSE_FILE}.{ext}"] = raw
-        if any(isinstance(d.get("studio"), dict) for d in designs) and STUDIO_LOGO_FILE not in extra:
+        drawn = [d for d in designs if isinstance(d.get("studio"), dict) and (d["studio"].get("spec") or {}).get("kind") != "custom"]
+        if drawn and STUDIO_LOGO_FILE not in extra:   # custom art carries its own picture
             return jsonify({"error": "The logo didn't come through with the designs."}), 400
         manifest = {
             "schemaVersion": 1,
