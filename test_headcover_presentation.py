@@ -30,6 +30,17 @@ class HeadcoverPresentationTests(unittest.TestCase):
         self.assertEqual(d["materials"][0]["name"], "Luscious Navy")
         self.assertEqual(info["designs"][1]["flatPngDriveFileId"], "F2")
 
+    def test_quantity_due_date_and_club_pass_through(self):
+        manifest = {"schemaVersion": 1, "presentationId": "p", "club": "Peachtree Golf Club", "designs": [
+            {"page": 1, "designId": "d1", "productType": "driver", "flatPngDriveFileId": "F", "flatPngSha256": "a" * 64,
+             "quantity": 24, "dueDate": "2027-01-15"},
+            {"page": 2, "designId": "d2", "productType": "driver", "flatPngDriveFileId": "G", "flatPngSha256": "b" * 64,
+             "quantity": "x", "dueDate": "next week"}]}
+        info = inspect_presentation(hs.build_presentation_pdf([_jpeg("red"), _jpeg("red")], manifest), "a.pdf")
+        self.assertEqual(info["club"], "Peachtree Golf Club")
+        self.assertEqual((info["designs"][0]["quantity"], info["designs"][0]["dueDate"]), (24, "2027-01-15"))
+        self.assertEqual((info["designs"][1]["quantity"], info["designs"][1]["dueDate"]), (None, ""))
+
     def test_pdf_filename_does_not_overwrite(self):
         import datetime
         day = datetime.date(2026, 11, 29)

@@ -199,7 +199,19 @@ def design_order_fields(design: dict[str, Any]) -> dict[str, Any]:
     design_name = _text(
         design.get("designName") or design.get("sourceName") or design.get("label")
     )
+    qty = design.get("quantity")
+    try:
+        qty = int(qty) if qty not in (None, "") else None
+    except (TypeError, ValueError):
+        qty = None
+    if qty is not None and qty <= 0:
+        qty = None
+    due = _text(design.get("dueDate"))
+    if due and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due):
+        due = ""
     return {
+        "quantity": qty,
+        "dueDate": due,
         "furColorName": _text(design.get("furColorName")),
         "furColorHex": _text(design.get("furColorHex")),
         "furColorRgb": fur_rgb,
@@ -525,6 +537,7 @@ def inspect_presentation(
         "ok": not blocking_errors,
         "schemaVersion": manifest.get("schemaVersion"),
         "presentationId": manifest.get("presentationId"),
+        "club": _text(manifest.get("club")),
         "designs": designs_out,
         "pageTiles": page_tiles,
         "blockingErrors": blocking_errors,
