@@ -4,6 +4,7 @@ Headcover Studio backend (/headcover-studio page).
 The studio renders everything in the browser. The backend only:
   GET  /api/headcover-studio/materials   live Material Inventory names (+ vendor/color); furs = rows named "<Color> Fur"
   POST /api/headcover-studio/sheets      save a finished proof sheet into the club's customer folder
+  GET  /api/headcover-studio/fetch-image  fetch a logo picture by link for the paste button (sites block the browser)
   POST /api/headcover-studio/flats       store one design's flat PNG in Design/PresentationExports (-> Drive id + sha256)
   POST /api/headcover-studio/presentation  build the multi-page JR presentation PDF (one proof per page, with the
                                          jrco-manifest.json attachment the order form reads) into the customer folder
@@ -94,6 +95,66 @@ def sheet_filename(club, kind, existing_names, today=None):
     return name
 
 
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
+
+
+def _public_host(host):
+    """True only for hosts that resolve to public addresses (no localhost / private network / metadata)."""
+    import ipaddress
+    import socket
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified:
+            return False
+    return bool(infos)
+
+
+def fetch_image(url, *, get=None, max_bytes=MAX_IMAGE_BYTES, hops=4):
+    """Download a picture by link for the logo paste. -> (bytes, mimetype). Raises ValueError with a message."""
+    from urllib.parse import urljoin, urlparse
+    import requests
+    get = get or requests.get
+    for _ in range(hops):
+        u = urlparse(url)
+        if u.scheme not in ("http", "https") or not u.hostname:
+            raise ValueError("That isn't a web link.")
+        if not _public_host(u.hostname):
+            raise ValueError("That link can't be fetched.")
+        r = get(url, stream=True, timeout=12, allow_redirects=False,
+                headers={"User-Agent": "Mozilla/5.0 (JR Headcover Studio)", "Accept": "image/*,*/*;q=0.5"})
+        if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("Location"):
+            url = urljoin(url, r.headers["Location"])
+            continue
+        if r.status_code != 200:
+            raise ValueError(f"The site answered {r.status_code}.")
+        mime = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        data = b""
+        for chunk in r.iter_content(65536):
+            data += chunk
+            if len(data) > max_bytes:
+                raise ValueError("That picture is too big.")
+        if not mime.startswith("image/"):
+            sig = data[:12]
+            if sig.startswith(b"\x89PNG"):
+                mime = "image/png"
+            elif sig[:3] == b"\xff\xd8\xff":
+                mime = "image/jpeg"
+            elif sig[:4] == b"RIFF" and sig[8:12] == b"WEBP":
+                mime = "image/webp"
+            elif sig[:3] == b"GIF":
+                mime = "image/gif"
+            else:
+                raise ValueError("That link isn't a picture.")
+        if mime == "image/svg+xml":
+            raise ValueError("SVG logos can't be used; copy the picture instead.")
+        return data, mime
+    raise ValueError("Too many redirects.")
+
+
 def presentation_filename(club, kind, existing_names, today=None):
     today = today or datetime.date.today()
     label = "Picks" if kind == "picks" else "Concepts"
@@ -167,6 +228,18 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             if f.get("mimeType") == FOLDER_MIME and norm_name(f.get("name")) == norm_name(EXPORTS_FOLDER):
                 return f["id"]
         return create_folder(drive, EXPORTS_FOLDER, CUSTOMER_PARENT_ID)
+
+    @app.route("/api/headcover-studio/fetch-image", methods=["GET"])
+    @login_required
+    def headcover_studio_fetch_image():
+        try:
+            data, mime = fetch_image((request.args.get("url") or "").strip())
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+        except Exception as e:   # pragma: no cover - network errors
+            logger.warning("[headcover-studio] fetch-image failed: %s", e)
+            return jsonify({"error": "Couldn't reach that site."}), 502
+        return app.response_class(data, mimetype=mime, headers={"Cache-Control": "no-store"})
 
     @app.route("/api/headcover-studio/flats", methods=["POST"])
     @login_required

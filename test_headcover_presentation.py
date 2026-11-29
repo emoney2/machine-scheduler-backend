@@ -50,5 +50,32 @@ class HeadcoverPresentationTests(unittest.TestCase):
                          "Peachtree GC – Headcover Picks – 2026-11-29 (2).pdf")
 
 
+class FetchImageTests(unittest.TestCase):
+    def test_blocks_private_and_non_web_links(self):
+        for url in ["file:///etc/passwd", "http://127.0.0.1/x.png", "http://localhost/x.png", "http://169.254.169.254/latest", "ftp://x/y"]:
+            with self.assertRaises(ValueError):
+                hs.fetch_image(url, get=lambda *a, **k: self.fail("should not fetch"))
+
+    def test_follows_redirect_and_sniffs_type(self):
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+
+        class R:
+            def __init__(self, code, headers, body=b""):
+                self.status_code, self.headers, self.body = code, headers, body
+
+            def iter_content(self, n):
+                yield self.body
+
+        calls = []
+
+        def get(url, **k):
+            calls.append(url)
+            return R(302, {"Location": "/img.png"}) if len(calls) == 1 else R(200, {"Content-Type": "application/octet-stream"}, png)
+        import unittest.mock as m
+        with m.patch.object(hs, "_public_host", lambda h: True):
+            data, mime = hs.fetch_image("https://example.com/a", get=get)
+        self.assertEqual((mime, calls[1]), ("image/png", "https://example.com/img.png"))
+
+
 if __name__ == "__main__":
     unittest.main()
