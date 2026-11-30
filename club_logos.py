@@ -17,7 +17,6 @@ Nothing about the client list is stored in this repository.
 """
 from __future__ import annotations
 
-import base64
 import csv
 import io
 import json
@@ -40,20 +39,18 @@ INDEX_PATH = PREFIX + "index.json"
 SEED_FILE_NAME = "PGA Show Club List"
 REPORT_NAME = "Club Logo Library Report"
 OWN_MARK = PREFIX + "own-imported.json"
-UA = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
-)
+UA = "Mozilla/5.0 (compatible; JRCoLogoFinder/1.0; +https://www.jrcogolf.com)"
+ROBOTS_NAME = "JRCoLogoFinder"
 HEADERS = {
     "User-Agent": UA,
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
 }
 TIMEOUT = 12
-BROWSER_MARK = PREFIX + "browser-retried.json"
+SECOND_MARK = PREFIX + "second-try.json"
 POLITE_DELAY = 0.5
 WORKERS = 4
-BROWSER_RETRY = True  # tests switch this off
+RESPECT_ROBOTS = True  # tests switch this off
 MIN_SIDE = 48  # logos smaller than this (favicons) only count as a last resort
 
 # Words that name the kind of club rather than the club itself; used to clean titles.
@@ -95,7 +92,43 @@ class MemoryFiles:
 
 # ─── Finding a logo on a club website ─────────────────────────────────────────
 
+_ROBOTS = {}
+_ROBOTS_LOCK = threading.Lock()
+
+
+def allowed_by_robots(url, session=None):
+    """Respect each site's robots.txt: if it asks bots to stay away from a page, we do."""
+    from urllib.robotparser import RobotFileParser
+
+    p = urlparse(url)
+    if not p.scheme.startswith("http"):
+        return True
+    host = f"{p.scheme}://{p.netloc}"
+    with _ROBOTS_LOCK:
+        rp = _ROBOTS.get(host)
+    if rp is None:
+        rp = RobotFileParser()
+        try:
+            r = (session or requests).get(host + "/robots.txt", timeout=6, headers=HEADERS)
+            if r.status_code in (401, 403):
+                rp.disallow_all = True
+            elif r.status_code >= 400:
+                rp.allow_all = True
+            else:
+                rp.parse(r.text.splitlines())
+        except Exception:
+            rp.allow_all = True
+        with _ROBOTS_LOCK:
+            _ROBOTS[host] = rp
+    try:
+        return rp.can_fetch(ROBOTS_NAME, url)
+    except Exception:
+        return True
+
+
 def _fetch(session, url, *, binary=False, timeout=TIMEOUT):
+    if RESPECT_ROBOTS and not allowed_by_robots(url, session):
+        return None, None
     try:
         r = session.get(url, timeout=timeout, allow_redirects=True, headers=HEADERS)
     except Exception:
@@ -271,6 +304,49 @@ def find_logo(domain, session=None, url=None):
         return result
     result.update(state="found", confidence=best["confidence"], why=best["why"], data=best["data"], mime=best["mime"])
     return result
+
+
+# ─── Logo search (Brave Search API) ───────────────────────────────────────────
+
+def search_key():
+    return os.environ.get("BRAVE_SEARCH_API_KEY", "").strip()
+
+
+def search_logo(club, session=None):
+    """Image search for the club's logo. Takes the first result whose title or address names the club,
+    that is a real image of decent size, from a host whose robots.txt allows it. Marked 'medium'
+    so it gets a quick look on the review page."""
+    key = search_key()
+    if not key or not club:
+        return {"state": "no_logo"}
+    session = session or requests.Session()
+    try:
+        r = session.get("https://api.search.brave.com/res/v1/images/search",
+                        params={"q": f"{club} golf logo", "count": 10, "safesearch": "strict"},
+                        headers={"X-Subscription-Token": key, "Accept": "application/json"}, timeout=15)
+        results = r.json().get("results", []) if r.status_code == 200 else []
+    except Exception:
+        log.exception("[club-logos] logo search failed for %s", club)
+        return {"state": "error"}
+    want = [w for w in normalize_club(club).split() if w not in STOP and w not in ("club", "country", "golf")]
+    tried = []
+    for item in results:
+        url = (item.get("properties") or {}).get("url") or (item.get("thumbnail") or {}).get("src") or ""
+        about = normalize_club(f"{item.get('title', '')} {item.get('url', '')} {url}")
+        if not url or (want and not any(w in about for w in want)):
+            continue
+        data, _ = _fetch(session, url, binary=True)
+        info = _image_info(data or b"")
+        if not info:
+            continue
+        w, h, mime = info
+        if mime != "image/svg+xml" and max(w, h) < 120:
+            continue
+        tried.append({"url": url[:300], "why": "logo search", "width": w, "height": h, "confidence": "medium"})
+        data, mime = _as_png(data, mime)
+        return {"state": "found", "confidence": "medium", "why": "logo search", "data": data, "mime": mime,
+                "site": item.get("url"), "candidates": tried}
+    return {"state": "no_logo", "candidates": tried}
 
 
 # ─── Management companies ─────────────────────────────────────────────────────
@@ -577,54 +653,17 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
         except Exception:
             log.exception("[club-logos] report failed")
 
-    # ── Second try for the sites that turned the quick finder away ──
+    # ── Second try: the right website for the club's name, then a logo search ──
     def retry_hard(redo=False):
-        """Clubs with no logo yet: load them in a real browser (separate process), then try other
-        likely web addresses for the club's name in case the email domain isn't its website."""
-        import subprocess
-        import sys
-
+        """Clubs with no logo yet. First try other likely web addresses for the club's name (the email
+        domain isn't always the website). Then, if a search key is set, a logo image search.
+        Sites that keep bots out (robots.txt) are left alone throughout."""
         idx = load_index()
-        if not BROWSER_RETRY:
-            return {"tried": 0, "found": 0}
-        todo = [r for r in idx.values()
-                if r.get("state") != "found" and not r.get("approved") and (redo or not r.get("browser_tried"))]
-        if not todo:
-            return {"tried": 0, "found": 0}
-        found = 0
-        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "club_logo_browser.py")
-        for i in range(0, len(todo), 25):
-            chunk = [{"domain": r["domain"], "page": r.get("page")} for r in todo[i:i + 25]]
-            try:
-                out = subprocess.run([sys.executable, script], input=json.dumps(chunk), capture_output=True,
-                                     text=True, timeout=60 * len(chunk) + 120,
-                                     cwd=os.path.dirname(script)).stdout
-            except Exception:
-                log.exception("[club-logos] browser retry failed")
-                out = ""
-            for line in out.splitlines():
-                try:
-                    res = json.loads(line)
-                except ValueError:
-                    continue
-                row = idx.get(res.get("domain"))
-                if not row:
-                    continue
-                if res.get("data"):
-                    res["data"] = base64.b64decode(res["data"])
-                with lock:
-                    if res.get("state") == "found" or row.get("state") != "found":
-                        store_result({"domain": row["domain"]}, res)
-                    row["browser_tried"] = True
-                    found += res.get("state") == "found"
-            with lock:
-                save_index()
-            log.info("[club-logos] browser retry %s/%s, %s found", min(i + 25, len(todo)), len(todo), found)
-
-        # Still nothing: the email domain may not be the club's website (aac1.org vs the real site).
         session = requests.Session()
+        found, tried = 0, 0
         for row in [r for r in idx.values() if r.get("state") != "found" and r.get("kind") == "club"
-                    and not r.get("approved") and not r.get("guess_tried")]:
+                    and not r.get("approved") and (redo or not r.get("guess_tried"))]:
+            tried += 1
             name = row.get("name") or row.get("listed_name") or ""
             row["guess_tried"] = True
             for domain in guess_domains(name)[:12]:
@@ -646,9 +685,22 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                 break
         with lock:
             save_index()
-            files.put(BROWSER_MARK, json.dumps({"at": int(time.time()), "tried": len(todo), "found": found}).encode(),
-                      "application/json")
-        return {"tried": len(todo), "found": found}
+
+        if search_key():
+            for row in [r for r in idx.values() if r.get("state") != "found" and r.get("kind") != "company"
+                        and not r.get("approved") and (redo or not r.get("search_tried"))]:
+                tried += 1
+                row["search_tried"] = True
+                res = search_logo(row.get("name") or row.get("listed_name") or row["domain"], session)
+                if res.get("state") == "found":
+                    with lock:
+                        store_result({"domain": row["domain"]}, res)
+                    found += 1
+        with lock:
+            save_index()
+            files.put(SECOND_MARK, json.dumps({"at": int(time.time()), "tried": tried, "found": found,
+                                               "search": bool(search_key())}).encode(), "application/json")
+        return {"tried": tried, "found": found}
 
     def expand_umbrellas(clubs, session):
         """Add every course a management company lists on its own site (e.g. all Invited clubs)."""
@@ -766,10 +818,10 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                 # First run, or a run cut short by a deploy: pick up where it stopped (found logos are skipped).
                 clubs = start_run(seed)  # imports your own logos and writes the report when it finishes
                 log.info("[club-logos] autorun started for %s clubs", len(clubs))
-            elif not files.get(BROWSER_MARK) or not files.get(OWN_MARK):
+            elif not files.get(SECOND_MARK) or not files.get(OWN_MARK):
                 state.update(running=True, done=0, total=0, started=int(time.time()), finished=None)
                 try:
-                    if not files.get(BROWSER_MARK):
+                    if not files.get(SECOND_MARK):
                         log.info("[club-logos] second try: %s", retry_hard())
                     import_own_logos()
                     write_report()
@@ -882,6 +934,14 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                 row = store_result({"domain": domain, "club": club, "status": "Found at show"}, res)
                 save_index()
             return jsonify(match="web", club={k: v for k, v in row.items() if k != "candidates"} | {"logo_url": f"/api/club-logos/logo/{domain}" if row.get("logo") else None})
+        res = search_logo(club, session)
+        if res.get("state") == "found":
+            key = f"search--{slugify(club)}"
+            with lock:
+                row = store_result({"domain": key, "club": club, "status": "Found at show", "kind": "club"}, res)
+                save_index()
+            return jsonify(match="search", club={k: v for k, v in row.items() if k != "candidates"}
+                           | {"logo_url": f"/api/club-logos/logo/{key}"})
         return jsonify(match=None, tried=guess_domains(club)[:8]), 404
 
     @bp.route("/review", methods=["POST"])

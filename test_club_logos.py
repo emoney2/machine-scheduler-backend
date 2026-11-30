@@ -93,9 +93,11 @@ def test_umbrella_domains_are_companies():
 
 def make_app(monkeypatch, pages):
     fake = FakeSession(pages)
+    monkeypatch.setattr(cl, "RESPECT_ROBOTS", False)
+    monkeypatch.delenv("BRAVE_SEARCH_API_KEY", raising=False)
     monkeypatch.setattr(cl.requests, "Session", lambda: fake)
     monkeypatch.setattr(cl, "POLITE_DELAY", 0)
-    monkeypatch.setattr(cl, "BROWSER_RETRY", False)
+    monkeypatch.setattr(cl, "RESPECT_ROBOTS", False)
     app = Flask(__name__)
     cl.register_routes(app, login_required=lambda f: f)
     return app.test_client()
@@ -254,7 +256,7 @@ class FakeSupabase:
 
 def test_import_own_logos_from_portal_and_studio(monkeypatch):
     monkeypatch.setattr(cl, "POLITE_DELAY", 0)
-    monkeypatch.setattr(cl, "BROWSER_RETRY", False)
+    monkeypatch.setattr(cl, "RESPECT_ROBOTS", False)
     store = {"club-123/abc.png": png(400, 400)}
     sb = FakeSupabase([{"name": "Ansley Golf Club", "email_domain": "ansleygc.org", "status": "approved",
                         "logos": [{"id": "abc", "path": "club-123/abc.png", "mime": "image/png"}], "primary_logo": "abc"}], store)
@@ -283,3 +285,39 @@ def test_import_own_logos_from_portal_and_studio(monkeypatch):
     except ImportError:
         return
     assert drive.created == ["Club Logo Library Report"]
+
+
+def test_robots_txt_is_respected(monkeypatch):
+    monkeypatch.setattr(cl, "_ROBOTS", {})
+    s = FakeSession({
+        "https://www.private.example/robots.txt": "User-agent: *\nDisallow: /\n",
+        "https://www.private.example/": CLUB_HTML,
+        "https://www.open.example/robots.txt": "User-agent: *\nDisallow: /members/\n",
+        "https://www.open.example/": CLUB_HTML,
+    })
+    assert cl._fetch(s, "https://www.private.example/") == (None, None)
+    html, _ = cl._fetch(s, "https://www.open.example/")
+    assert html and "Merion" in html
+    assert cl._fetch(s, "https://www.open.example/members/x") == (None, None)
+
+
+class SearchSession(FakeSession):
+    def get(self, url, params=None, headers=None, **kw):
+        if "api.search.brave.com" in url:
+            return type("R", (), {"status_code": 200, "json": lambda self: {"results": [
+                {"title": "Some other club logo", "url": "https://x.example/a", "properties": {"url": "https://img.example/other.png"}},
+                {"title": "Seminole Golf Club logo", "url": "https://scorecards.example/seminole",
+                 "properties": {"url": "https://img.example/seminole.png"}},
+            ]}})()
+        return super().get(url, **kw)
+
+
+def test_logo_search_picks_a_result_naming_the_club(monkeypatch):
+    monkeypatch.setattr(cl, "RESPECT_ROBOTS", False)
+    monkeypatch.setenv("BRAVE_SEARCH_API_KEY", "k")
+    s = SearchSession({"https://img.example/other.png": png(300, 300), "https://img.example/seminole.png": png(400, 200)})
+    res = cl.search_logo("Seminole Golf Club", s)
+    assert res["state"] == "found" and res["confidence"] == "medium"
+    assert res["data"] == png(400, 200)
+    monkeypatch.delenv("BRAVE_SEARCH_API_KEY")
+    assert cl.search_logo("Seminole Golf Club", s)["state"] == "no_logo"
