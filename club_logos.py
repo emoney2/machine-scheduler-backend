@@ -17,6 +17,7 @@ Nothing about the client list is stored in this repository.
 """
 from __future__ import annotations
 
+import base64
 import csv
 import io
 import json
@@ -43,9 +44,16 @@ UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 )
+HEADERS = {
+    "User-Agent": UA,
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 TIMEOUT = 12
+BROWSER_MARK = PREFIX + "browser-retried.json"
 POLITE_DELAY = 0.5
 WORKERS = 4
+BROWSER_RETRY = True  # tests switch this off
 MIN_SIDE = 48  # logos smaller than this (favicons) only count as a last resort
 
 # Words that name the kind of club rather than the club itself; used to clean titles.
@@ -89,7 +97,7 @@ class MemoryFiles:
 
 def _fetch(session, url, *, binary=False, timeout=TIMEOUT):
     try:
-        r = session.get(url, timeout=timeout, allow_redirects=True, headers={"User-Agent": UA})
+        r = session.get(url, timeout=timeout, allow_redirects=True, headers=HEADERS)
     except Exception:
         return None, None
     if r.status_code >= 400:
@@ -569,6 +577,79 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
         except Exception:
             log.exception("[club-logos] report failed")
 
+    # ── Second try for the sites that turned the quick finder away ──
+    def retry_hard(redo=False):
+        """Clubs with no logo yet: load them in a real browser (separate process), then try other
+        likely web addresses for the club's name in case the email domain isn't its website."""
+        import subprocess
+        import sys
+
+        idx = load_index()
+        if not BROWSER_RETRY:
+            return {"tried": 0, "found": 0}
+        todo = [r for r in idx.values()
+                if r.get("state") != "found" and not r.get("approved") and (redo or not r.get("browser_tried"))]
+        if not todo:
+            return {"tried": 0, "found": 0}
+        found = 0
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "club_logo_browser.py")
+        for i in range(0, len(todo), 25):
+            chunk = [{"domain": r["domain"], "page": r.get("page")} for r in todo[i:i + 25]]
+            try:
+                out = subprocess.run([sys.executable, script], input=json.dumps(chunk), capture_output=True,
+                                     text=True, timeout=60 * len(chunk) + 120,
+                                     cwd=os.path.dirname(script)).stdout
+            except Exception:
+                log.exception("[club-logos] browser retry failed")
+                out = ""
+            for line in out.splitlines():
+                try:
+                    res = json.loads(line)
+                except ValueError:
+                    continue
+                row = idx.get(res.get("domain"))
+                if not row:
+                    continue
+                if res.get("data"):
+                    res["data"] = base64.b64decode(res["data"])
+                with lock:
+                    if res.get("state") == "found" or row.get("state") != "found":
+                        store_result({"domain": row["domain"]}, res)
+                    row["browser_tried"] = True
+                    found += res.get("state") == "found"
+            with lock:
+                save_index()
+            log.info("[club-logos] browser retry %s/%s, %s found", min(i + 25, len(todo)), len(todo), found)
+
+        # Still nothing: the email domain may not be the club's website (aac1.org vs the real site).
+        session = requests.Session()
+        for row in [r for r in idx.values() if r.get("state") != "found" and r.get("kind") == "club"
+                    and not r.get("approved") and not r.get("guess_tried")]:
+            name = row.get("name") or row.get("listed_name") or ""
+            row["guess_tried"] = True
+            for domain in guess_domains(name)[:12]:
+                if domain == row["domain"]:
+                    continue
+                html, _ = _fetch(session, f"https://{domain}/", timeout=6)
+                if not html:
+                    continue
+                soup = BeautifulSoup(html, "lxml")
+                title = soup.title.get_text(" ", strip=True) if soup.title else ""
+                if not _looks_like(name, title, html):
+                    continue
+                res = find_logo(domain, session)
+                if res.get("state") == "found":
+                    with lock:
+                        row["page"] = res.get("site")
+                        store_result({"domain": row["domain"], "page": res.get("site")}, res)
+                    found += 1
+                break
+        with lock:
+            save_index()
+            files.put(BROWSER_MARK, json.dumps({"at": int(time.time()), "tried": len(todo), "found": found}).encode(),
+                      "application/json")
+        return {"tried": len(todo), "found": found}
+
     def expand_umbrellas(clubs, session):
         """Add every course a management company lists on its own site (e.g. all Invited clubs)."""
         seen_brands, extra = set(), []
@@ -635,6 +716,12 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
             with lock:
                 save_index()
             try:
+                if state["running"]:
+                    hard = retry_hard(redo)
+                    log.info("[club-logos] second try: %s", hard)
+            except Exception:
+                log.exception("[club-logos] second try failed")
+            try:
                 counts = import_own_logos()  # your own art goes on top of whatever the websites gave
                 idx = load_index()
                 log.info("[club-logos] run finished: %s clubs, %s with a logo, %s high confidence, own art %s",
@@ -679,9 +766,16 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                 # First run, or a run cut short by a deploy: pick up where it stopped (found logos are skipped).
                 clubs = start_run(seed)  # imports your own logos and writes the report when it finishes
                 log.info("[club-logos] autorun started for %s clubs", len(clubs))
-            elif not files.get(OWN_MARK):
-                import_own_logos()
-                write_report()
+            elif not files.get(BROWSER_MARK) or not files.get(OWN_MARK):
+                state.update(running=True, done=0, total=0, started=int(time.time()), finished=None)
+                try:
+                    if not files.get(BROWSER_MARK):
+                        log.info("[club-logos] second try: %s", retry_hard())
+                    import_own_logos()
+                    write_report()
+                finally:
+                    state["running"] = False
+                    state["finished"] = int(time.time())
         except Exception:
             log.exception("[club-logos] autorun failed")
 

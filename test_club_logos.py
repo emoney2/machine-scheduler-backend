@@ -95,6 +95,7 @@ def make_app(monkeypatch, pages):
     fake = FakeSession(pages)
     monkeypatch.setattr(cl.requests, "Session", lambda: fake)
     monkeypatch.setattr(cl, "POLITE_DELAY", 0)
+    monkeypatch.setattr(cl, "BROWSER_RETRY", False)
     app = Flask(__name__)
     cl.register_routes(app, login_required=lambda f: f)
     return app.test_client()
@@ -253,6 +254,7 @@ class FakeSupabase:
 
 def test_import_own_logos_from_portal_and_studio(monkeypatch):
     monkeypatch.setattr(cl, "POLITE_DELAY", 0)
+    monkeypatch.setattr(cl, "BROWSER_RETRY", False)
     store = {"club-123/abc.png": png(400, 400)}
     sb = FakeSupabase([{"name": "Ansley Golf Club", "email_domain": "ansleygc.org", "status": "approved",
                         "logos": [{"id": "abc", "path": "club-123/abc.png", "mime": "image/png"}], "primary_logo": "abc"}], store)
