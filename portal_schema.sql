@@ -115,3 +115,6 @@ create table if not exists portal_design_reviews (
 );
 create index if not exists portal_design_reviews_club on portal_design_reviews (club_id);
 alter table portal_design_reviews enable row level security;
+
+-- Round 4: clubs created from the Directory (existing customers)
+alter table portal_clubs add column if not exists imported_at timestamptz;

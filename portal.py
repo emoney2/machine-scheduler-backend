@@ -117,6 +117,24 @@ def parse_iso(v) -> _dt.datetime | None:
         return None
 
 
+def _parse_date(v):
+    """Sheet dates: serial numbers, 11/30/2026, 2026-11-30, 11/30/26 ... -> 'YYYY-MM-DD' or None."""
+    if v in (None, ""):
+        return None
+    if isinstance(v, (int, float)) or re.fullmatch(r"\d{5}(\.\d+)?", str(v).strip()):
+        try:
+            return (_dt.date(1899, 12, 30) + _dt.timedelta(days=int(float(v)))).isoformat()
+        except Exception:
+            return None
+    t = str(v).strip().split(" ")[0]
+    for fmt in ("%m/%d/%Y", "%m/%d/%y", "%Y-%m-%d", "%m-%d-%Y", "%b %d, %Y"):
+        try:
+            return _dt.datetime.strptime(t if fmt != "%b %d, %Y" else str(v).strip(), fmt).date().isoformat()
+        except Exception:
+            continue
+    return None
+
+
 def norm_email(v) -> str:
     e = str(v or "").strip().lower()
     return e if EMAIL_RE.match(e) else ""
@@ -340,8 +358,9 @@ class PortalError(Exception):
 class Portal:
     def __init__(self, store, secret: str, portal_url: str, admin_url: str, api_url: str,
                  admin_email: str, send=smtp_send, read_directory=None, submit_account=None, sync_customer=None,
-                 studio=None):
+                 studio=None, read_orders=None):
         self.s = store
+        self.read_orders = read_orders
         self.portal_url = portal_url.rstrip("/")
         self.admin_url = admin_url.rstrip("/")
         self.api_url = api_url.rstrip("/")
@@ -469,7 +488,7 @@ class Portal:
     # ── who am I ──
     def me(self, m) -> dict:
         club = self.s.get("portal_clubs", id=m["club_id"]) if m.get("club_id") else None
-        if not m.get("first_name") or not m.get("terms_accepted_at"):
+        if not m.get("first_name") or not m.get("terms_accepted_at") or not m.get("role"):
             step = "profile"
         elif not club:
             step = "club"
@@ -886,7 +905,7 @@ class Portal:
                 "ordered": bool(d.get("orders")),
                 "thumbUrl": self._file_link(club, d["number"], "thumb") if d.get("thumbId") else None,
                 "proofUrl": self._file_link(club, d["number"], "proof"),
-                "status": (last or {}).get("status") or ("updated" if mine else "waiting"),
+                "status": (last or {}).get("status") or ("ordered" if d.get("orders") else "updated" if mine else "waiting"),
                 "note": (last or {}).get("note") or "",
                 "reviewedBy": f"{by.get('first_name') or ''} {by.get('last_name') or ''}".strip() or None,
                 "reviewedAt": (last or {}).get("created_at"),
@@ -925,6 +944,146 @@ class Portal:
         self._alert("design_approved" if action == "approve" else "design_changes", club, m,
                     {"designNo": number, "note": note, "count": d["count"]})
         return self.designs(m)
+
+    # ── importing existing customers from the Directory (Justin reviews the list first) ──
+    RETAIL_WORDS = re.compile(r"\b(shopify|retail|individual|personal|test|sample|etsy|amazon|ebay)\b", re.I)
+    CLUB_WORDS = re.compile(r"(club|country|golf|\bcc\b|\bgc\b|links|national|resort|course|plantation|preserve)", re.I)
+
+    def _directory_rows(self):
+        values = self.read_directory() if self.read_directory else []
+        if not values or len(values) < 2:
+            return []
+        headers = [str(h or "").strip() for h in values[0]]
+        out = []
+        for row in values[1:]:
+            d = {h: (str(row[i]).strip() if i < len(row) and row[i] is not None else "") for i, h in enumerate(headers) if h}
+            if d.get("Company Name"):
+                out.append(d)
+        return out
+
+    def _last_orders(self):
+        """Company -> newest order date (ISO), from the order sheet. Column names found by meaning."""
+        if not self.read_orders:
+            return {}
+        try:
+            values = self.read_orders() or []
+        except Exception:
+            log.exception("[portal] reading orders failed")
+            return {}
+        if len(values) < 2:
+            return {}
+        heads = [str(h or "").strip().lower() for h in values[0]]
+        ci = next((i for i, h in enumerate(heads) if h in ("company name", "company", "customer", "club")), None)
+        di = next((i for i, h in enumerate(heads) if h in ("date", "order date", "date ordered", "ordered", "date entered")), None)
+        if ci is None or di is None:
+            return {}
+        best = {}
+        for row in values[1:]:
+            c = str(row[ci]).strip() if ci < len(row) else ""
+            d = _parse_date(row[di] if di < len(row) else "")
+            if c and d and (club_key(c) not in best or d > best[club_key(c)]):
+                best[club_key(c)] = d
+        return best
+
+    @staticmethod
+    def _account_from_row(d):
+        g = lambda *ks: next((d.get(k) for k in ks if d.get(k)), "")
+        same = str(g("Billing Same as Shipping")).strip().lower() in ("yes", "y", "true", "1", "same")
+        pay_raw = g("Payment preference", "Payment Preference").lower()
+        pay = "credit_card" if "card" in pay_raw else "bank" if ("bank" in pay_raw or "ach" in pay_raw or "wire" in pay_raw) else \
+            "mail_check" if "check" in pay_raw else ""
+        return {
+            "company": d.get("Company Name", ""), "firstName": g("Contact First Name"), "lastName": g("Contact Last Name"),
+            "shipAddr1": g("Shipping Street Address 1", "Street Address 1"), "shipAddr2": g("Shipping Street Address 2", "Street Address 2"),
+            "shipAddr3": g("Shipping Address 3", "Street Address 3"), "city": g("Shipping City", "City"),
+            "state": g("Shipping State", "State").upper()[:2], "zip": g("Shipping Zip", "Shipping Zip Code", "Zip Code"),
+            "shipEmail": norm_email(g("Shipping Email", "Contact Email Address")),
+            "shipPhone": norm_phone(g("Shipping Phone", "Phone Number")),
+            "billingSame": "yes" if same else "no",
+            "billFirst": g("Billing First Name"), "billLast": g("Billing Last Name"),
+            "billAddr1": g("Billing Street Address 1"), "billAddr2": g("Billing Street Address 2"),
+            "billAddr3": g("Billing Street Address 3"), "billCity": g("Billing City"),
+            "billState": g("Billing State").upper()[:2], "billZip": g("Billing Zip", "Billing Zip Code"),
+            "billPhone": norm_phone(g("Billing Phone", "Phone Number")),
+            "billEmail1": norm_email(g("Billing Email 1", "Contact Email Address")),
+            "billEmail2": norm_email(g("Billing Email 2")), "billEmail3": norm_email(g("Billing Email 3")),
+            "paymentPreference": pay, "fromDirectory": True,
+        }
+
+    def import_candidates(self) -> list:
+        rows = self._directory_rows()
+        last = self._last_orders()
+        clubs = self.s.find("portal_clubs")
+        members = self.s.find("portal_members")
+        out = []
+        for d in rows:
+            name = d["Company Name"]
+            email = norm_email(d.get("Contact Email Address"))
+            acct = self._account_from_row(d)
+            existing = next((c for c in clubs if c["status"] in ("approved", "pending") and
+                             (names_match(c.get("name") or "", name) or names_match(c.get("directory_company") or "", name))), None)
+            missing = [label for ok, label in ((email, "buyer email"), (acct["shipAddr1"] and acct["city"] and acct["zip"], "shipping address"),
+                                               (acct["billEmail1"], "billing email"), (acct["paymentPreference"], "payment preference")) if not ok]
+            last_order = last.get(club_key(name))
+            person_name = " ".join(x for x in (d.get("Contact First Name"), d.get("Contact Last Name")) if x).strip()
+            retail = bool(self.RETAIL_WORDS.search(name)) or (person_name and club_key(person_name) == club_key(name))
+            looks_club = bool(self.CLUB_WORDS.search(name))
+            taken = email and any(m["email"] == email and m["status"] != "removed" and m.get("club_id") for m in members)
+            if existing:
+                suggest, why = False, "Already has a portal account"
+            elif not email:
+                suggest, why = False, "No buyer email on file"
+            elif taken:
+                suggest, why = False, "That email is already on another account"
+            elif retail:
+                suggest, why = False, "Looks like a retail or one-off buyer"
+            else:
+                suggest, why = True, ("Golf club" if looks_club else "Wholesale customer")
+            out.append({"company": name, "contact": person_name, "email": email,
+                        "city": acct["city"], "state": acct["state"], "lastOrder": last_order,
+                        "missing": missing, "suggest": suggest, "why": why, "hasAccount": bool(existing)})
+        out.sort(key=lambda r: (not r["suggest"], r["hasAccount"], r["company"].lower()))
+        return out
+
+    def import_customers(self, companies) -> dict:
+        """Create approved club accounts (with a ready login for the buyer) for the chosen Directory customers.
+        Nothing is emailed: Justin sends the launch invite separately when he's ready."""
+        wanted = {club_key(c) for c in (companies or []) if c}
+        rows = [d for d in self._directory_rows() if club_key(d["Company Name"]) in wanted]
+        made, skipped = [], []
+        for d in rows:
+            name = d["Company Name"]
+            email = norm_email(d.get("Contact Email Address"))
+            if any(c["status"] in ("approved", "pending") and (names_match(c.get("name") or "", name) or
+                                                               names_match(c.get("directory_company") or "", name))
+                   for c in self.s.find("portal_clubs")):
+                skipped.append({"company": name, "why": "Already has a portal account"})
+                continue
+            if not email:
+                skipped.append({"company": name, "why": "No buyer email"})
+                continue
+            existing_m = self._active_or_latest(email)
+            if existing_m and existing_m["status"] != "removed" and existing_m.get("club_id"):
+                skipped.append({"company": name, "why": "That email is already on another account"})
+                continue
+            acct = self._account_from_row(d)
+            domain = email_domain(email)
+            club = self.s.insert("portal_clubs", {
+                "name": name, "name_key": club_key(name), "status": "approved", "approved_at": iso(),
+                "city": acct["city"], "state": acct["state"] if acct["state"] in STATES else None,
+                "email_domain": domain if is_club_domain(domain) else None,
+                "account": acct, "logos": [], "interests": [], "buy_seasons": [],
+                "studio_name": name, "directory_company": name, "imported_at": iso(),
+            })
+            fields = {"club_id": club["id"], "status": "invited", "joined_via": "import",
+                      "first_name": d.get("Contact First Name") or None, "last_name": d.get("Contact Last Name") or None,
+                      "phone": norm_phone(d.get("Phone Number")) or None}
+            if existing_m and existing_m["status"] == "new" and not existing_m.get("club_id"):
+                self.s.update("portal_members", existing_m["id"], fields)
+            else:
+                self.s.insert("portal_members", {"email": email, "session_version": 1, **fields})
+            made.append({"company": name, "email": email})
+        return {"created": made, "skipped": skipped}
 
     def set_studio_name(self, club_id, name):
         club = self.s.get("portal_clubs", id=club_id)
@@ -1222,7 +1381,7 @@ def _decision_page(title, text, ok=True, logo_url=""):
 
 
 def register_routes(app, *, supabase, login_required, logger=None, read_directory=None, sync_customer=None,
-                    studio=None):
+                    studio=None, read_orders=None):
     global log
     if logger:
         log = logger
@@ -1242,7 +1401,8 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         except Exception:
             admin_email = ""
     portal = Portal(store, app.secret_key, portal_url, admin_url, api_url, admin_email,
-                    read_directory=read_directory, sync_customer=sync_customer, studio=studio)
+                    read_directory=read_directory, sync_customer=sync_customer, studio=studio,
+                    read_orders=read_orders)
     app.extensions["jrco_portal"] = portal
     bp = Blueprint("portal", __name__)
     db_lock = threading.Lock()
@@ -1351,6 +1511,18 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
             safe = re.sub(r"[^A-Za-z0-9 ]+", "", club.get("name") or "JR Co") or "JR Co"
             resp.headers["Content-Disposition"] = f'inline; filename="{safe} {number} proofs.pdf"'
         return resp
+
+    @bp.route("/api/portal/admin/import/candidates", methods=["GET"])
+    @login_required
+    @handle
+    def admin_import_candidates():
+        return ok({"customers": portal.import_candidates()})
+
+    @bp.route("/api/portal/admin/import", methods=["POST"])
+    @login_required
+    @handle
+    def admin_import():
+        return ok(portal.import_customers(body().get("companies") or []))
 
     @bp.route("/api/portal/admin/club/studio-name", methods=["POST"])
     @login_required

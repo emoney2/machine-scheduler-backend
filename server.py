@@ -34184,6 +34184,17 @@ try:
 
     import studio_link as _studio_link
 
+    def _portal_read_orders():
+        # Only used to show each customer's last order date on the import review list.
+        return (
+            get_sheets_service()
+            .spreadsheets()
+            .values()
+            .get(spreadsheetId=SPREADSHEET_ID, range="Production Orders!A1:AZ", valueRenderOption="UNFORMATTED_VALUE")
+            .execute()
+            .get("values", [])
+        )
+
     _portal.register_routes(
         app,
         supabase=supabase,
@@ -34193,6 +34204,7 @@ try:
         sync_customer=_portal_sync_customer,
         # Designs saved in the Headcover Studio (with a customer copy) show up in the club's portal.
         studio=_studio_link.StudioLink(get_drive_service, _list_drive_children, logger),
+        read_orders=_portal_read_orders,
     )
 except Exception:
     logger.exception("Wholesale portal routes failed to load; the rest of the app is unaffected")

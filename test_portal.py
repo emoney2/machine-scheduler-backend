@@ -408,6 +408,58 @@ class PortalTests(unittest.TestCase):
         with self.assertRaises(P.PortalError):
             p.review_design(m, "D1050", "approve", "")   # not their design
 
+    def test_import_existing_customers(self):
+        directory = [
+            ["Company Name", "Contact First Name", "Contact Last Name", "Contact Email Address", "Phone Number",
+             "Street Address 1", "City", "State", "Zip Code", "Billing Email 1", "Payment preference", "Billing Same as Shipping"],
+            ["Peachtree Golf Club", "Dana", "Brooks", "dana@peachtreegc.org", "4045550100", "1 Peachtree Way", "Atlanta", "GA", "30305",
+             "ap@peachtreegc.org", "Pay with bank (ACH / wire)", "Yes"],
+            ["Jane Smith", "Jane", "Smith", "jane@gmail.com", "", "", "", "", "", "", "", ""],
+            ["River Club", "Al", "Ray", "", "", "", "Suwanee", "GA", "", "", "", ""],
+            ["Succession Golf Club", "Pat", "Lee", "pat@successiongolf.com", "", "", "", "", "", "", "", ""],
+            ["Shopify Orders", "", "", "web@jrco.us", "", "", "", "", "", "", "", ""],
+        ]
+        orders = [["Order #", "Company Name", "Date"], ["101", "Peachtree Golf Club", "3/14/2026"], ["99", "Peachtree G.C.", "45000"]]
+        p, out = make(directory)
+        p.read_orders = lambda: orders
+        self.founder_club(p, out)   # Succession already has an account
+        cand = {c["company"]: c for c in p.import_candidates()}
+        self.assertTrue(cand["Peachtree Golf Club"]["suggest"])
+        self.assertEqual(cand["Peachtree Golf Club"]["lastOrder"], "2026-03-14")
+        self.assertEqual(cand["Peachtree Golf Club"]["missing"], [])
+        self.assertFalse(cand["Jane Smith"]["suggest"])          # a person, not a club
+        self.assertFalse(cand["River Club"]["suggest"])          # no email
+        self.assertFalse(cand["Succession Golf Club"]["suggest"])
+        self.assertTrue(cand["Succession Golf Club"]["hasAccount"])
+        self.assertFalse(cand["Shopify Orders"]["suggest"])
+        sent_before = len(out.sent)
+        r = p.import_customers(["Peachtree Golf Club", "Succession Golf Club"])
+        self.assertEqual([x["company"] for x in r["created"]], ["Peachtree Golf Club"])
+        self.assertEqual(r["skipped"][0]["why"], "Already has a portal account")
+        self.assertEqual(len(out.sent), sent_before)              # nothing is emailed by the import
+        club = next(c for c in p.s.find("portal_clubs") if c["name"] == "Peachtree Golf Club")
+        self.assertEqual(club["status"], "approved")
+        self.assertEqual(club["account"]["paymentPreference"], "bank")
+        self.assertEqual(club["directory_company"], "Peachtree Golf Club")
+        # Dana signs in: straight to the 30 second "about you", then her dashboard
+        m, me = signin(p, out, "dana@peachtreegc.org")
+        self.assertEqual(me["step"], "profile")
+        self.assertEqual(me["member"]["first_name"], "Dana")
+        me = p.save_profile(fresh(p, m["id"]), {**PROFILE, "firstName": "Dana", "lastName": "Brooks", "role": "Head Pro"})
+        self.assertEqual(me["step"], "dashboard")
+        self.assertEqual(me["club"]["name"], "Peachtree Golf Club")
+        # a coworker with the club email joins on their own
+        m2, _ = signin(p, out, "asst@peachtreegc.org")
+        self.assertEqual(fresh(p, m2["id"])["club_id"], club["id"])
+        # importing twice doesn't duplicate
+        self.assertEqual(p.import_customers(["Peachtree Golf Club"])["created"], [])
+
+    def test_parse_dates(self):
+        self.assertEqual(P._parse_date("11/30/2026"), "2026-11-30")
+        self.assertEqual(P._parse_date("2026-11-30"), "2026-11-30")
+        self.assertEqual(P._parse_date(46356), "2026-11-30")
+        self.assertIsNone(P._parse_date("soon"))
+
     def test_name_matching(self):
         self.assertTrue(P.names_match("The Peachtree G.C.", "peachtree golf club"))
         self.assertTrue(P.names_match("Atlanta Athletic Club", "atlanta athletic club"))
