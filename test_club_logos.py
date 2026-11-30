@@ -1,5 +1,6 @@
 """Tests for the PGA Show club logo library (no network: a fake session serves pages)."""
 import io
+import json
 import time
 
 from flask import Flask
@@ -165,3 +166,118 @@ def test_lookup_guesses_website_for_unknown_club(monkeypatch):
     hit = c.post("/api/club-logos/lookup", json={"club": "Bocaire CC", "email": "pro@gmail.com"}).get_json()
     assert hit["match"] == "web" and hit["club"]["domain"] == "bocairecc.com"
     assert hit["club"]["name"] == "Bocaire Country Club"
+
+
+# ─── Your own logos (Client Portal uploads and Headcover Studio PDFs) ─────────
+
+def studio_pdf(logo_bytes):
+    from pypdf import PdfWriter
+
+    w = PdfWriter()
+    w.add_blank_page(width=72, height=72)
+    w.add_attachment("jrco-studio-logo.png", logo_bytes)
+    out = io.BytesIO()
+    w.write(out)
+    return out.getvalue()
+
+
+class Exec:
+    def __init__(self, value):
+        self.value = value
+
+    def execute(self):
+        return self.value
+
+
+class FakeDrive:
+    def __init__(self, pdfs):
+        self.pdfs = pdfs  # {file_id: (name, bytes)}
+        self.created = []
+        self.updated = []
+
+    def files(self):
+        return self
+
+    def list(self, q=None, **kw):
+        if "application/pdf" in (q or ""):
+            return Exec({"files": [{"id": k, "name": v[0], "size": str(len(v[1]))} for k, v in self.pdfs.items()]})
+        return Exec({"files": []})
+
+    def get_media(self, fileId):
+        return Exec(self.pdfs[fileId][1])
+
+    def create(self, body=None, media_body=None, fields=None):
+        self.created.append(body["name"])
+        return Exec({"id": "new"})
+
+    def update(self, fileId=None, media_body=None):
+        self.updated.append(fileId)
+        return Exec({})
+
+
+class FakeTable:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def select(self, *a):
+        return self
+
+    def execute(self):
+        return type("R", (), {"data": self.rows})()
+
+
+class FakeBucket:
+    def __init__(self, store):
+        self.store = store
+
+    def upload(self, path, data, opts):
+        self.store[path] = data
+
+    def download(self, path):
+        if path not in self.store:
+            raise KeyError(path)
+        return self.store[path]
+
+
+class FakeSupabase:
+    def __init__(self, clubs, store):
+        self.clubs, self.store = clubs, store
+        self.storage = self
+
+    def table(self, name):
+        return FakeTable(self.clubs)
+
+    def from_(self, bucket):
+        return FakeBucket(self.store)
+
+
+def test_import_own_logos_from_portal_and_studio(monkeypatch):
+    monkeypatch.setattr(cl, "POLITE_DELAY", 0)
+    store = {"club-123/abc.png": png(400, 400)}
+    sb = FakeSupabase([{"name": "Ansley Golf Club", "email_domain": "ansleygc.org", "status": "approved",
+                        "logos": [{"id": "abc", "path": "club-123/abc.png", "mime": "image/png"}], "primary_logo": "abc"}], store)
+    drive = FakeDrive({
+        "f1": ("Floridian National Golf Club – Headcover Picks – 2026-11-29.pdf", studio_pdf(png(500, 300))),
+        "f2": ("Floridian National Golf Club – JR & Co. Headcover Designs.pdf", studio_pdf(png(10, 10))),
+    })
+    app = Flask(__name__)
+    monkeypatch.setattr(cl.threading, "Thread", lambda **kw: type("T", (), {"start": lambda self: None})())
+    cl.register_routes(app, supabase=sb, login_required=lambda f: f, get_drive=lambda: drive)
+    c = app.test_client()
+
+    # A website logo already in the library for Ansley gets replaced by the club's own upload.
+    store[cl.INDEX_PATH] = json.dumps({"ansleygc.org": {"domain": "ansleygc.org", "name": "Ansley Golf Club",
+                                                         "state": "found", "confidence": "low", "logo": "x"}}).encode()
+    r = c.post("/api/club-logos/import-own").get_json()
+    assert r["imported"] == {"client portal": 1, "headcover studio": 1}
+    lib = {row["domain"]: row for row in c.get("/api/club-logos/library").get_json()["clubs"]}
+    assert lib["ansleygc.org"]["approved"] and lib["ansleygc.org"]["source"] == "client portal"
+    flo = lib["own--floridian-national-golf-club"]
+    assert flo["source"] == "headcover studio" and flo["status"] == "Customer"
+    # Only the newest presentation per club is used.
+    assert c.get(flo["logo_url"]).data == png(500, 300)
+    try:
+        import googleapiclient  # noqa: F401  (on Render; not always installed locally)
+    except ImportError:
+        return
+    assert drive.created == ["Club Logo Library Report"]

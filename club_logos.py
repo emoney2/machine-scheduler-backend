@@ -37,6 +37,8 @@ BUCKET = "portal-logos"
 PREFIX = "club-library/"
 INDEX_PATH = PREFIX + "index.json"
 SEED_FILE_NAME = "PGA Show Club List"
+REPORT_NAME = "Club Logo Library Report"
+OWN_MARK = PREFIX + "own-imported.json"
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
@@ -438,6 +440,134 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
             if r.get("domain")
         ]
 
+    # ── Your own artwork beats anything off a website ──
+    def match_row(name=None, domain=None):
+        idx = load_index()
+        if domain and domain.lower() in idx:
+            return idx[domain.lower()]
+        want = normalize_club(name)
+        if not want:
+            return None
+        for row in idx.values():
+            if row.get("kind") == "company":
+                continue
+            for cand in (row.get("name"), row.get("listed_name")):
+                have = normalize_club(cand)
+                if have and (have == want or (len(want) > 8 and (want in have or have in want))):
+                    return row
+        return None
+
+    def put_own(name, data, mime, source, domain=None, status="Customer"):
+        """Save a logo from your own files onto the club's row (making one if the club is new)."""
+        info = _image_info(data or b"")
+        if not info:
+            return None
+        data, mime = _as_png(data, info[2])
+        row = match_row(name, domain)
+        if row is None:
+            key = (domain or f"own--{slugify(name)}").lower()
+            row = {"domain": key, "kind": "club", "listed_name": name, "name": name, "status": status}
+            load_index()[key] = row
+        if row.get("source") == "upload":
+            return row  # a logo you picked by hand on the review page stays
+        ext = {"image/svg+xml": "svg", "image/jpeg": "jpg", "image/webp": "webp"}.get(mime, "png")
+        path = f"{PREFIX}{row['domain']}.{ext}"
+        files.put(path, data, mime)
+        row.update(logo=path, mime=mime, state="found", confidence="high", approved=True, source=source,
+                   status=row.get("status") or status, checked=int(time.time()))
+        if status == "Customer":
+            row["status"] = "Customer"
+        return row
+
+    def import_portal_logos():
+        """Logos clubs uploaded themselves in the Client Portal."""
+        if not supabase:
+            return 0
+        n = 0
+        clubs = supabase.table("portal_clubs").select("name,email_domain,logos,primary_logo,status").execute().data or []
+        for c in clubs:
+            logos = c.get("logos") or []
+            if not logos or c.get("status") == "declined":
+                continue
+            pick = next((l for l in logos if l.get("id") == c.get("primary_logo")), logos[0])
+            if "pdf" in (pick.get("mime") or ""):
+                continue
+            data = files.get(pick["path"])
+            if data and put_own(c["name"], data, pick.get("mime"), "client portal", domain=c.get("email_domain")):
+                n += 1
+        return n
+
+    def import_studio_logos():
+        """The logo saved inside each Headcover Studio presentation PDF in the customer's Design folder."""
+        if not get_drive:
+            return 0
+        from pypdf import PdfReader
+
+        drive = get_drive()
+        q = ("mimeType = 'application/pdf' and trashed = false and "
+             "(name contains 'Headcover Picks' or name contains 'Headcover Designs' or name contains 'Headcover Studio')")
+        seen, n, token = set(), 0, None
+        while True:
+            resp = drive.files().list(q=q, fields="nextPageToken, files(id,name,size)", orderBy="modifiedTime desc",
+                                      pageSize=100, pageToken=token).execute()
+            for f in resp.get("files", []):
+                club = re.split(r"\s+[–-]\s+", f["name"])[0].strip()
+                if not club or normalize_club(club) in seen or int(f.get("size") or 0) > 30_000_000:
+                    continue
+                try:
+                    raw = drive.files().get_media(fileId=f["id"]).execute()
+                    found = PdfReader(io.BytesIO(raw)).attachments.get("jrco-studio-logo.png")
+                except Exception:
+                    log.exception("[club-logos] couldn't read %s", f["name"])
+                    continue
+                if not found:
+                    continue
+                seen.add(normalize_club(club))
+                if put_own(club, found[0], "image/png", "headcover studio"):
+                    n += 1
+            token = resp.get("nextPageToken")
+            if not token:
+                return n
+
+    def import_own_logos():
+        counts = {}
+        for label, fn in (("client portal", import_portal_logos), ("headcover studio", import_studio_logos)):
+            try:
+                counts[label] = fn()
+            except Exception:
+                log.exception("[club-logos] %s import failed", label)
+                counts[label] = "failed"
+        with lock:
+            save_index()
+            files.put(OWN_MARK, json.dumps({"at": int(time.time()), "counts": counts}).encode(), "application/json")
+        return counts
+
+    # ── A plain report in Drive, so progress can be checked without opening the app ──
+    def write_report():
+        if not get_drive:
+            return
+        try:
+            from googleapiclient.http import MediaIoBaseUpload
+
+            out = io.StringIO()
+            w = csv.writer(out)
+            w.writerow(["domain", "name", "kind", "brand", "status", "result", "confidence", "approved", "source", "site"])
+            for r in sorted(load_index().values(), key=lambda r: (r.get("status") != "Customer", r.get("name") or "")):
+                w.writerow([r.get("domain"), r.get("name"), r.get("kind"), r.get("brand") or "", r.get("status"),
+                            r.get("state"), r.get("confidence") or "", "yes" if r.get("approved") else "",
+                            r.get("source") or "website", r.get("site") or ""])
+            media = MediaIoBaseUpload(io.BytesIO(out.getvalue().encode()), mimetype="text/csv", resumable=False)
+            drive = get_drive()
+            hits = drive.files().list(q=f"name = '{REPORT_NAME}' and trashed = false", fields="files(id)",
+                                      pageSize=1).execute().get("files", [])
+            if hits:
+                drive.files().update(fileId=hits[0]["id"], media_body=media).execute()
+            else:
+                drive.files().create(body={"name": REPORT_NAME, "mimeType": "text/csv"}, media_body=media,
+                                     fields="id").execute()
+        except Exception:
+            log.exception("[club-logos] report failed")
+
     def expand_umbrellas(clubs, session):
         """Add every course a management company lists on its own site (e.g. all Invited clubs)."""
         seen_brands, extra = set(), []
@@ -492,6 +622,10 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
         finally:
             with lock:
                 save_index()
+            try:
+                import_own_logos()  # your own art goes on top of whatever the websites gave
+            finally:
+                write_report()
                 state["running"] = False
                 state["finished"] = int(time.time())
 
@@ -521,12 +655,28 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
         """After a deploy, build the library by itself if it's still empty (set CLUB_LOGOS_AUTORUN=0 to stop)."""
         time.sleep(90)
         try:
-            if state["running"] or load_index():
+            if state["running"]:
                 return
-            clubs = start_run()
-            log.info("[club-logos] autorun started for %s clubs", len(clubs))
+            seed = read_seed()
+            idx = load_index()
+            if any(c["domain"] not in idx for c in seed):
+                # First run, or a run cut short by a deploy: pick up where it stopped (found logos are skipped).
+                clubs = start_run(seed)  # imports your own logos and writes the report when it finishes
+                log.info("[club-logos] autorun started for %s clubs", len(clubs))
+            elif not files.get(OWN_MARK):
+                import_own_logos()
+                write_report()
         except Exception:
             log.exception("[club-logos] autorun failed")
+
+    @bp.route("/import-own", methods=["POST"])
+    @login_required
+    def import_own():
+        if state["running"]:
+            return jsonify(error="The logo finder is running; your own logos go on when it finishes."), 409
+        counts = import_own_logos()
+        write_report()
+        return jsonify(ok=True, imported=counts)
 
     @bp.route("/status")
     @login_required
@@ -649,7 +799,8 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                     return jsonify(error="not an image"), 400
                 data, mime = _as_png(data, info[2])
                 ext = {"image/svg+xml": "svg", "image/jpeg": "jpg", "image/webp": "webp"}.get(mime, "png")
-                row.update(logo=f"{PREFIX}{domain}.{ext}", mime=mime, state="found", confidence="high")
+                row.update(logo=f"{PREFIX}{domain}.{ext}", mime=mime, state="found", confidence="high",
+                           source="upload" if upload else "website")
                 files.put(row["logo"], data, mime)
             if body.get("approve") in (True, "true", "1"):
                 row["approved"] = True
