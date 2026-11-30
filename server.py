@@ -2802,6 +2802,8 @@ def _flask_cors_static_origins():
     """
     origins = {
         "https://machineschedule.netlify.app",
+        "https://jrclientportal.com",       # wholesale customer portal
+        "https://www.jrclientportal.com",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     }
@@ -3588,6 +3590,8 @@ def _cors_allowed_origins():
     allowed = {
         os.environ.get("FRONTEND_URL", "https://machineschedule.netlify.app").strip().rstrip("/"),
         "https://machineschedule.netlify.app",
+        "https://jrclientportal.com",       # wholesale customer portal
+        "https://www.jrclientportal.com",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:5173",
