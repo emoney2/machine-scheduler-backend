@@ -11,6 +11,7 @@ up in a club's portal. Nothing here writes to Drive.
 from __future__ import annotations
 
 import io
+import re
 import threading
 import time
 
@@ -90,9 +91,10 @@ class StudioLink:
             _, done = dl.next_chunk()
         return buf.getvalue()
 
-    def image(self, file_id, max_bytes=8_000_000):
-        """(bytes, mime) for a Drive picture used on an order, or None if it isn't a reasonably sized image.
-        Big or non-image files fall back to Drive's own thumbnail when one exists."""
+    def image(self, file_id, small_bytes=600_000):
+        """(bytes, mime) for a Drive picture used on an order, or None.
+        Uses Drive's own 800px thumbnail (tens of KB) so a page of orders stays light on a phone;
+        falls back to the file itself only when it's a small image."""
         drive = self.get_drive()
         try:
             meta = drive.files().get(fileId=file_id, fields="mimeType,size,thumbnailLink",
@@ -101,22 +103,19 @@ class StudioLink:
             if self.log:
                 self.log.warning("[portal] order image %s not readable", file_id)
             return None
-        mime = meta.get("mimeType") or ""
-        size = int(meta.get("size") or 0)
-        if mime.startswith("image/") and 0 < size <= max_bytes:
-            return self.download(file_id), mime
         link = meta.get("thumbnailLink")
-        if not link:
-            return None
-        try:
-            # The thumbnail link needs the same credentials as the Drive call.
-            http = drive._http
-            resp, content = http.request(link.replace("=s220", "=s800"))
-            if int(resp.status) == 200 and content:
-                return content, resp.get("content-type", "image/png")
-        except Exception:
-            if self.log:
-                self.log.warning("[portal] thumbnail for %s failed", file_id)
+        if link:
+            try:
+                sized = re.sub(r"=s\d+$", "=s800", link) if re.search(r"=s\d+$", link) else link + "=s800"
+                resp, content = drive._http.request(sized)
+                if int(resp.status) == 200 and content:
+                    return content, resp.get("content-type", "image/jpeg")
+            except Exception:
+                if self.log:
+                    self.log.warning("[portal] thumbnail for %s failed", file_id)
+        mime = meta.get("mimeType") or ""
+        if mime.startswith("image/") and 0 < int(meta.get("size") or 0) <= small_bytes:
+            return self.download(file_id), mime
         return None
 
     def forget(self):
