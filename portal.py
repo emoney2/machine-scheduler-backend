@@ -1082,6 +1082,8 @@ class Portal:
                 suggest, why = False, "That email is already on another account"
             elif retail:
                 suggest, why = False, "Looks like a retail or one-off buyer"
+            elif self.BILLING_INBOX.match(email.split("@")[0]):
+                suggest, why = False, "Only an accounting email on file"
             else:
                 suggest, why = True, ("Golf club" if looks_club else "Wholesale customer")
             out.append({"company": name, "contact": person_name, "email": email, "others": ppl["others"],
