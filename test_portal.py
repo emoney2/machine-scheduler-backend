@@ -364,6 +364,50 @@ class PortalTests(unittest.TestCase):
         club = p.s.get("portal_clubs", id=fresh(p, m["id"])["club_id"])
         self.assertEqual(club["directory_company"], "Peachtree Golf Club")
 
+    def test_designs_from_the_studio(self):
+        p, out = make()
+
+        class FakeStudio:
+            rows = [
+                {"number": "D1042", "club": "Succession GC", "count": 3, "updated": "2026-11-30T10:00:00Z",
+                 "sessionId": "s1", "thumbId": "t1", "proofId": "p1", "orders": {}},
+                {"number": "D1050", "club": "Peachtree Golf Club", "count": 2, "updated": "2026-11-30T11:00:00Z",
+                 "sessionId": "s2", "thumbId": "t2", "proofId": "p2", "orders": {}},
+            ]
+
+            def sessions(self):
+                return self.rows
+
+            def download(self, fid):
+                return b"%PDF fake" if fid.startswith("p") else b"\xff\xd8\xff fake"
+
+        p.studio = FakeStudio()
+        m = self.founder_club(p, out)
+        ds = p.designs(m)
+        self.assertEqual([d["number"] for d in ds], ["D1042"])   # only their own club's designs
+        self.assertEqual(ds[0]["status"], "waiting")
+        club = p.s.get("portal_clubs", id=m["club_id"])
+        t = ds[0]["proofUrl"].split("t=")[1]
+        content, mime, _ = p.design_file(club["id"], "D1042", "proof", t)
+        self.assertEqual(mime, "application/pdf")
+        with self.assertRaises(P.PortalError):   # a link for one design can't open another club's
+            p.design_file(club["id"], "D1050", "proof", t)
+        with self.assertRaises(P.PortalError):
+            p.review_design(m, "D1042", "changes", "")
+        ds = p.review_design(m, "D1042", "changes", "Make the logo bigger")
+        self.assertEqual(ds[0]["status"], "changes")
+        mail = [x for x in out.sent if x["to"] == ADMIN and "wants changes to D1042" in x["subject"]][-1]
+        self.assertIn("Make the logo bigger", mail["html"])
+        # Justin re-saves: a new version waits for approval, the old request stays in the history
+        FakeStudio.rows[0] = {**FakeStudio.rows[0], "updated": "2026-11-30T12:00:00Z"}
+        ds = p.designs(m)
+        self.assertEqual(ds[0]["status"], "updated")
+        self.assertEqual(ds[0]["earlierRequests"][0]["note"], "Make the logo bigger")
+        ds = p.review_design(m, "D1042", "approve", "")
+        self.assertEqual(ds[0]["status"], "approved")
+        with self.assertRaises(P.PortalError):
+            p.review_design(m, "D1050", "approve", "")   # not their design
+
     def test_name_matching(self):
         self.assertTrue(P.names_match("The Peachtree G.C.", "peachtree golf club"))
         self.assertTrue(P.names_match("Atlanta Athletic Club", "atlanta athletic club"))
@@ -401,6 +445,8 @@ class FlaskRoutesTest(unittest.TestCase):
         self.assertEqual(img.status_code, 200)
         self.assertEqual(img.mimetype, "image/png")
         self.assertEqual(c.get("/portal-decide/garbage").status_code, 400)
+        self.assertEqual(c.get("/api/portal/designs", headers=h).get_json()["designs"], [])
+        self.assertEqual(c.post("/api/portal/designs/D1/review", json={"action": "approve"}, headers=h).status_code, 404)
 
 
 if __name__ == "__main__":

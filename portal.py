@@ -339,7 +339,8 @@ class PortalError(Exception):
 
 class Portal:
     def __init__(self, store, secret: str, portal_url: str, admin_url: str, api_url: str,
-                 admin_email: str, send=smtp_send, read_directory=None, submit_account=None, sync_customer=None):
+                 admin_email: str, send=smtp_send, read_directory=None, submit_account=None, sync_customer=None,
+                 studio=None):
         self.s = store
         self.portal_url = portal_url.rstrip("/")
         self.admin_url = admin_url.rstrip("/")
@@ -349,6 +350,8 @@ class Portal:
         self.read_directory = read_directory
         self.submit_account = submit_account or post_wholesale_form
         self.sync_customer = sync_customer
+        self.studio = studio   # studio_link.StudioLink: the Headcover Studio sessions in Drive
+        self.file_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-design-file")
         self.logo_url = f"{self.portal_url}/brand/jr-logo-white-128.png"
         self.session_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-session")
         self.link_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-decision")
@@ -505,7 +508,7 @@ class Portal:
 
     def _public_club(self, c):
         keys = ["id", "name", "status", "club_type", "holes", "city", "state", "interests", "buy_seasons",
-                "heard_from", "email_domain"]
+                "heard_from", "email_domain", "studio_name"]
         out = {k: c.get(k) for k in keys}
         acct = c.get("account") or {}
         out["account"] = {k: v for k, v in acct.items() if k not in ("fileBase64",)}
@@ -853,6 +856,83 @@ class Portal:
             raise PortalError("Your club account isn't active yet.", 403)
         return club
 
+    # ── designs from the Headcover Studio ──
+    def _studio_names(self, club):
+        return [n for n in (club.get("studio_name"), club.get("name"), club.get("directory_company")) if n]
+
+    def _club_sessions(self, club):
+        if not self.studio:
+            return []
+        names = self._studio_names(club)
+        return [r for r in self.studio.sessions() if any(names_match(r["club"], n) for n in names)]
+
+    def _file_link(self, club, number, kind):
+        t = self.file_ser.dumps({"c": club["id"], "n": number, "k": kind})
+        return f"{self.api_url}/api/portal/design-file/{club['id']}/{number}/{kind}?t={t}"
+
+    def designs(self, m) -> list:
+        """The club's designs that JR & Co. sent them (newest first), each with its latest review."""
+        club = self._my_club(m)
+        reviews = self.s.find("portal_design_reviews", club_id=club["id"])
+        people = {r["id"]: r for r in self.s.find("portal_members", club_id=club["id"])}
+        out = []
+        for d in self._club_sessions(club):
+            mine = sorted([r for r in reviews if r["design_no"] == d["number"]], key=lambda r: r.get("created_at") or "")
+            current = [r for r in mine if r.get("version") == d["updated"]]
+            last = current[-1] if current else None
+            by = people.get((last or {}).get("member_id")) or {}
+            out.append({
+                "number": d["number"], "updated": d["updated"], "count": d["count"],
+                "ordered": bool(d.get("orders")),
+                "thumbUrl": self._file_link(club, d["number"], "thumb") if d.get("thumbId") else None,
+                "proofUrl": self._file_link(club, d["number"], "proof"),
+                "status": (last or {}).get("status") or ("updated" if mine else "waiting"),
+                "note": (last or {}).get("note") or "",
+                "reviewedBy": f"{by.get('first_name') or ''} {by.get('last_name') or ''}".strip() or None,
+                "reviewedAt": (last or {}).get("created_at"),
+                "earlierRequests": [{"note": r.get("note"), "at": r.get("created_at")} for r in mine
+                                    if r.get("status") == "changes" and r is not last][-5:],
+            })
+        return out
+
+    def design_file(self, club_id, number, kind, token):
+        try:
+            data = self.file_ser.loads(token or "", max_age=LOGO_LINK_HOURS * 3600)
+        except (BadSignature, SignatureExpired):
+            raise PortalError("Link expired. Reopen the portal.", 403)
+        if data != {"c": club_id, "n": number, "k": kind} or kind not in ("thumb", "proof"):
+            raise PortalError("Not found.", 404)
+        club = self.s.get("portal_clubs", id=club_id)
+        d = next((x for x in self._club_sessions(club or {}) if x["number"] == number), None) if club else None
+        fid = (d or {}).get("thumbId" if kind == "thumb" else "proofId")
+        if not fid:
+            raise PortalError("Not found.", 404)
+        return self.studio.download(fid), ("image/jpeg" if kind == "thumb" else "application/pdf"), club
+
+    def review_design(self, m, number, action, note) -> list:
+        club = self._my_club(m)
+        if action not in ("approve", "changes"):
+            raise PortalError("Unknown choice.")
+        note = clean(note, 2000)
+        if action == "changes" and not note:
+            raise PortalError("Tell us what you'd like changed.")
+        d = next((x for x in self._club_sessions(club) if x["number"] == number), None)
+        if not d:
+            raise PortalError("We couldn't find that design.", 404)
+        self.s.insert("portal_design_reviews", {
+            "club_id": club["id"], "design_no": number, "version": d["updated"],
+            "status": "approved" if action == "approve" else "changes", "note": note, "member_id": m["id"]})
+        self._alert("design_approved" if action == "approve" else "design_changes", club, m,
+                    {"designNo": number, "note": note, "count": d["count"]})
+        return self.designs(m)
+
+    def set_studio_name(self, club_id, name):
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Not found.", 404)
+        self.s.update("portal_clubs", club_id, {"studio_name": clean(name, 120) or None})
+        return self._admin_club(self.s.get("portal_clubs", id=club_id))
+
     # ── team ──
     def members(self, m) -> list:
         club = self._my_club(m)
@@ -969,6 +1049,18 @@ class Portal:
             line = "Keep them, or remove their access."
             buttons = button(self.decision_link(alert["id"], "dismiss"), "Keep") + \
                 button(self.decision_link(alert["id"], "remove"), "Remove", dark=False)
+        elif kind in ("design_approved", "design_changes"):
+            no = html.escape(p.get("designNo") or "")
+            if kind == "design_approved":
+                subj = f"{club['name']} approved {p.get('designNo')}"
+                line = f"{html.escape(who)} approved design <b>{no}</b> for <b>{cname}</b>."
+            else:
+                subj = f"{club['name']} wants changes to {p.get('designNo')}"
+                line = (f"{html.escape(who)} asked for changes to design <b>{no}</b> for <b>{cname}</b>:"
+                        f'<br><span style="display:block;margin-top:10px;padding:12px 14px;background:#f4f4f2;border-left:3px solid #000">'
+                        f"{html.escape(p.get('note') or '')}</span>"
+                        "<br>Open it in the Headcover Studio by its number, make the changes and save. "
+                        "The new version shows up in their portal on its own.")
         elif kind == "club_updated":
             subj = f"{club['name']} updated their account details"
             synced = p.get("synced") or ""
@@ -1022,6 +1114,8 @@ class Portal:
             match = (a.get("payload") or {}).get("directoryMatch") or {}
             if action == "approve" and not club.get("directory_company") and match.get("company"):
                 upd["directory_company"] = match["company"]
+            if action == "approve" and not club.get("studio_name"):
+                upd["studio_name"] = club["name"]
             self.s.update("portal_clubs", club["id"], upd)
             waiting = [r for r in self.s.find("portal_members", club_id=club["id"]) if r["status"] in ("active", "pending")]
             for r in waiting:
@@ -1127,7 +1221,8 @@ def _decision_page(title, text, ok=True, logo_url=""):
 <p style="line-height:1.5;color:#333;margin:0">{html.escape(text)}</p></div></div></body></html>"""
 
 
-def register_routes(app, *, supabase, login_required, logger=None, read_directory=None, sync_customer=None):
+def register_routes(app, *, supabase, login_required, logger=None, read_directory=None, sync_customer=None,
+                    studio=None):
     global log
     if logger:
         log = logger
@@ -1147,7 +1242,7 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         except Exception:
             admin_email = ""
     portal = Portal(store, app.secret_key, portal_url, admin_url, api_url, admin_email,
-                    read_directory=read_directory, sync_customer=sync_customer)
+                    read_directory=read_directory, sync_customer=sync_customer, studio=studio)
     app.extensions["jrco_portal"] = portal
     bp = Blueprint("portal", __name__)
     db_lock = threading.Lock()
@@ -1229,6 +1324,40 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         resp = Response(content, mimetype=mime)
         resp.headers["Cache-Control"] = "private, max-age=3600"
         return resp
+
+    @bp.route("/api/portal/designs", methods=["GET"])
+    @handle
+    def designs():
+        return ok({"designs": portal.designs(current_member())})
+
+    @bp.route("/api/portal/designs/<number>/review", methods=["POST"])
+    @handle
+    def design_review(number):
+        b = body()
+        return ok({"designs": portal.review_design(current_member(), number, b.get("action"), b.get("note"))})
+
+    @bp.route("/api/portal/design-file/<club_id>/<number>/<kind>", methods=["GET"])
+    def design_file(club_id, number, kind):
+        try:
+            content, mime, club = portal.design_file(club_id, number, kind, request.args.get("t", ""))
+        except PortalError as e:
+            return Response(str(e), status=e.status)
+        except Exception:
+            log.exception("[portal] design file failed")
+            return Response("Please try again in a minute.", status=503)
+        resp = Response(content, mimetype=mime)
+        resp.headers["Cache-Control"] = "private, max-age=300"
+        if kind == "proof":
+            safe = re.sub(r"[^A-Za-z0-9 ]+", "", club.get("name") or "JR Co") or "JR Co"
+            resp.headers["Content-Disposition"] = f'inline; filename="{safe} {number} proofs.pdf"'
+        return resp
+
+    @bp.route("/api/portal/admin/club/studio-name", methods=["POST"])
+    @login_required
+    @handle
+    def admin_studio_name():
+        b = body()
+        return ok({"club": portal.set_studio_name(b.get("clubId"), b.get("name"))})
 
     @bp.route("/api/portal/club/members", methods=["GET"])
     @handle

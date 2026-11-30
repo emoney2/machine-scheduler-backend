@@ -1,0 +1,95 @@
+"""
+Read-only bridge from the Client Portal to Headcover Studio sessions in Drive.
+
+The Studio saves each design project as a JSON file in Design/StudioSessions (appProperties:
+jrDesignNo, club, count, jrSessionKey) with a small thumbnail (jrThumbFor), and the customer's
+copy of the proofs as a PDF in Design/CustomerShares (appProperties: jrShare = the session key).
+
+A session counts as "sent to the customer" once its customer copy exists, so drafts never show
+up in a club's portal. Nothing here writes to Drive.
+"""
+from __future__ import annotations
+
+import io
+import threading
+import time
+
+import headcover_studio as hs
+
+CACHE_SECONDS = 60
+
+
+class StudioLink:
+    def __init__(self, get_drive, list_children, logger=None):
+        self.get_drive = get_drive
+        self.list_children = list_children
+        self.log = logger
+        self._cache = (0.0, None)
+        self._lock = threading.Lock()
+
+    def _folder(self, drive, name):
+        for f in self.list_children(drive, hs.CUSTOMER_PARENT_ID):
+            if f.get("mimeType") == hs.FOLDER_MIME and hs.norm_name(f.get("name")) == hs.norm_name(name):
+                return f["id"]
+        return None
+
+    def _files(self, drive, folder_id, fields="files(id,name,modifiedTime,appProperties)"):
+        out, token = [], None
+        while True:
+            res = drive.files().list(q=f"'{folder_id}' in parents and trashed = false", pageToken=token, pageSize=1000,
+                                     fields=f"nextPageToken, {fields}", supportsAllDrives=True,
+                                     includeItemsFromAllDrives=True).execute()
+            out += res.get("files") or []
+            token = res.get("nextPageToken")
+            if not token:
+                return out
+
+    def sessions(self) -> list:
+        """Every saved session that has a customer copy: [{number, club, updated, count, sessionId, thumbId, proofId}]."""
+        with self._lock:
+            at, rows = self._cache
+            if rows is not None and time.time() - at < CACHE_SECONDS:
+                return rows
+            drive = self.get_drive()
+            sess_id, share_id = self._folder(drive, hs.SESSIONS_FOLDER), self._folder(drive, hs.SHARES_FOLDER)
+            files = self._files(drive, sess_id) if sess_id else []
+            shares = {}
+            for f in self._files(drive, share_id) if share_id else []:
+                tok = (f.get("appProperties") or {}).get("jrShare")
+                if tok:
+                    shares[tok] = f
+            thumbs = {}
+            for f in files:
+                t = (f.get("appProperties") or {}).get("jrThumbFor")
+                if t:
+                    thumbs[t] = f["id"]
+            rows = []
+            for f in files:
+                ap = f.get("appProperties") or {}
+                number = ap.get("jrDesignNo")
+                if not number or ap.get("count") in (None, "", "0"):
+                    continue
+                share = shares.get(ap.get("jrSessionKey") or "")
+                if not share:
+                    continue   # never sent to the customer: a draft
+                rows.append({"number": number, "club": ap.get("club", ""), "count": int(ap.get("count") or 0),
+                             "updated": max(f.get("modifiedTime") or "", share.get("modifiedTime") or ""),
+                             "sessionId": f["id"], "thumbId": thumbs.get(number), "proofId": share["id"],
+                             "orders": {k[4:]: v for k, v in ap.items() if k.startswith("ord_")}})
+            rows.sort(key=lambda r: r["updated"], reverse=True)
+            self._cache = (time.time(), rows)
+            return rows
+
+    def download(self, file_id) -> bytes:
+        from googleapiclient.http import MediaIoBaseDownload
+        drive = self.get_drive()
+        buf = io.BytesIO()
+        dl = MediaIoBaseDownload(buf, drive.files().get_media(fileId=file_id, supportsAllDrives=True))
+        done = False
+        while not done:
+            _, done = dl.next_chunk()
+        return buf.getvalue()
+
+    def forget(self):
+        with self._lock:
+            self._cache = (0.0, None)

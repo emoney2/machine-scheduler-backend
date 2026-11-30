@@ -100,3 +100,18 @@ values ('portal-logos', 'portal-logos', false)
 on conflict (id) do nothing;
 alter table portal_members add column if not exists claimed_club text;
 alter table portal_clubs add column if not exists directory_company text;
+
+-- Round 3: designs from the Headcover Studio. Which name the club goes by in the Studio, and reviews.
+alter table portal_clubs add column if not exists studio_name text;
+create table if not exists portal_design_reviews (
+  id uuid primary key default gen_random_uuid(),
+  club_id uuid not null,
+  design_no text not null,
+  version text,                                    -- the session's saved time the review was for
+  status text not null,                            -- approved | changes
+  note text,
+  member_id uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists portal_design_reviews_club on portal_design_reviews (club_id);
+alter table portal_design_reviews enable row level security;

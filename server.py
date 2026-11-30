@@ -34182,6 +34182,8 @@ try:
         )
         return status == 200, result
 
+    import studio_link as _studio_link
+
     _portal.register_routes(
         app,
         supabase=supabase,
@@ -34189,6 +34191,8 @@ try:
         logger=logger,
         read_directory=_portal_read_directory,
         sync_customer=_portal_sync_customer,
+        # Designs saved in the Headcover Studio (with a customer copy) show up in the club's portal.
+        studio=_studio_link.StudioLink(get_drive_service, _list_drive_children, logger),
     )
 except Exception:
     logger.exception("Wholesale portal routes failed to load; the rest of the app is unaffected")
