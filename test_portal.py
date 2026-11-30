@@ -418,6 +418,9 @@ class PortalTests(unittest.TestCase):
             ["River Club", "Al", "Ray", "", "", "", "Suwanee", "GA", "", "", "", ""],
             ["Succession Golf Club", "Pat", "Lee", "pat@successiongolf.com", "", "", "", "", "", "", "", ""],
             ["Shopify Orders", "", "", "web@jrco.us", "", "", "", "", "", "", "", ""],
+            ["Black Creek Club", "Jordan", "Douglas", "Jdouglas@blackcreekclub.com, Sgoss@blackcreekclub.com", "", "", "", "", "",
+             "Jdouglas@blackcreekclub.com,Sgoss@blackcreekclub.com", "", ""],
+            ["Sean Cain", "Sean", "Cain", "scain@reynoldslakeoconee.com", "", "", "", "", "", "", "", ""],
         ]
         orders = [["Order #", "Company Name", "Date"], ["101", "Peachtree Golf Club", "3/14/2026"], ["99", "Peachtree G.C.", "45000"]]
         p, out = make(directory)
@@ -432,6 +435,18 @@ class PortalTests(unittest.TestCase):
         self.assertFalse(cand["Succession Golf Club"]["suggest"])
         self.assertTrue(cand["Succession Golf Club"]["hasAccount"])
         self.assertFalse(cand["Shopify Orders"]["suggest"])
+        # two emails in one Directory cell: first is the buyer, the other is a coworker
+        self.assertTrue(cand["Black Creek Club"]["suggest"])
+        self.assertEqual(cand["Black Creek Club"]["email"], "jdouglas@blackcreekclub.com")
+        self.assertEqual(cand["Black Creek Club"]["others"], ["sgoss@blackcreekclub.com"])
+        # a person's name as the company, but a club email address: a pro, not retail
+        self.assertTrue(cand["Sean Cain"]["suggest"])
+        r2 = p.import_customers(["Black Creek Club"])
+        bc = next(c for c in p.s.find("portal_clubs") if c["name"] == "Black Creek Club")
+        self.assertEqual(sorted(m["email"] for m in p.s.find("portal_members", club_id=bc["id"])),
+                         ["jdouglas@blackcreekclub.com", "sgoss@blackcreekclub.com"])
+        self.assertEqual(bc["account"]["billEmail2"], "sgoss@blackcreekclub.com")
+        self.assertEqual(r2["created"][0]["others"], ["sgoss@blackcreekclub.com"])
         sent_before = len(out.sent)
         r = p.import_customers(["Peachtree Golf Club", "Succession Golf Club"])
         self.assertEqual([x["company"] for x in r["created"]], ["Peachtree Golf Club"])

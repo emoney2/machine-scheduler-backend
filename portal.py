@@ -140,6 +140,17 @@ def norm_email(v) -> str:
     return e if EMAIL_RE.match(e) else ""
 
 
+def emails_in(*vals) -> list:
+    """Every valid address in one or more sheet cells ('a@x.com, b@x.com' counts as two), in order, no repeats."""
+    out = []
+    for v in vals:
+        for part in re.split(r"[,;\s/]+", str(v or "")):
+            e = norm_email(part)
+            if e and e not in out:
+                out.append(e)
+    return out
+
+
 def email_domain(email: str) -> str:
     return email.rsplit("@", 1)[-1] if "@" in email else ""
 
@@ -997,7 +1008,7 @@ class Portal:
             "shipAddr1": g("Shipping Street Address 1", "Street Address 1"), "shipAddr2": g("Shipping Street Address 2", "Street Address 2"),
             "shipAddr3": g("Shipping Address 3", "Street Address 3"), "city": g("Shipping City", "City"),
             "state": g("Shipping State", "State").upper()[:2], "zip": g("Shipping Zip", "Shipping Zip Code", "Zip Code"),
-            "shipEmail": norm_email(g("Shipping Email", "Contact Email Address")),
+            "shipEmail": (emails_in(g("Shipping Email", "Contact Email Address")) or [""])[0],
             "shipPhone": norm_phone(g("Shipping Phone", "Phone Number")),
             "billingSame": "yes" if same else "no",
             "billFirst": g("Billing First Name"), "billLast": g("Billing Last Name"),
@@ -1005,10 +1016,16 @@ class Portal:
             "billAddr3": g("Billing Street Address 3"), "billCity": g("Billing City"),
             "billState": g("Billing State").upper()[:2], "billZip": g("Billing Zip", "Billing Zip Code"),
             "billPhone": norm_phone(g("Billing Phone", "Phone Number")),
-            "billEmail1": norm_email(g("Billing Email 1", "Contact Email Address")),
-            "billEmail2": norm_email(g("Billing Email 2")), "billEmail3": norm_email(g("Billing Email 3")),
+            **{f"billEmail{i + 1}": e for i, e in enumerate(
+                (emails_in(g("Billing Email 1", "Contact Email Address"), g("Billing Email 2"), g("Billing Email 3")) + ["", "", ""])[:3])},
             "paymentPreference": pay, "fromDirectory": True,
         }
+
+    @staticmethod
+    def _row_emails(d) -> list:
+        """Buyer first, then anyone else listed for the customer. Falls back to shipping, then billing."""
+        return (emails_in(d.get("Contact Email Address")) or emails_in(d.get("Shipping Email"))
+                or emails_in(d.get("Billing Email 1")))
 
     def import_candidates(self) -> list:
         rows = self._directory_rows()
@@ -1018,7 +1035,8 @@ class Portal:
         out = []
         for d in rows:
             name = d["Company Name"]
-            email = norm_email(d.get("Contact Email Address"))
+            emails = self._row_emails(d)
+            email = emails[0] if emails else ""
             acct = self._account_from_row(d)
             existing = next((c for c in clubs if c["status"] in ("approved", "pending") and
                              (names_match(c.get("name") or "", name) or names_match(c.get("directory_company") or "", name))), None)
@@ -1026,7 +1044,9 @@ class Portal:
                                                (acct["billEmail1"], "billing email"), (acct["paymentPreference"], "payment preference")) if not ok]
             last_order = last.get(club_key(name))
             person_name = " ".join(x for x in (d.get("Contact First Name"), d.get("Contact Last Name")) if x).strip()
-            retail = bool(self.RETAIL_WORDS.search(name)) or (person_name and club_key(person_name) == club_key(name))
+            # A person's name as the company only counts as retail with a personal email (gmail, mac...).
+            retail = bool(self.RETAIL_WORDS.search(name)) or bool(
+                person_name and club_key(person_name) == club_key(name) and email_domain(email) in FREE_DOMAINS)
             looks_club = bool(self.CLUB_WORDS.search(name))
             taken = email and any(m["email"] == email and m["status"] != "removed" and m.get("club_id") for m in members)
             if existing:
@@ -1039,7 +1059,7 @@ class Portal:
                 suggest, why = False, "Looks like a retail or one-off buyer"
             else:
                 suggest, why = True, ("Golf club" if looks_club else "Wholesale customer")
-            out.append({"company": name, "contact": person_name, "email": email,
+            out.append({"company": name, "contact": person_name, "email": email, "others": emails[1:],
                         "city": acct["city"], "state": acct["state"], "lastOrder": last_order,
                         "missing": missing, "suggest": suggest, "why": why, "hasAccount": bool(existing)})
         out.sort(key=lambda r: (not r["suggest"], r["hasAccount"], r["company"].lower()))
@@ -1053,7 +1073,8 @@ class Portal:
         made, skipped = [], []
         for d in rows:
             name = d["Company Name"]
-            email = norm_email(d.get("Contact Email Address"))
+            emails = self._row_emails(d)
+            email = emails[0] if emails else ""
             if any(c["status"] in ("approved", "pending") and (names_match(c.get("name") or "", name) or
                                                                names_match(c.get("directory_company") or "", name))
                    for c in self.s.find("portal_clubs")):
@@ -1082,7 +1103,17 @@ class Portal:
                 self.s.update("portal_members", existing_m["id"], fields)
             else:
                 self.s.insert("portal_members", {"email": email, "session_version": 1, **fields})
-            made.append({"company": name, "email": email})
+            # Coworkers listed in the same Directory cell get their own login on the same club.
+            for other in emails[1:]:
+                om = self._active_or_latest(other)
+                if om and om["status"] != "removed" and om.get("club_id"):
+                    continue
+                ofields = {"club_id": club["id"], "status": "invited", "joined_via": "import"}
+                if om and om["status"] == "new" and not om.get("club_id"):
+                    self.s.update("portal_members", om["id"], ofields)
+                else:
+                    self.s.insert("portal_members", {"email": other, "session_version": 1, **ofields})
+            made.append({"company": name, "email": email, "others": emails[1:]})
         return {"created": made, "skipped": skipped}
 
     def set_studio_name(self, club_id, name):
