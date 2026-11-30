@@ -27057,10 +27057,22 @@ def update_directory_customer():
     company = str(data.get("companyName") or data.get("company") or "").strip()
     if not company:
         return jsonify({"error": "Missing company name"}), 400
-
     update_quickbooks = bool(data.get("updateQuickbooks") or data.get("updateQbo"))
+    result, status = _apply_directory_customer_update(company, data, update_quickbooks)
+    return jsonify(result), status
+
+
+def _apply_directory_customer_update(company, data, update_quickbooks, merge_changes=False):
+    """
+    Write a customer's details to the Directory sheet, Supabase and (optionally) QuickBooks.
+    Used by Edit Customer and by the Client Portal's club details. With merge_changes=True only
+    the given fields change: the rest of the row is kept (normalize_update_fields rewrites every field).
+    Returns (result_dict, http_status).
+    """
+    import directory_customer as directory_customer_mod
+
     if not SPREADSHEET_ID:
-        return jsonify({"error": "Spreadsheet is not configured"}), 500
+        return {"error": "Spreadsheet is not configured"}, 500
 
     try:
         sheet = get_sheets_service().spreadsheets().values()
@@ -27071,18 +27083,24 @@ def update_directory_customer():
         ).execute()
     except Exception:
         logger.exception("Directory read failed for customer update")
-        return jsonify({"error": "Failed to read Directory"}), 500
+        return {"error": "Failed to read Directory"}, 500
 
     found = directory_customer_mod.find_company_row(resp.get("values") or [], company)
     if not found:
-        return jsonify({"error": f"Company not found: {company}"}), 404
+        return {"error": f"Company not found: {company}"}, 404
     sheet_row, headers, row_dict = found
     canonical = str(row_dict.get("Company Name") or company).strip() or company
+
+    if merge_changes:
+        merged = directory_customer_mod.form_from_row(row_dict)
+        merged.update({k: v for k, v in (data or {}).items() if k in directory_customer_mod.API_KEYS})
+        merged["billingSameAsContact"] = False
+        data = merged
 
     fields = directory_customer_mod.normalize_update_fields(data)
     writes = directory_customer_mod.header_writes_from_fields(fields, headers)
     if not writes:
-        return jsonify({"error": "No Directory columns matched the submitted fields"}), 400
+        return {"error": "No Directory columns matched the submitted fields"}, 400
 
     ranges = directory_customer_mod.sheet_value_ranges(
         "Directory", headers, sheet_row, writes
@@ -27094,7 +27112,7 @@ def update_directory_customer():
         ).execute()
     except Exception:
         logger.exception("Directory write failed for %s", canonical)
-        return jsonify({"error": "Failed to update Directory"}), 500
+        return {"error": "Failed to update Directory"}, 500
 
     updated_row = directory_customer_mod.apply_writes_to_row(row_dict, writes)
 
@@ -27144,7 +27162,7 @@ def update_directory_customer():
     }
     if supabase_error:
         result["supabaseError"] = supabase_error
-    return jsonify(result), 200
+    return result, 200
 
 
 @app.route("/api/fur-colors", methods=["GET"])
@@ -34137,11 +34155,32 @@ _headcover_studio.register_routes(
 try:
     import portal as _portal
 
+    def _portal_read_directory():
+        # The portal matches a new club against the Directory privately (customers never see it).
+        return (
+            get_sheets_service()
+            .spreadsheets()
+            .values()
+            .get(spreadsheetId=SPREADSHEET_ID, range="Directory!A1:ZZ10000")
+            .execute()
+            .get("values", [])
+        )
+
+    def _portal_sync_customer(company, changes):
+        # Club details a customer edits in the portal flow to Directory, Supabase and QuickBooks,
+        # through the same path as Edit Customer (only the changed fields; the rest is kept).
+        result, status = _apply_directory_customer_update(
+            company, changes, update_quickbooks=True, merge_changes=True
+        )
+        return status == 200, result
+
     _portal.register_routes(
         app,
         supabase=supabase,
         login_required=login_required_session,
         logger=logger,
+        read_directory=_portal_read_directory,
+        sync_customer=_portal_sync_customer,
     )
 except Exception:
     logger.exception("Wholesale portal routes failed to load; the rest of the app is unaffected")

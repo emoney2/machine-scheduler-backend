@@ -85,3 +85,18 @@ alter table portal_clubs enable row level security;
 alter table portal_members enable row level security;
 alter table portal_login_codes enable row level security;
 alter table portal_alerts enable row level security;
+
+-- Round 2: club location, account details (same fields as the website's wholesale form), logos.
+alter table portal_clubs add column if not exists city text;
+alter table portal_clubs add column if not exists state text;
+alter table portal_clubs add column if not exists account jsonb default '{}'::jsonb;
+alter table portal_clubs add column if not exists account_submitted_at timestamptz;
+alter table portal_clubs add column if not exists logos jsonb default '[]'::jsonb;
+alter table portal_clubs add column if not exists primary_logo text;
+
+-- Private bucket for club logos (served only through the backend with signed links).
+insert into storage.buckets (id, name, public)
+values ('portal-logos', 'portal-logos', false)
+on conflict (id) do nothing;
+alter table portal_members add column if not exists claimed_club text;
+alter table portal_clubs add column if not exists directory_company text;

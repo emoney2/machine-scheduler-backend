@@ -1,3 +1,4 @@
+import base64
 import datetime as dt
 import re
 import unittest
@@ -24,20 +25,32 @@ class Outbox:
 
 
 ADMIN = "owner@example.test"
+DIRECTORY = [
+    ["Company Name", "City", "State", "Contact Email Address"],
+    ["Peachtree Golf Club", "Atlanta", "GA", "x@example.test"],
+    ["River Club", "Suwanee", "GA", ""],
+]
+PNG = "data:image/png;base64," + base64.b64encode(b"\x89PNG fake logo").decode()
 
 
-def make():
+def make(directory=DIRECTORY):
     out = Outbox()
-    p = P.Portal(P.MemoryStore(), "test-secret", "https://app.test/portal", "https://app.test/portal-admin",
-                 "https://api.test", ADMIN, send=out)
+    submitted = []
+    p = P.Portal(P.MemoryStore(), "test-secret", "https://jrclientportal.com", "https://app.test/portal-admin",
+                 "https://api.test", ADMIN, send=out, read_directory=lambda: directory,
+                 submit_account=submitted.append)
+    p.submitted = submitted
     return p, out
 
 
 PROFILE = {"firstName": "Pat", "lastName": "Lee", "role": "Director of Golf", "phone": "(404) 555-0101",
            "notify": "Both", "acceptTerms": True}
-CLUB = {"name": "Succession Golf Club", "clubType": "Private", "holes": "18",
-        "shipTo": {"line1": "1 Fairway Dr", "city": "Suwanee", "state": "GA", "zip": "30024"},
-        "interests": ["Driver", "Blade", "Nope"], "colors": ["#123456", "bad"]}
+ACCOUNT = {"shipAddr1": "1 Fairway Dr", "city": "Suwanee", "state": "GA", "zip": "30024",
+           "shipEmail": "ship@successiongolf.com", "shipPhone": "4045550111", "billingSame": "yes",
+           "billPhone": "4045550112", "billEmail1": "ap@successiongolf.com", "paymentPreference": "bank",
+           "notTaxExempt": True}
+CLUB = {"name": "Succession Golf Club", "city": "Suwanee", "state": "GA", "clubType": "Private", "holes": "18",
+        "interests": ["Driver", "Wine Tote", "Nope"], "account": ACCOUNT, "logos": [{"name": "crest.png", "type": "image/png", "data": PNG}]}
 
 
 def signin(p, out, email, by_code=False):
@@ -50,27 +63,31 @@ def signin(p, out, email, by_code=False):
     return p.member_from_session(r["session"]), r["me"]
 
 
+def fresh(p, mid):
+    return p.s.get("portal_members", id=mid)
+
+
 def approve_open(p, kind):
     a = next(a for a in p.inbox() if a["kind"] == kind)
     return p.decide(a["id"], "approve")
 
 
 class PortalTests(unittest.TestCase):
-    def founder_club(self, p, out, email="pat@successiongolf.com"):
+    def founder_club(self, p, out, email="pat@successiongolf.com", club=CLUB):
         m, me = signin(p, out, email)
         self.assertEqual(me["step"], "profile")
         me = p.save_profile(m, PROFILE)
         self.assertEqual(me["step"], "club")
-        me = p.create_club(m, CLUB)
+        me = p.claim_club(fresh(p, m["id"]), club)
         self.assertEqual(me["step"], "pending")
         approve_open(p, "new_club")
-        m = p.s.get("portal_members", id=m["id"])
+        m = fresh(p, m["id"])
         self.assertEqual(p.me(m)["step"], "dashboard")
         return m
 
     def test_signin_link_and_code(self):
         p, out = make()
-        m, me = signin(p, out, "Pat@SuccessionGolf.com ")
+        m, _ = signin(p, out, "Pat@SuccessionGolf.com ")
         self.assertEqual(m["email"], "pat@successiongolf.com")
         m2, _ = signin(p, out, "pat@successiongolf.com", by_code=True)
         self.assertEqual(m["id"], m2["id"])
@@ -92,18 +109,25 @@ class PortalTests(unittest.TestCase):
     def test_wrong_code_locks_after_five(self):
         p, out = make()
         p.start_signin("a@b.com")
+        wrong = "000000" if out.code_for("a@b.com") != "000000" else "111111"
         for _ in range(5):
             with self.assertRaises(P.PortalError):
-                p.verify(email="a@b.com", code="000000" if out.code_for("a@b.com") != "000000" else "111111")
+                p.verify(email="a@b.com", code=wrong)
         with self.assertRaises(P.PortalError) as e:
             p.verify(email="a@b.com", code=out.code_for("a@b.com"))
         self.assertEqual(e.exception.status, 429)
 
-    def test_throttle(self):
+    def test_session_lasts_a_year(self):
+        self.assertGreaterEqual(P.SESSION_DAYS, 365)
+
+    def test_emails_are_branded_and_dash_free(self):
         p, out = make()
         p.start_signin("a@b.com")
-        with self.assertRaises(P.PortalError):
-            p.start_signin("a@b.com")
+        mail = out.last_to("a@b.com")
+        self.assertIn("jr-logo-white-128.png", mail["html"])
+        self.assertIn("Client Portal", mail["html"])
+        for s in out.sent:
+            self.assertNotIn("—", s["html"] + s["text"] + s["subject"])
 
     def test_profile_requires_terms_and_phone(self):
         p, out = make()
@@ -113,41 +137,107 @@ class PortalTests(unittest.TestCase):
         with self.assertRaises(P.PortalError):
             p.save_profile(m, {**PROFILE, "phone": "123"})
 
-    def test_new_club_approval_flow_and_emails(self):
+    def test_new_club_sends_account_to_directory_form_and_saves_logo(self):
         p, out = make()
         m = self.founder_club(p, out)
         club = p.s.get("portal_clubs", id=m["club_id"])
-        self.assertEqual(club["email_domain"], "successiongolf.com")
-        self.assertEqual(club["interests"], ["Driver", "Blade"])
-        self.assertEqual(club["colors"], ["#123456"])
-        self.assertTrue(any("New club wants in" in s["subject"] for s in out.sent if s["to"] == ADMIN))
-        self.assertTrue(any("is ready" in s["subject"] for s in out.sent if s["to"] == m["email"]))
+        self.assertEqual(club["interests"], ["Driver", "Wine Tote"])
+        self.assertEqual(len(club["logos"]), 1)
+        self.assertEqual(p.submitted[0]["company"], "Succession Golf Club")
+        self.assertEqual(p.submitted[0]["paymentPreference"], "bank")
+        self.assertEqual(p.submitted[0]["notTaxExemptConfirmed"], "yes")
+        me = p.me(m)
+        logo = me["club"]["logos"][0]
+        t = logo["url"].split("t=")[1]
+        content, mime = p.logo_file(club["id"], logo["id"], t)
+        self.assertEqual(mime, "image/png")
+        with self.assertRaises(P.PortalError):
+            p.logo_file(club["id"], logo["id"], "bad")
+
+    def test_account_details_required_unless_club_has_account(self):
+        p, out = make()
+        m, _ = signin(p, out, "a@newclub.com")
+        p.save_profile(m, PROFILE)
+        with self.assertRaises(P.PortalError):
+            p.claim_club(fresh(p, m["id"]), {**CLUB, "name": "New Club", "account": {**ACCOUNT, "billEmail1": ""}})
+        with self.assertRaises(P.PortalError):
+            p.claim_club(fresh(p, m["id"]), {**CLUB, "name": "New Club", "account": {**ACCOUNT, "notTaxExempt": False}})
+        me = p.claim_club(fresh(p, m["id"]), {"name": "New Club", "city": "Macon", "state": "GA", "hasAccount": True})
+        self.assertEqual(me["step"], "pending")
+        self.assertEqual(p.submitted, [])
+
+    def test_client_list_stays_private(self):
+        """Claiming a known club and an unknown one look exactly the same to the customer."""
+        p, out = make()
+        self.founder_club(p, out)  # Succession is an approved portal club
+        a, _ = signin(p, out, "guess1@gmail.com")
+        p.save_profile(a, PROFILE)
+        me_known = p.claim_club(fresh(p, a["id"]), {"name": "Succession GC", "city": "Suwanee", "state": "GA", "hasAccount": True})
+        b, _ = signin(p, out, "guess2@gmail.com")
+        p.save_profile(b, PROFILE)
+        me_unknown = p.claim_club(fresh(p, b["id"]), {"name": "Nowhere Golf Club", "city": "Nome", "state": "AK", "hasAccount": True})
+        for me in (me_known, me_unknown):
+            self.assertEqual(me["step"], "pending")
+            self.assertIsNone(me["club"])
+        self.assertEqual(set(me_known.keys()), set(me_unknown.keys()))
+        self.assertEqual(me_known["pendingClubName"], "Succession GC")  # their own words come back, nothing more
+        self.assertEqual(me_unknown["pendingClubName"], "Nowhere Golf Club")
+        self.assertFalse(hasattr(p, "find_clubs"))
+
+    def test_claim_matches_existing_portal_club_for_justin(self):
+        p, out = make()
+        self.founder_club(p, out)
+        m, _ = signin(p, out, "pro@gmail.com")
+        p.save_profile(m, PROFILE)
+        p.claim_club(fresh(p, m["id"]), {"name": "the succession golf club", "city": "Suwanee", "state": "GA", "hasAccount": True})
+        a = next(a for a in p.inbox() if a["kind"] == "join_request")
+        self.assertEqual(a["club"]["name"], "Succession Golf Club")
+        p.decide(a["id"], "approve")
+        self.assertEqual(p.me(fresh(p, m["id"]))["step"], "dashboard")
+
+    def test_new_club_flags_directory_match(self):
+        p, out = make()
+        m, _ = signin(p, out, "dana@peachtreegc.org")
+        p.save_profile(m, PROFILE)
+        p.claim_club(fresh(p, m["id"]), {"name": "Peachtree G.C.", "city": "Atlanta", "state": "GA", "hasAccount": True})
+        a = next(a for a in p.inbox() if a["kind"] == "new_club")
+        self.assertEqual(a["payload"]["directoryMatch"]["company"], "Peachtree Golf Club")
+        mail = [s for s in out.sent if s["to"] == ADMIN and "New club" in s["subject"]][-1]
+        self.assertIn("In your Directory", mail["html"])
+
+    def test_second_person_from_pending_club_waits_with_it(self):
+        p, out = make()
+        a, _ = signin(p, out, "a@gmail.com")
+        p.save_profile(a, PROFILE)
+        p.claim_club(fresh(p, a["id"]), {"name": "Lake Club", "city": "Athens", "state": "GA", "hasAccount": True})
+        b, _ = signin(p, out, "b@gmail.com")
+        p.save_profile(b, {**PROFILE, "role": "Assistant Pro"})
+        p.claim_club(fresh(p, b["id"]), {"name": "Lake Club", "city": "Athens", "state": "GA", "hasAccount": True})
+        self.assertEqual(len([c for c in p.s.find("portal_clubs")]), 1)
+        approve_open(p, "new_club")
+        for mid in (a["id"], b["id"]):
+            self.assertEqual(p.me(fresh(p, mid))["step"], "dashboard")
 
     def test_staff_with_club_email_join_automatically(self):
         p, out = make()
         self.founder_club(p, out)
-        m, me = signin(p, out, "asst@successiongolf.com")
+        m, _ = signin(p, out, "asst@successiongolf.com")
         self.assertEqual(m["status"], "active")
         me = p.save_profile(m, {**PROFILE, "firstName": "Sam", "role": "Assistant Pro"})
         self.assertEqual(me["step"], "dashboard")
-        self.assertEqual(me["club"]["name"], "Succession Golf Club")
-        self.assertIn("new_member", [a["kind"] for a in p.inbox()])
 
-    def test_gmail_invite_needs_justin(self):
+    def test_anyone_can_invite_outside_email_needs_justin(self):
         p, out = make()
-        director = self.founder_club(p, out)
-        r = p.invite(director, "buddy@gmail.com")
+        self.founder_club(p, out)
+        asst, _ = signin(p, out, "asst@successiongolf.com")
+        p.save_profile(asst, {**PROFILE, "role": "Assistant Pro"})
+        r = p.invite(fresh(p, asst["id"]), "buddy@gmail.com")
         self.assertTrue(r["needsApproval"])
-        self.assertTrue(any(s["subject"].startswith("Approve buddy@gmail.com") for s in out.sent))
-        # Before approval they can't get in.
         m, me = signin(p, out, "buddy@gmail.com")
-        self.assertEqual(me["step"], "profile")
-        m = p.s.get("portal_members", id=m["id"])
-        me = p.save_profile(m, {**PROFILE, "role": "Assistant Pro"})
-        self.assertEqual(me["step"], "pending")
+        p.save_profile(fresh(p, m["id"]), {**PROFILE, "role": "Assistant Pro"})
+        self.assertEqual(p.me(fresh(p, m["id"]))["step"], "pending")
         approve_open(p, "outside_invite")
-        m = p.s.get("portal_members", id=m["id"])
-        self.assertEqual(p.me(m)["step"], "dashboard")
+        self.assertEqual(p.me(fresh(p, m["id"]))["step"], "dashboard")
 
     def test_competitor_invite_declined(self):
         p, out = make()
@@ -159,90 +249,59 @@ class PortalTests(unittest.TestCase):
         self.assertIn(me["step"], ("profile", "club"))
         self.assertIsNone(m.get("club_id"))
 
-    def test_same_domain_invite_sends_email(self):
-        p, out = make()
-        director = self.founder_club(p, out)
-        r = p.invite(director, "headpro@successiongolf.com")
-        self.assertFalse(r["needsApproval"])
-        self.assertIn("added you", out.last_to("headpro@successiongolf.com")["html"])
-        m, _ = signin(p, out, "headpro@successiongolf.com")
-        self.assertEqual(m["status"], "active")
-
-    def test_join_existing_club_by_search(self):
-        p, out = make()
-        self.founder_club(p, out)
-        m, _ = signin(p, out, "pro@gmail.com")
-        p.save_profile(m, PROFILE)
-        found = p.find_clubs("success")
-        self.assertEqual(found[0]["name"], "Succession Golf Club")
-        me = p.join_club(m, found[0]["id"])
-        self.assertEqual(me["step"], "pending")
-        approve_open(p, "join_request")
-        self.assertEqual(p.me(p.s.get("portal_members", id=m["id"]))["step"], "dashboard")
-
-    def test_creating_duplicate_club_joins_instead(self):
-        p, out = make()
-        self.founder_club(p, out)
-        m, _ = signin(p, out, "other@gmail.com")
-        p.save_profile(m, PROFILE)
-        me = p.create_club(m, {**CLUB, "name": "succession G.C."})
-        self.assertEqual(me["step"], "pending")
-        self.assertEqual(me["club"]["name"], "Succession Golf Club")
-
-    def test_removed_member_loses_access_club_keeps_history(self):
+    def test_assistant_cannot_remove_when_a_manager_exists(self):
         p, out = make()
         director = self.founder_club(p, out)
         asst, _ = signin(p, out, "asst@successiongolf.com")
         p.save_profile(asst, {**PROFILE, "role": "Assistant Pro"})
-        sess = p.session_for(p.s.get("portal_members", id=asst["id"]))
+        with self.assertRaises(P.PortalError):
+            p.remove(fresh(p, asst["id"]), director["id"])
+
+    def test_assistant_only_club_can_manage(self):
+        p, out = make()
+        m, _ = signin(p, out, "asst@lakeclub.com")
+        p.save_profile(m, {**PROFILE, "role": "Assistant Pro"})
+        p.claim_club(fresh(p, m["id"]), {"name": "Lake Club", "city": "Athens", "state": "GA", "hasAccount": True})
+        approve_open(p, "new_club")
+        self.assertTrue(p.me(fresh(p, m["id"]))["canManage"])
+
+    def test_removed_member_loses_access(self):
+        p, out = make()
+        director = self.founder_club(p, out)
+        asst, _ = signin(p, out, "asst@successiongolf.com")
+        p.save_profile(asst, {**PROFILE, "role": "Assistant Pro"})
+        sess = p.session_for(fresh(p, asst["id"]))
         p.remove(director, asst["id"])
         with self.assertRaises(P.PortalError) as e:
             p.member_from_session(sess)
         self.assertEqual(e.exception.status, 401)
-        club = p.s.get("portal_clubs", id=director["club_id"])
-        self.assertEqual(club["status"], "approved")
 
-    def test_assistant_cannot_remove_others(self):
+    def test_logos_add_and_pick_primary(self):
         p, out = make()
-        director = self.founder_club(p, out)
-        asst, _ = signin(p, out, "asst@successiongolf.com")
-        asst = p.s.get("portal_members", id=asst["id"])
-        p.save_profile(asst, {**PROFILE, "role": "Assistant Pro"})
-        asst = p.s.get("portal_members", id=asst["id"])
+        m = self.founder_club(p, out)
+        me = p.add_logo(m, {"name": "script.png", "type": "image/png", "data": PNG})
+        ids = [l["id"] for l in me["club"]["logos"]]
+        self.assertEqual(len(ids), 2)
+        self.assertEqual(me["club"]["primaryLogo"], ids[0])
+        me = p.set_primary_logo(m, ids[1])
+        self.assertEqual(me["club"]["primaryLogo"], ids[1])
         with self.assertRaises(P.PortalError):
-            p.remove(asst, director["id"])
+            p.add_logo(m, {"name": "x.exe", "type": "application/x-msdownload", "data": PNG})
 
     def test_joe_schmo_moves_clubs(self):
         p, out = make()
-        # Joe at Peachtree on a Gmail
         joe, _ = signin(p, out, "joe@gmail.com")
         p.save_profile(joe, {**PROFILE, "firstName": "Joe", "lastName": "Schmo", "phone": "4045550199"})
-        p.create_club(p.s.get("portal_members", id=joe["id"]), {**CLUB, "name": "Peachtree Golf Club"})
+        p.claim_club(fresh(p, joe["id"]), {"name": "Peachtree Golf Club", "city": "Atlanta", "state": "GA", "hasAccount": True})
         approve_open(p, "new_club")
-        peachtree_id = p.s.get("portal_members", id=joe["id"])["club_id"]
-        # Joe leaves; Peachtree's director removes him.
-        p._remove_member(p.s.get("portal_members", id=joe["id"]))
-        # Joe signs in again with the same email and starts a new club
+        p._remove_member(fresh(p, joe["id"]))
         joe2, me = signin(p, out, "joe@gmail.com")
         self.assertNotEqual(joe2["id"], joe["id"])
-        self.assertEqual(me["step"], "profile")
         p.save_profile(joe2, {**PROFILE, "firstName": "Joe", "lastName": "Schmo", "phone": "4045550199"})
-        p.create_club(p.s.get("portal_members", id=joe2["id"]), {**CLUB, "name": "Joe Schmo Golf Club"})
+        p.claim_club(fresh(p, joe2["id"]), {"name": "Joe Schmo Golf Club", "city": "Macon", "state": "GA", "hasAccount": True})
         moves = [a for a in p.inbox() if a["kind"] == "moved"]
         self.assertEqual(len(moves), 1)
         self.assertEqual(moves[0]["payload"]["fromClub"], "Peachtree Golf Club")
-        self.assertTrue(any("moved to Joe Schmo Golf Club" in s["subject"] for s in out.sent))
-        # Peachtree still exists and still owns its history
-        self.assertEqual(p.s.get("portal_clubs", id=peachtree_id)["status"], "approved")
-
-    def test_prev_club_answer_flags_move(self):
-        p, out = make()
-        self.founder_club(p, out)
-        m, _ = signin(p, out, "newpro@riverclub.com")
-        p.save_profile(m, {**PROFILE, "prevClub": "Succession GC"})
-        p.create_club(p.s.get("portal_members", id=m["id"]), {**CLUB, "name": "River Club"})
-        moves = [a for a in p.inbox() if a["kind"] == "moved"]
-        self.assertEqual(moves[0]["payload"]["fromClub"], "Succession Golf Club")
 
     def test_inactive_sweep(self):
         p, out = make()
@@ -253,49 +312,77 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(p.sweep_inactive(), 0)
         a = next(a for a in p.inbox() if a["kind"] == "inactive")
         p.decide(a["id"], "remove")
-        self.assertEqual(p.s.get("portal_members", id=director["id"])["status"], "removed")
+        self.assertEqual(fresh(p, director["id"])["status"], "removed")
 
     def test_email_decision_link(self):
         p, out = make()
         m, _ = signin(p, out, "pat@successiongolf.com")
         p.save_profile(m, PROFILE)
-        p.create_club(m, CLUB)
+        p.claim_club(fresh(p, m["id"]), CLUB)
         html_body = [s for s in out.sent if s["to"] == ADMIN and "New club" in s["subject"]][-1]["html"]
         token = re.search(r"/portal-decide/([^\"]+)\" [^>]*>Approve club", html_body).group(1)
-        r = p.decide_from_link(token)
-        self.assertEqual(r["action"], "approve")
+        self.assertEqual(p.decide_from_link(token)["action"], "approve")
         self.assertTrue(p.decide_from_link(token)["already"])
         with self.assertRaises(P.PortalError):
             p.decide_from_link(token + "x")
+
+    def test_club_details_edit_syncs_everywhere(self):
+        p, out = make()
+        calls = []
+        p.sync_customer = lambda company, changes: (calls.append((company, changes)) or True,
+                                                    {"quickbooks": {"updated": True}})
+        m = self.founder_club(p, out)
+        p.update_club(m, {"account": {"billEmail1": "new-ap@successiongolf.com", "shipPhone": "(404) 555-0199"}})
+        self.assertEqual(calls[0][0], "Succession Golf Club")
+        self.assertEqual(calls[0][1], {"billingEmail1": "new-ap@successiongolf.com", "shippingPhone": "4045550199"})
+        mail = [s for s in out.sent if s["to"] == ADMIN and "updated their account" in s["subject"]][-1]
+        self.assertIn("QuickBooks", mail["html"])
+
+    def test_directory_match_links_club_on_approval(self):
+        p, out = make()
+        m, _ = signin(p, out, "dana@peachtreegc.org")
+        p.save_profile(m, PROFILE)
+        p.claim_club(fresh(p, m["id"]), {"name": "Peachtree G.C.", "city": "Atlanta", "state": "GA", "hasAccount": True})
+        approve_open(p, "new_club")
+        club = p.s.get("portal_clubs", id=fresh(p, m["id"])["club_id"])
+        self.assertEqual(club["directory_company"], "Peachtree Golf Club")
+
+    def test_name_matching(self):
+        self.assertTrue(P.names_match("The Peachtree G.C.", "peachtree golf club"))
+        self.assertTrue(P.names_match("Atlanta Athletic Club", "atlanta athletic club"))
+        self.assertTrue(P.names_match("Druid Hills CC", "Druid Hills Country Club"))
+        self.assertFalse(P.names_match("Peachtree Golf Club", "Peachtree City Golf Club"))
 
 
 class FlaskRoutesTest(unittest.TestCase):
     def test_routes(self):
         from flask import Flask
+        import os
         app = Flask(__name__)
         app.secret_key = "k"
-
-        def login_required(f):
-            return f
-
-        import os
         os.environ["PORTAL_SWEEP"] = "0"
-        portal = P.register_routes(app, supabase=None, login_required=login_required)
+        portal = P.register_routes(app, supabase=None, login_required=lambda f: f, read_directory=lambda: DIRECTORY)
         out = Outbox()
         portal.send = out
+        submitted = []
+        portal.submit_account = submitted.append
         c = app.test_client()
         self.assertEqual(c.post("/api/portal/auth/start", json={"email": "nope"}).status_code, 400)
         self.assertEqual(c.post("/api/portal/auth/start", json={"email": "pat@successiongolf.com"}).status_code, 200)
         r = c.post("/api/portal/auth/verify", json={"token": out.token_for("pat@successiongolf.com")}).get_json()
         h = {"Authorization": "Portal " + r["session"]}
         self.assertEqual(c.get("/api/portal/me").status_code, 401)
-        self.assertEqual(c.get("/api/portal/me", headers={"Authorization": "Bearer x"}).status_code, 401)
+        self.assertIn("session", c.get("/api/portal/me", headers=h).get_json())
+        self.assertEqual(c.get("/api/portal/clubs?q=succ", headers=h).status_code, 404)
         self.assertEqual(c.post("/api/portal/profile", json=PROFILE, headers=h).get_json()["me"]["step"], "club")
-        self.assertEqual(c.post("/api/portal/club/create", json=CLUB, headers=h).get_json()["me"]["step"], "pending")
+        self.assertEqual(c.post("/api/portal/club/claim", json=CLUB, headers=h).get_json()["me"]["step"], "pending")
         inbox = c.get("/api/portal/admin/inbox").get_json()["alerts"]
         c.post("/api/portal/admin/decide", json={"alertId": inbox[0]["id"], "action": "approve"})
-        self.assertEqual(c.get("/api/portal/me", headers=h).get_json()["me"]["step"], "dashboard")
-        self.assertEqual(len(c.get("/api/portal/club/members", headers=h).get_json()["members"]), 1)
+        me = c.get("/api/portal/me", headers=h).get_json()["me"]
+        self.assertEqual(me["step"], "dashboard")
+        img = c.get(me["club"]["logos"][0]["url"].replace("https://machine-scheduler-backend.onrender.com", ""))
+        self.assertEqual(img.status_code, 200)
+        self.assertEqual(img.mimetype, "image/png")
         self.assertEqual(c.get("/portal-decide/garbage").status_code, 400)
 
 

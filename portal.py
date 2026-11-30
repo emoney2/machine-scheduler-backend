@@ -1,41 +1,45 @@
 """
-JR & Co. wholesale portal — phase 1: accounts, sign-in links, sign-up questionnaire, approvals.
+JR & Co. Client Portal (jrclientportal.com): club accounts, sign-in links, sign-up questions, approvals.
 
 One account per club (portal_clubs), as many people under it as the club needs (portal_members).
-The club owns its designs and history; people come and go.
+The club owns its designs, logos and history; people come and go.
 
-Sign-in has no passwords: a person types their email and gets a link (plus a 6-digit code for
-devices where tapping a link opens the wrong browser). The portal session is a signed token sent
-as `Authorization: Portal <token>` so it never collides with the admin app's Bearer token.
+Sign-in has no passwords: a person types their email and gets a link plus a 6-digit code. The
+session is a signed token sent as `Authorization: Portal <token>` (never collides with the shop
+app's Bearer token). It lasts a year on that device and renews itself whenever the portal opens.
+
+Privacy of the client list: customers never search or see other clubs. A new person types their
+club's name and town; the server matches it quietly (portal clubs first, then the Directory sheet)
+and every answer looks the same to them ("we'll confirm you"). Justin sees the match and decides.
+
+Account details are the same fields as jrcogolf.com/pages/wholesale-account-set-up and are sent to
+the same Google script, so the club lands in the Directory exactly as it does from the website.
 
 Customer routes (all under /api/portal):
-  POST auth/start          {email}                 send the sign-in link + code
-  POST auth/verify         {token} | {email, code} -> {session, me}
-  GET  me                                          who am I, my club, what's next
-  POST profile             questionnaire part 1 (every person)
-  GET  clubs?q=            find an approved club to join (names only)
-  POST club/create         questionnaire part 2 (first person from a new club) -> Justin approves
-  POST club/join           {clubId} ask to join an existing club -> Justin approves
-  POST club/update         club profile edits (logo, colors, address...)
-  GET  club/members        the club's people
-  POST club/invite         {email} invite a coworker (club-domain emails join at once)
-  POST club/remove         {memberId} remove someone (director, head pro, GM)
+  POST auth/start           {email}                 send the sign-in link + code
+  POST auth/verify          {token} | {email, code} -> {session, me}
+  GET  me                                           who am I, my club, what's next (+ renewed session)
+  POST profile              about you (every person)
+  POST club/claim           your club: name + town, account details, logos, interests -> Justin
+  POST club/update          club details edits
+  POST club/logo            add a logo (base64)       POST club/logo/primary {logoId}
+  GET  logo/<club>/<logo>?t= the logo image (signed link, so <img> tags work)
+  GET  club/members         the club's people
+  POST club/invite          {email} anyone at the club can add a coworker
+  POST club/remove          {memberId}
 
-Justin's side (admin login required):
-  GET  admin/inbox         open alerts (new clubs, outside invites, joins, moves, inactive)
-  POST admin/decide        {alertId, action: approve|decline|dismiss}
-  GET  admin/clubs         every club with its people
-  POST admin/member/remove {memberId}
-  POST admin/sweep         flag people inactive 6+ months (also runs daily on its own)
-  GET  /portal-decide/<t>  one-tap approve/decline from the alert email (signed link, no login)
+Justin's side (admin login): admin/inbox, admin/decide, admin/clubs, admin/member/remove,
+admin/sweep, and GET /portal-decide/<t> (one-tap approve/decline from the alert email).
 
-Storage: Supabase tables from portal_schema.sql. Tests use MemoryStore.
+Storage: Supabase tables from portal_schema.sql and the private "portal-logos" bucket.
+Tests use MemoryStore.
 """
 from __future__ import annotations
 
+import base64
 import datetime as _dt
+import difflib
 import hashlib
-import hmac
 import html
 import logging
 import os
@@ -44,31 +48,48 @@ import secrets
 import smtplib
 import threading
 import time
+import urllib.parse
+import urllib.request
 import uuid
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 log = logging.getLogger("portal")
 
-SESSION_DAYS = 30
+NAME = "JR & Co. Client Portal"
+SESSION_DAYS = 365
 LINK_MINUTES = 20
 CODE_TRIES = 5
 INACTIVE_DAYS = 182
 DECISION_LINK_DAYS = 14
+LOGO_LINK_HOURS = 24
+MAX_LOGO_BYTES = 8 * 1024 * 1024
+MAX_LOGOS = 12
+MAX_TAX_FILE_BYTES = int(4.5 * 1024 * 1024)
+LOGO_BUCKET = "portal-logos"
+LOGO_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/svg+xml": "svg", "image/webp": "webp",
+              "application/pdf": "pdf"}
+# Same Google script the website's wholesale account form posts to (adds the club to the Directory).
+WHOLESALE_FORM_URL = (os.environ.get("WHOLESALE_FORM_URL") or
+                      "https://script.google.com/macros/s/AKfycbyokO_aAsKTzCXYDrcNM9Xpu06CcqkJ0Yxcgo0JObxZS92_-RvcBCIG4yrqVmwqIaRqOg/exec")
 
 ROLES = ["Director of Golf", "Head Pro", "Assistant Pro", "Merchandiser / Buyer", "GM", "Other"]
 MANAGER_ROLES = {"Director of Golf", "Head Pro", "GM"}
 CLUB_TYPES = ["Private", "Public / daily fee", "Resort", "Semi-private", "Municipal"]
 HOLES = ["9", "18", "27", "36+"]
-PRODUCTS = ["Driver", "Fairway", "Hybrid", "Blade", "Mallet", "Barrel", "Alignment Stick", "Zipper Pouch"]
+PRODUCTS = ["Driver", "Fairway", "Hybrid", "Blade Putter", "Mallet Putter", "Mid Mallet", "Center Shaft Mallet",
+            "DF3 Mallet", "Barrel", "Alignment Stick Cover", "Zipper Pouch", "Valuables Pouch", "Wine Tote",
+            "Yardage Book Holder", "Towels", "Needlepoint Belts"]
 SEASONS = ["Spring open", "Member-guest", "Summer", "Holiday", "Year-round"]
 HEARD_FROM = ["Rep", "Another club", "Trade show", "Instagram", "Email", "Search", "Other"]
 NOTIFY = ["Text", "Email", "Both"]
+PAYMENT = {"mail_check": "Mail a check", "bank": "Pay with bank (ACH / wire)", "credit_card": "Pay with credit card"}
+STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM "
+             "NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())
 
-# Personal mailboxes never decide which club someone belongs to.
 FREE_DOMAINS = {
     "gmail.com", "googlemail.com", "yahoo.com", "ymail.com", "hotmail.com", "outlook.com",
     "live.com", "msn.com", "icloud.com", "me.com", "mac.com", "aol.com", "comcast.net",
@@ -117,12 +138,43 @@ def norm_phone(v) -> str:
     return d if len(d) == 10 else ""
 
 
+_CLUB_WORDS = [
+    (r"\bg\s*&\s*c\.?\s*c\b|\bg\s*and\s*cc\b", "golf and country club"),
+    (r"\bg\.?\s*c\.?\b", "golf club"),
+    (r"\bc\.?\s*c\.?\b", "country club"),
+    (r"\bc\.?\s*c\b", "country club"),
+    (r"&", " and "),
+    (r"\bthe\b", " "),
+    (r"\bclub\b", " club "),
+]
+
+
 def club_key(name: str) -> str:
-    """'Peachtree G.C.' and 'peachtree golf club' -> same key."""
-    n = str(name or "").lower().replace("&", " and ")
-    n = re.sub(r"\bg\.?\s*c\.?\b", "golf club", n)
-    n = re.sub(r"\bc\.?\s*c\.?\b", "country club", n)
+    """'The Peachtree G.C.' and 'peachtree golf club' -> same key."""
+    n = " " + str(name or "").lower() + " "
+    for pat, rep in _CLUB_WORDS:
+        n = re.sub(pat, rep, n)
     return re.sub(r"[^a-z0-9]+", "", n)
+
+
+def club_core(name: str) -> str:
+    """Key without the generic words, for fuzzy matching ('peachtree')."""
+    k = club_key(name)
+    for w in ("golfandcountryclub", "countryclub", "golfclub", "golfcourse", "club", "golf", "and"):
+        k = k.replace(w, "")
+    return k
+
+
+def names_match(a: str, b: str) -> bool:
+    ka, kb = club_key(a), club_key(b)
+    if not ka or not kb:
+        return False
+    if ka == kb:
+        return True
+    ca, cb = club_core(a), club_core(b)
+    if len(ca) >= 4 and ca == cb:
+        return True
+    return difflib.SequenceMatcher(None, ka, kb).ratio() >= 0.9
 
 
 def sha(v: str) -> str:
@@ -140,6 +192,19 @@ def clean(v, n=200) -> str:
     return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
 
 
+def decode_b64(data: str, limit: int) -> bytes:
+    raw = str(data or "")
+    if "," in raw[:80] and raw.startswith("data:"):
+        raw = raw.split(",", 1)[1]
+    try:
+        out = base64.b64decode(raw, validate=False)
+    except Exception:
+        raise PortalError("That file couldn't be read. Try a PNG, JPG or PDF.")
+    if len(out) > limit:
+        raise PortalError(f"That file is too big. Keep it under {limit // (1024 * 1024)} MB.")
+    return out
+
+
 # ─── Storage ──────────────────────────────────────────────────────────────────
 
 class MemoryStore:
@@ -147,6 +212,7 @@ class MemoryStore:
 
     def __init__(self):
         self.t: dict[str, list[dict]] = {}
+        self.files: dict[str, tuple[bytes, str]] = {}
 
     def insert(self, table, row):
         row = dict(row)
@@ -169,9 +235,11 @@ class MemoryStore:
                 return dict(r)
         return None
 
-    def search(self, table, column, text, **eq):
-        t = text.lower()
-        return [r for r in self.find(table, **eq) if t in str(r.get(column) or "").lower()]
+    def put_file(self, path, data, mime):
+        self.files[path] = (data, mime)
+
+    def get_file(self, path):
+        return self.files.get(path, (None, None))
 
 
 class SupabaseStore:
@@ -196,11 +264,15 @@ class SupabaseStore:
         data = self.c.table(table).update(fields).eq("id", row_id).execute().data
         return data[0] if data else None
 
-    def search(self, table, column, text, **eq):
-        q = self.c.table(table).select("*").ilike(column, f"%{text}%")
-        for k, v in eq.items():
-            q = q.eq(k, v)
-        return q.limit(25).execute().data or []
+    def put_file(self, path, data, mime):
+        self.c.storage.from_(LOGO_BUCKET).upload(path, data, {"content-type": mime, "upsert": "true"})
+
+    def get_file(self, path):
+        try:
+            return self.c.storage.from_(LOGO_BUCKET).download(path), None
+        except Exception:
+            log.exception("[portal] logo download failed: %s", path)
+            return None, None
 
 
 # ─── Email ────────────────────────────────────────────────────────────────────
@@ -231,19 +303,31 @@ def smtp_send(to_email: str, subject: str, html_body: str, text_body: str) -> bo
         return False
 
 
-def email_shell(title: str, inner: str) -> str:
-    return f"""<!doctype html><html><body style="margin:0;background:#f4f2ee;font-family:Arial,sans-serif;color:#1d1d1b">
-<div style="max-width:520px;margin:0 auto;padding:28px 20px">
-<div style="font-size:13px;letter-spacing:.14em;font-weight:700;color:#6b6457;margin-bottom:18px">JR &amp; CO.</div>
-<div style="background:#fff;border-radius:10px;padding:26px 24px;border:1px solid #e4e0d8">
-<h1 style="font-size:20px;margin:0 0 14px">{html.escape(title)}</h1>{inner}</div>
-<div style="font-size:12px;color:#8a8478;margin-top:16px">JR &amp; Co. wholesale portal</div></div></body></html>"""
+def email_shell(title: str, inner: str, logo_url: str = "") -> str:
+    """Every portal email: black band with the white JR & Co. logo, white card, same footer."""
+    logo = (f'<img src="{html.escape(logo_url)}" alt="JR &amp; Co." width="64" height="74" '
+            f'style="display:block;border:0;width:64px;height:auto">') if logo_url else \
+        '<span style="color:#fff;font-size:22px;font-family:Georgia,serif;font-style:italic">JR &amp; Co.</span>'
+    return f"""<!doctype html><html><body style="margin:0;background:#ededeb;font-family:Helvetica,Arial,sans-serif;color:#111">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ededeb"><tr><td align="center" style="padding:0">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px">
+<tr><td style="background:#000;padding:22px 28px">{logo}</td></tr>
+<tr><td style="background:#fff;padding:32px 28px 30px">
+<h1 style="font-size:22px;font-weight:600;margin:0 0 16px;letter-spacing:.2px">{html.escape(title)}</h1>{inner}</td></tr>
+<tr><td style="padding:18px 28px 32px;font-size:12px;color:#666">{html.escape(NAME)} &middot; jrclientportal.com</td></tr>
+</table></td></tr></table></body></html>"""
 
 
-def button(href: str, label: str, color="#1d3b2a") -> str:
-    return (f'<a href="{html.escape(href)}" style="display:inline-block;background:{color};color:#fff;'
-            f'text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;margin:6px 8px 6px 0">'
+def button(href: str, label: str, dark=True) -> str:
+    style = ("background:#000;color:#fff;border:1.5px solid #000" if dark
+             else "background:#fff;color:#000;border:1.5px solid #000")
+    return (f'<a href="{html.escape(href)}" style="display:inline-block;{style};text-decoration:none;'
+            f'padding:12px 22px;font-weight:600;font-size:14px;letter-spacing:.4px;margin:6px 8px 6px 0">'
             f"{html.escape(label)}</a>")
+
+
+def para(text: str) -> str:
+    return f'<p style="line-height:1.55;margin:0 0 14px;font-size:15px">{text}</p>'
 
 
 # ─── Portal core (no Flask) ───────────────────────────────────────────────────
@@ -256,17 +340,25 @@ class PortalError(Exception):
 
 class Portal:
     def __init__(self, store, secret: str, portal_url: str, admin_url: str, api_url: str,
-                 admin_email: str, send=smtp_send):
+                 admin_email: str, send=smtp_send, read_directory=None, submit_account=None, sync_customer=None):
         self.s = store
         self.portal_url = portal_url.rstrip("/")
         self.admin_url = admin_url.rstrip("/")
         self.api_url = api_url.rstrip("/")
         self.admin_email = admin_email
         self.send = send
+        self.read_directory = read_directory
+        self.submit_account = submit_account or post_wholesale_form
+        self.sync_customer = sync_customer
+        self.logo_url = f"{self.portal_url}/brand/jr-logo-white-128.png"
         self.session_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-session")
         self.link_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-decision")
+        self.logo_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-logo")
         self._throttle: dict[str, list[float]] = {}
         self._lock = threading.Lock()
+
+    def mail(self, to, subject, title, inner, text):
+        return self.send(to, subject, email_shell(title, inner, self.logo_url), text)
 
     # ── sign-in ──
     def start_signin(self, raw_email: str) -> None:
@@ -276,9 +368,9 @@ class Portal:
         with self._lock:
             hits = [t for t in self._throttle.get(email, []) if time.time() - t < 3600]
             if hits and time.time() - hits[-1] < 30:
-                raise PortalError("We just sent you a link. Give it a minute, then check spam.", 429)
+                raise PortalError("We just sent you a link. Give it a minute, then check your spam folder.", 429)
             if len(hits) >= 6:
-                raise PortalError("Too many sign-in emails this hour. Try again later.", 429)
+                raise PortalError("Too many sign in emails this hour. Try again later.", 429)
             self._throttle[email] = hits + [time.time()]
         token = secrets.token_urlsafe(32)
         code = f"{secrets.randbelow(1_000_000):06d}"
@@ -287,15 +379,13 @@ class Portal:
             "expires_at": iso(now() + _dt.timedelta(minutes=LINK_MINUTES)), "tries": 0,
         })
         link = f"{self.portal_url}/verify?t={token}"
-        inner = (f'<p style="line-height:1.5">Tap the button to sign in to the JR &amp; Co. portal.</p>'
-                 f"{button(link, 'Sign in')}"
-                 f'<p style="line-height:1.5;margin-top:18px">Or type this code on the sign-in screen:</p>'
-                 f'<p style="font-size:30px;font-weight:700;letter-spacing:.25em;margin:6px 0">{code}</p>'
-                 f'<p style="font-size:13px;color:#6b6457">It works for {LINK_MINUTES} minutes. '
-                 f"If you didn't ask for this, ignore it.</p>")
-        self.send(email, f"Your JR & Co. sign-in code: {code}", email_shell("Sign in", inner),
-                  f"Sign in to the JR & Co. portal: {link}\nOr enter code {code}. "
-                  f"It works for {LINK_MINUTES} minutes.")
+        inner = (para("Tap the button to sign in to your JR &amp; Co. Client Portal.") + button(link, "Sign in") +
+                 '<p style="line-height:1.5;margin:22px 0 4px;font-size:15px">Or type this code on the sign in screen:</p>'
+                 f'<p style="font-size:30px;font-weight:700;letter-spacing:.3em;margin:4px 0 18px">{code}</p>'
+                 f'<p style="font-size:13px;color:#666;margin:0">It works for {LINK_MINUTES} minutes. '
+                 "If you didn't ask for this, you can ignore it.</p>")
+        self.mail(email, f"Your JR & Co. sign in code: {code}", "Sign in", inner,
+                  f"Sign in to the {NAME}: {link}\nOr enter code {code}. It works for {LINK_MINUTES} minutes.")
 
     def verify(self, token: str = "", email: str = "", code: str = "") -> dict:
         row = None
@@ -314,7 +404,7 @@ class Portal:
                     self.s.update("portal_login_codes", row["id"], {"tries": (row.get("tries") or 0) + 1})
                     raise PortalError("That code doesn't match. Check the newest email.")
         if not row or row.get("used_at") or (parse_iso(row["expires_at"]) or now()) < now():
-            raise PortalError("That sign-in link has expired or was already used. Ask for a new one.")
+            raise PortalError("That sign in link has expired or was already used. Ask for a new one.")
         self.s.update("portal_login_codes", row["id"], {"used_at": iso()})
         member = self._member_for_signin(row["email"])
         return {"session": self.session_for(member), "me": self.me(member)}
@@ -323,25 +413,23 @@ class Portal:
         m = self._active_or_latest(email)
         if m:
             if m["status"] == "removed":
-                # Someone who left a club and comes back starts fresh (maybe at a new club).
                 m = self.s.insert("portal_members", {"email": email, "status": "new", "session_version": 1})
             fields = {"last_login_at": iso()}
             if m["status"] == "invited":
                 fields["status"] = "active"
                 club = self.s.get("portal_clubs", id=m.get("club_id")) if m.get("club_id") else None
                 if club:
-                    self._alert("new_member", club, m, {"how": "accepted invite"})
+                    self._alert("new_member", club, m, {"how": "accepted an invite"})
             if m.get("inactive_flagged_at"):
                 fields["inactive_flagged_at"] = None
             return self.s.update("portal_members", m["id"], fields) or {**m, **fields}
         m = self.s.insert("portal_members", {"email": email, "status": "new", "session_version": 1,
                                              "last_login_at": iso()})
-        # Club email domain -> straight into that club, no forms, no approval.
         club = self._club_for_domain(email_domain(email))
         if club:
             m = self.s.update("portal_members", m["id"], {"club_id": club["id"], "status": "active",
                                                           "joined_via": "domain"}) or m
-            self._alert("new_member", club, m, {"how": "club email"})
+            self._alert("new_member", club, m, {"how": "club email address"})
         return m
 
     def _active_or_latest(self, email):
@@ -372,6 +460,8 @@ class Portal:
         last = parse_iso(m.get("last_seen_at"))
         if not last or now() - last > _dt.timedelta(hours=6):
             self.s.update("portal_members", m["id"], {"last_seen_at": iso()})
+            if m.get("inactive_flagged_at"):
+                self.s.update("portal_members", m["id"], {"inactive_flagged_at": None})
         return m
 
     # ── who am I ──
@@ -381,8 +471,6 @@ class Portal:
             step = "profile"
         elif not club:
             step = "club"
-        elif club["status"] != "approved" or m["status"] == "pending":
-            step = "pending"
         elif club["status"] == "approved" and m["status"] == "active":
             step = "dashboard"
         else:
@@ -390,25 +478,49 @@ class Portal:
         return {
             "step": step,
             "member": self._public_member(m),
-            "club": self._public_club(club) if club else None,
-            "canManage": m.get("role") in MANAGER_ROLES,
+            "club": self._public_club(club) if club and step == "dashboard" else None,
+            # Only ever echo what they typed, never a matched club's real name (protects the client list).
+            "pendingClubName": (m.get("claimed_club") or (club or {}).get("name")) if step == "pending" else None,
+            "canManage": self._can_manage(m, club),
             "options": {"roles": ROLES, "clubTypes": CLUB_TYPES, "holes": HOLES, "products": PRODUCTS,
-                        "seasons": SEASONS, "heardFrom": HEARD_FROM, "notify": NOTIFY},
+                        "seasons": SEASONS, "heardFrom": HEARD_FROM, "notify": NOTIFY,
+                        "payment": [{"value": k, "label": v} for k, v in PAYMENT.items()],
+                        "states": sorted(STATES)},
         }
+
+    def _can_manage(self, m, club):
+        """Director, head pro or GM; or anyone, if the club has no one in those roles yet."""
+        if not club or m.get("status") != "active":
+            return False
+        if m.get("role") in MANAGER_ROLES:
+            return True
+        managers = [r for r in self.s.find("portal_members", club_id=club["id"], status="active")
+                    if r.get("role") in MANAGER_ROLES]
+        return not managers
 
     @staticmethod
     def _public_member(m):
         keys = ["id", "email", "first_name", "last_name", "role", "phone", "notify_pref", "status",
-                "prev_club", "last_login_at", "created_at"]
+                "last_login_at", "created_at", "terms_accepted_at"]
         return {k: m.get(k) for k in keys}
 
-    @staticmethod
-    def _public_club(c):
-        keys = ["id", "name", "status", "club_type", "holes", "ship_to", "logo_url", "colors",
-                "interests", "buy_seasons", "heard_from", "ap_email", "email_domain"]
-        return {k: c.get(k) for k in keys}
+    def _public_club(self, c):
+        keys = ["id", "name", "status", "club_type", "holes", "city", "state", "interests", "buy_seasons",
+                "heard_from", "email_domain"]
+        out = {k: c.get(k) for k in keys}
+        acct = c.get("account") or {}
+        out["account"] = {k: v for k, v in acct.items() if k not in ("fileBase64",)}
+        out["logos"] = [self._logo_public(c, l) for l in (c.get("logos") or [])]
+        out["primaryLogo"] = c.get("primary_logo") or (out["logos"][0]["id"] if out["logos"] else None)
+        return out
 
-    # ── questionnaire part 1 ──
+    def _logo_public(self, club, logo):
+        t = self.logo_ser.dumps({"c": club["id"], "l": logo["id"]})
+        return {"id": logo["id"], "name": logo.get("name") or "Logo",
+                "url": f"{self.api_url}/api/portal/logo/{club['id']}/{logo['id']}?t={t}",
+                "uploadedAt": logo.get("uploaded_at")}
+
+    # ── about you ──
     def save_profile(self, m, body) -> dict:
         first, last = clean(body.get("firstName"), 60), clean(body.get("lastName"), 60)
         role = pick(body.get("role"), ROLES)
@@ -419,12 +531,10 @@ class Portal:
         if not role:
             raise PortalError("Pick your role.")
         if not phone:
-            raise PortalError("Add a 10-digit mobile number.")
+            raise PortalError("Add a 10 digit mobile number.")
         if not m.get("terms_accepted_at") and not body.get("acceptTerms"):
             raise PortalError("Please accept the terms to continue.")
-        prev = clean(body.get("prevClub"), 120)
-        fields = {"first_name": first, "last_name": last, "role": role, "phone": phone,
-                  "notify_pref": notify, "prev_club": prev}
+        fields = {"first_name": first, "last_name": last, "role": role, "phone": phone, "notify_pref": notify}
         if not m.get("terms_accepted_at"):
             fields["terms_accepted_at"] = iso()
         m = self.s.update("portal_members", m["id"], fields) or {**m, **fields}
@@ -435,122 +545,309 @@ class Portal:
         return self.me(self.s.get("portal_members", id=m["id"]) or m)
 
     def _detect_move(self, m):
-        """Same person (email or phone) live at another club, or they named a previous club."""
+        """Same person (email or phone) on another club's account before: a pro who moved."""
         if m.get("move_checked"):
             return
         others = []
-        for r in self.s.find("portal_members", phone=m.get("phone")) if m.get("phone") else []:
-            if r["id"] != m["id"] and r.get("club_id") and r.get("club_id") != m.get("club_id"):
-                others.append(r)
-        for r in self.s.find("portal_members", email=m["email"]):
-            if r["id"] != m["id"] and r.get("club_id") and r.get("club_id") != m.get("club_id"):
-                others.append(r)
-        from_club = None
+        if m.get("phone"):
+            others += [r for r in self.s.find("portal_members", phone=m["phone"])
+                       if r["id"] != m["id"] and r.get("club_id") and r.get("club_id") != m.get("club_id")]
+        others += [r for r in self.s.find("portal_members", email=m["email"])
+                   if r["id"] != m["id"] and r.get("club_id") and r.get("club_id") != m.get("club_id")]
+        fields = {"move_checked": True}
         if others:
             others.sort(key=lambda r: r.get("created_at") or "")
             from_club = self.s.get("portal_clubs", id=others[-1]["club_id"])
-        elif m.get("prev_club"):
-            key = club_key(m["prev_club"])
-            from_club = next((c for c in self.s.find("portal_clubs", status="approved")
-                              if c.get("name_key") == key), None)
-        fields = {"move_checked": True}
-        if from_club or m.get("prev_club"):
-            fields["move_from"] = from_club["name"] if from_club else m.get("prev_club")
-            fields["move_from_club_id"] = from_club["id"] if from_club else None
+            if from_club:
+                fields["move_from"] = from_club["name"]
+                fields["move_from_club_id"] = from_club["id"]
         self.s.update("portal_members", m["id"], fields)
         m.update(fields)
 
-    # ── clubs ──
-    def find_clubs(self, q: str) -> list:
-        q = clean(q, 60)
-        if len(q) < 2:
-            return []
-        rows = self.s.search("portal_clubs", "name", q, status="approved")
-        return [{"id": c["id"], "name": c["name"]} for c in rows[:12]]
-
-    def create_club(self, m, body) -> dict:
-        if m.get("club_id"):
-            raise PortalError("You're already on a club account.")
-        name = clean(body.get("name"), 120)
-        if not name:
-            raise PortalError("Add your club's name.")
-        ship = body.get("shipTo") or {}
-        ship_to = {k: clean(ship.get(k), 120) for k in ("line1", "line2", "city", "state", "zip")}
-        if not (ship_to["line1"] and ship_to["city"] and ship_to["state"] and ship_to["zip"]):
-            raise PortalError("Add the shipping address.")
-        ctype = pick(body.get("clubType"), CLUB_TYPES)
-        if not ctype:
-            raise PortalError("Pick the club type.")
-        key = club_key(name)
-        dup = next((c for c in self.s.find("portal_clubs") if c.get("name_key") == key
-                    and c["status"] in ("approved", "pending")), None)
-        if dup and dup["status"] == "approved":
-            return self.join_club(m, dup["id"])
-        if dup:
-            raise PortalError("That club is already waiting for approval. We'll email you as soon as it's set up.")
-        domain = email_domain(m["email"])
-        colors = [c for c in (body.get("colors") or []) if re.fullmatch(r"#[0-9a-fA-F]{6}", str(c))][:3]
-        club = self.s.insert("portal_clubs", {
-            "name": name, "name_key": key, "status": "pending",
-            "email_domain": domain if is_club_domain(domain) else None,
-            "club_type": ctype, "holes": pick(body.get("holes"), HOLES), "ship_to": ship_to,
-            "logo_url": clean(body.get("logoUrl"), 500) or None, "colors": colors,
-            "interests": pick(body.get("interests"), PRODUCTS, True),
-            "buy_seasons": pick(body.get("buySeasons"), SEASONS, True),
-            "heard_from": pick(body.get("heardFrom"), HEARD_FROM),
-            "ap_email": norm_email(body.get("apEmail")) or None,
-            "created_by": m["id"],
-        })
-        m = self.s.update("portal_members", m["id"], {"club_id": club["id"], "status": "active",
-                                                      "joined_via": "founder"}) or m
-        self._alert("new_club", club, m, {})
-        self._flush_move(m, club)
-        return self.me(m)
-
-    def join_club(self, m, club_id) -> dict:
-        club = self.s.get("portal_clubs", id=club_id)
-        if not club or club["status"] != "approved":
-            raise PortalError("We couldn't find that club.", 404)
-        if m.get("club_id") == club["id"]:
-            return self.me(m)
-        if m.get("club_id"):
-            raise PortalError("You're already on a club account.")
-        auto = club.get("email_domain") and email_domain(m["email"]) == club["email_domain"]
-        status = "active" if auto else "pending"
-        m = self.s.update("portal_members", m["id"], {"club_id": club["id"], "status": status,
-                                                      "joined_via": "domain" if auto else "request"}) or m
-        self._alert("new_member" if auto else "join_request", club, m, {"how": "asked to join"})
-        self._flush_move(m, club)
-        return self.me(m)
-
     def _flush_move(self, m, to_club):
-        """Once a person who came from another club lands on a club, tell Justin once."""
         m = self.s.get("portal_members", id=m["id"]) or m
         if not m.get("move_from") or m.get("move_alerted"):
             return
-        if m.get("move_from_club_id") == to_club["id"] or club_key(m["move_from"]) == to_club.get("name_key"):
+        if m.get("move_from_club_id") == to_club["id"]:
             return
         self.s.update("portal_members", m["id"], {"move_alerted": True})
         self._alert("moved", to_club, m, {"fromClub": m["move_from"], "fromClubId": m.get("move_from_club_id")})
 
+    # ── your club (private matching) ──
+    def _directory_match(self, name, city, state):
+        if not self.read_directory:
+            return None
+        try:
+            values = self.read_directory() or []
+        except Exception:
+            log.exception("[portal] Directory read failed")
+            return None
+        if len(values) < 2:
+            return None
+        headers = [str(h or "").strip().lower() for h in values[0]]
+
+        def col(*names):
+            for n in names:
+                if n.lower() in headers:
+                    return headers.index(n.lower())
+            return None
+        ci, cc, cs = col("Company Name"), col("City", "Shipping City"), col("State", "Shipping State")
+        if ci is None:
+            return None
+        best = None
+        for row in values[1:]:
+            company = row[ci] if ci < len(row) else ""
+            if not company or not names_match(company, name):
+                continue
+            rstate = (row[cs] if cs is not None and cs < len(row) else "").strip().upper()
+            rcity = (row[cc] if cc is not None and cc < len(row) else "").strip()
+            if state and rstate and rstate != state:
+                continue
+            best = {"company": company, "city": rcity, "state": rstate}
+            if city and rcity and rcity.lower() == city.lower():
+                break
+        return best
+
+    def _portal_match(self, name, state):
+        for c in self.s.find("portal_clubs"):
+            if c["status"] not in ("approved", "pending"):
+                continue
+            if names_match(c.get("name") or "", name) and (not state or not c.get("state") or c["state"] == state):
+                return c
+        return None
+
+    def claim_club(self, m, body) -> dict:
+        """The 'your club' step. Whatever happens, the customer sees the same 'we'll confirm you' screen."""
+        if m.get("club_id"):
+            raise PortalError("You're already on a club account.")
+        if not m.get("first_name"):
+            raise PortalError("Tell us who you are first.")
+        name = clean(body.get("name"), 120)
+        city = clean(body.get("city"), 60)
+        state = str(body.get("state") or "").strip().upper()
+        if not name:
+            raise PortalError("Add your club's name.")
+        if not city or state not in STATES:
+            raise PortalError("Add your club's city and state.")
+        has_account = bool(body.get("hasAccount"))
+        account = None if has_account else self._clean_account(body.get("account") or {}, m, name)
+        logos = self._decode_logos(body.get("logos") or [])
+        extras = {
+            "club_type": pick(body.get("clubType"), CLUB_TYPES), "holes": pick(body.get("holes"), HOLES),
+            "interests": pick(body.get("interests"), PRODUCTS, True),
+            "buy_seasons": pick(body.get("buySeasons"), SEASONS, True),
+            "heard_from": pick(body.get("heardFrom"), HEARD_FROM),
+        }
+        claim = {"name": name, "city": city, "state": state, "hasAccount": has_account}
+        self.s.update("portal_members", m["id"], {"claimed_club": name})
+        m = {**m, "claimed_club": name}
+
+        existing = self._portal_match(name, state)
+        if existing and existing["status"] == "approved":
+            auto = existing.get("email_domain") and email_domain(m["email"]) == existing["email_domain"]
+            m = self.s.update("portal_members", m["id"], {
+                "club_id": existing["id"], "status": "active" if auto else "pending",
+                "joined_via": "domain" if auto else "claim"}) or m
+            self._save_logos(existing, logos, m)
+            self._alert("new_member" if auto else "join_request", existing, m,
+                        {"how": "club email address" if auto else "said they work here", "claim": claim})
+            self._flush_move(m, existing)
+            return self.me(m)
+        if existing:  # another person from the same new club is already waiting
+            m = self.s.update("portal_members", m["id"], {"club_id": existing["id"], "status": "pending",
+                                                          "joined_via": "claim"}) or m
+            self._save_logos(existing, logos, m)
+            self._alert("join_request", existing, m, {"how": "said they work here", "claim": claim})
+            return self.me(m)
+
+        domain = email_domain(m["email"])
+        directory = self._directory_match(name, city, state)
+        club = self.s.insert("portal_clubs", {
+            "name": name, "name_key": club_key(name), "status": "pending", "city": city, "state": state,
+            "email_domain": domain if is_club_domain(domain) else None,
+            **extras, "logos": [], "account": account or {},
+            "account_submitted_at": iso() if account else None, "created_by": m["id"],
+            # Which Directory row this club is: the match we found, or the name its account was filed under.
+            "directory_company": (directory or {}).get("company") or (name if account else None),
+        })
+        self._save_logos(club, logos, m)
+        m = self.s.update("portal_members", m["id"], {"club_id": club["id"], "status": "active",
+                                                      "joined_via": "founder"}) or m
+        if account:
+            self._send_account(account)
+        self._alert("new_club", club, m, {"claim": claim, "directoryMatch": directory,
+                                          "accountSubmitted": bool(account)})
+        self._flush_move(m, club)
+        return self.me(m)
+
+    def _clean_account(self, a, m, club_name) -> dict:
+        req = lambda k, label, n=120: clean(a.get(k), n) or (_ for _ in ()).throw(PortalError(f"Add the {label}."))
+        out = {
+            "company": club_name,
+            "firstName": clean(a.get("firstName"), 60) or m.get("first_name") or "",
+            "lastName": clean(a.get("lastName"), 60) or m.get("last_name") or "",
+            "shipAddr1": req("shipAddr1", "shipping address"),
+            "shipAddr2": clean(a.get("shipAddr2"), 120), "shipAddr3": clean(a.get("shipAddr3"), 120),
+            "city": req("city", "shipping city", 60),
+            "state": str(a.get("state") or "").strip().upper(),
+            "zip": req("zip", "shipping ZIP", 10),
+            "shipEmail": norm_email(a.get("shipEmail")),
+            "shipPhone": norm_phone(a.get("shipPhone")),
+            "billingSame": "no" if str(a.get("billingSame")).lower() == "no" else "yes",
+            "billPhone": norm_phone(a.get("billPhone")),
+            "billEmail1": norm_email(a.get("billEmail1")),
+            "billEmail2": norm_email(a.get("billEmail2")), "billEmail3": norm_email(a.get("billEmail3")),
+            "paymentPreference": a.get("paymentPreference") if a.get("paymentPreference") in PAYMENT else "",
+        }
+        if out["state"] not in STATES:
+            raise PortalError("Pick the shipping state.")
+        if not out["shipEmail"]:
+            raise PortalError("Add a shipping email.")
+        if not out["shipPhone"]:
+            raise PortalError("Add a 10 digit shipping phone.")
+        if not out["billPhone"]:
+            raise PortalError("Add a 10 digit billing phone.")
+        if not out["billEmail1"]:
+            raise PortalError("Add a billing email.")
+        if not out["paymentPreference"]:
+            raise PortalError("Choose how you'd like to pay.")
+        if out["billingSame"] == "no":
+            for k, label in (("billFirst", "billing first name"), ("billLast", "billing last name"),
+                             ("billAddr1", "billing address"), ("billCity", "billing city"), ("billZip", "billing ZIP")):
+                out[k] = req(k, label)
+            out["billAddr2"], out["billAddr3"] = clean(a.get("billAddr2"), 120), clean(a.get("billAddr3"), 120)
+            out["billState"] = str(a.get("billState") or "").strip().upper()
+            if out["billState"] not in STATES:
+                raise PortalError("Pick the billing state.")
+        tax = a.get("taxFile") or {}
+        if tax.get("data"):
+            data = decode_b64(tax["data"], MAX_TAX_FILE_BYTES)
+            out["fileBase64"] = base64.b64encode(data).decode()
+            out["fileName"] = clean(tax.get("name"), 120) or "tax-exempt"
+            out["fileMime"] = clean(tax.get("type"), 60) or "application/pdf"
+        elif a.get("notTaxExempt"):
+            out["notTaxExemptConfirmed"] = "yes"
+        else:
+            raise PortalError("Upload your tax exempt form, or confirm you're not tax exempt.")
+        return out
+
+    def _send_account(self, account):
+        payload = {k: v for k, v in account.items()}
+
+        def go():
+            try:
+                self.submit_account(payload)
+            except Exception:
+                log.exception("[portal] wholesale account form post failed for %s", account.get("company"))
+        threading.Thread(target=go, daemon=True).start() if self.submit_account is post_wholesale_form else go()
+
+    # ── logos ──
+    def _decode_logos(self, items):
+        out = []
+        for it in (items or [])[:MAX_LOGOS]:
+            mime = str((it or {}).get("type") or "").lower()
+            if mime not in LOGO_TYPES:
+                raise PortalError("Logos can be PNG, JPG, SVG, WEBP or PDF.")
+            out.append({"name": clean(it.get("name"), 80) or "Logo", "mime": mime,
+                        "data": decode_b64(it.get("data"), MAX_LOGO_BYTES)})
+        return out
+
+    def _save_logos(self, club, logos, m):
+        if not logos:
+            return club
+        current = list(club.get("logos") or [])
+        for lg in logos:
+            if len(current) >= MAX_LOGOS:
+                break
+            lid = uuid.uuid4().hex[:12]
+            path = f"{club['id']}/{lid}.{LOGO_TYPES[lg['mime']]}"
+            self.s.put_file(path, lg["data"], lg["mime"])
+            current.append({"id": lid, "name": lg["name"], "path": path, "mime": lg["mime"],
+                            "uploaded_at": iso(), "by": m["id"]})
+        fields = {"logos": current}
+        if not club.get("primary_logo") and current:
+            fields["primary_logo"] = current[0]["id"]
+        return self.s.update("portal_clubs", club["id"], fields) or {**club, **fields}
+
+    def add_logo(self, m, body) -> dict:
+        club = self._my_club(m)
+        self._save_logos(club, self._decode_logos([body]), m)
+        return self.me(m)
+
+    def set_primary_logo(self, m, logo_id) -> dict:
+        club = self._my_club(m)
+        if not any(l["id"] == logo_id for l in club.get("logos") or []):
+            raise PortalError("We couldn't find that logo.", 404)
+        self.s.update("portal_clubs", club["id"], {"primary_logo": logo_id})
+        return self.me(m)
+
+    def logo_file(self, club_id, logo_id, token):
+        try:
+            data = self.logo_ser.loads(token or "", max_age=LOGO_LINK_HOURS * 3600)
+        except (BadSignature, SignatureExpired):
+            raise PortalError("Link expired.", 403)
+        if data.get("c") != club_id or data.get("l") != logo_id:
+            raise PortalError("Not found.", 404)
+        club = self.s.get("portal_clubs", id=club_id)
+        logo = next((l for l in (club or {}).get("logos") or [] if l["id"] == logo_id), None)
+        if not logo:
+            raise PortalError("Not found.", 404)
+        content, _ = self.s.get_file(logo["path"])
+        if content is None:
+            raise PortalError("Not found.", 404)
+        return content, logo["mime"]
+
     def update_club(self, m, body) -> dict:
         club = self._my_club(m)
         fields = {}
-        if "logoUrl" in body:
-            fields["logo_url"] = clean(body.get("logoUrl"), 500) or None
-        if "colors" in body:
-            fields["colors"] = [c for c in (body.get("colors") or []) if re.fullmatch(r"#[0-9a-fA-F]{6}", str(c))][:3]
-        if "shipTo" in body:
-            ship = body.get("shipTo") or {}
-            fields["ship_to"] = {k: clean(ship.get(k), 120) for k in ("line1", "line2", "city", "state", "zip")}
-        if "apEmail" in body:
-            fields["ap_email"] = norm_email(body.get("apEmail")) or None
         for k, col, allowed in (("interests", "interests", PRODUCTS), ("buySeasons", "buy_seasons", SEASONS)):
             if k in body:
                 fields[col] = pick(body.get(k), allowed, True)
+        if "account" in body:
+            acct = dict(club.get("account") or {})
+            a = body.get("account") or {}
+            for k in ("shipAddr1", "shipAddr2", "shipAddr3", "city", "zip"):
+                if k in a:
+                    acct[k] = clean(a.get(k), 120)
+            if "state" in a and str(a["state"]).upper() in STATES:
+                acct["state"] = str(a["state"]).upper()
+            for k in ("shipEmail", "billEmail1", "billEmail2", "billEmail3"):
+                if k in a:
+                    acct[k] = norm_email(a.get(k))
+            for k in ("shipPhone", "billPhone"):
+                if k in a:
+                    acct[k] = norm_phone(a.get(k)) or acct.get(k, "")
+            fields["account"] = acct
+            synced = self._sync_account(club, a, acct)
+            self._alert("club_updated", club, m, {"changes": sorted(a.keys()), "synced": synced})
         if fields:
             self.s.update("portal_clubs", club["id"], fields)
         return self.me(m)
+
+    # Portal account fields -> the Edit Customer / Directory field names.
+    SYNC_KEYS = {"shipAddr1": "streetAddress1", "shipAddr2": "streetAddress2", "shipAddr3": "streetAddress3",
+                 "city": "city", "state": "state", "zip": "zipCode", "shipEmail": "shippingEmail",
+                 "shipPhone": "shippingPhone", "billPhone": "billingPhone", "billEmail1": "billingEmail1",
+                 "billEmail2": "billingEmail2", "billEmail3": "billingEmail3"}
+
+    def _sync_account(self, club, changed, acct):
+        """Push a customer's own edits to the Directory sheet, Supabase and QuickBooks."""
+        company = club.get("directory_company")
+        if not self.sync_customer or not company:
+            return "not linked"
+        changes = {self.SYNC_KEYS[k]: acct.get(k, "") for k in changed if k in self.SYNC_KEYS}
+        if not changes:
+            return "nothing to sync"
+        try:
+            ok, result = self.sync_customer(company, changes)
+        except Exception:
+            log.exception("[portal] customer sync failed for %s", company)
+            return "failed"
+        if not ok:
+            log.warning("[portal] customer sync for %s: %s", company, result)
+            return "failed"
+        qbo = (result or {}).get("quickbooks") or {}
+        return "Directory, Supabase and QuickBooks" if qbo.get("updated") else "Directory and Supabase"
 
     def _my_club(self, m):
         club = self.s.get("portal_clubs", id=m.get("club_id")) if m.get("club_id") else None
@@ -566,6 +863,7 @@ class Portal:
         return [self._public_member(r) for r in rows]
 
     def invite(self, m, raw_email) -> dict:
+        """Anyone active at the club can add a coworker (they confirm it gives buying authority)."""
         club = self._my_club(m)
         email = norm_email(raw_email)
         if not email:
@@ -573,12 +871,11 @@ class Portal:
         existing = self._active_or_latest(email)
         if existing and existing["status"] != "removed" and existing.get("club_id") == club["id"]:
             raise PortalError("They're already on your account.")
-        if existing and existing["status"] in ("active", "pending") and existing.get("club_id"):
-            raise PortalError("That email is already on another club's account. Ask them to contact us.")
+        if existing and existing["status"] in ("active", "pending", "invited") and existing.get("club_id"):
+            raise PortalError("That email is already connected to another account. Ask them to contact us.")
         same_domain = club.get("email_domain") and email_domain(email) == club["email_domain"]
         status = "invited" if same_domain else "pending"
-        fields = {"club_id": club["id"], "status": status, "invited_by": m["id"],
-                  "joined_via": "invite"}
+        fields = {"club_id": club["id"], "status": status, "invited_by": m["id"], "joined_via": "invite"}
         if existing and existing["status"] == "new" and not existing.get("club_id"):
             new = self.s.update("portal_members", existing["id"], fields)
         else:
@@ -592,20 +889,17 @@ class Portal:
 
     def _send_invite(self, member, club, inviter):
         link = self.portal_url
-        inner = (f'<p style="line-height:1.5">{html.escape(inviter)} added you to '
-                 f"<b>{html.escape(club['name'])}</b>'s JR &amp; Co. account. Design, approve and track "
-                 f"your club's headcovers any time.</p>{button(link, 'Open the portal')}"
-                 f'<p style="font-size:13px;color:#6b6457">Sign in with this email address: '
-                 f"{html.escape(member['email'])}</p>")
-        self.send(member["email"], f"You've been added to {club['name']} on JR & Co.",
-                  email_shell("You're in", inner),
-                  f"{inviter} added you to {club['name']}'s JR & Co. account. Sign in at {link} "
-                  f"with {member['email']}.")
+        inner = (para(f"{html.escape(inviter)} added you to <b>{html.escape(club['name'])}</b> on the JR &amp; Co. "
+                      "Client Portal. Design, approve and track your club's headcovers in one place.") +
+                 button(link, "Open the portal") +
+                 f'<p style="font-size:13px;color:#666;margin:16px 0 0">Sign in with {html.escape(member["email"])}.</p>')
+        self.mail(member["email"], f"You've been added to {club['name']} on JR & Co.", "You're in", inner,
+                  f"{inviter} added you to {club['name']} on the {NAME}. Sign in at {link} with {member['email']}.")
 
     def remove(self, m, member_id) -> list:
         club = self._my_club(m)
-        if m.get("role") not in MANAGER_ROLES and member_id != m["id"]:
-            raise PortalError("Only the director, head pro or GM can remove people.", 403)
+        if member_id != m["id"] and not self._can_manage(m, club):
+            raise PortalError("Only your director of golf, head pro or GM can remove people.", 403)
         target = self.s.get("portal_members", id=member_id)
         if not target or target.get("club_id") != club["id"]:
             raise PortalError("We couldn't find that person.", 404)
@@ -633,38 +927,66 @@ class Portal:
         return f"{self.api_url}/portal-decide/{t}"
 
     def _email_alert(self, alert, club, m):
-        who = f"{(m or {}).get('first_name') or ''} {(m or {}).get('last_name') or ''}".strip() or (m or {}).get("email", "")
-        role = (m or {}).get("role") or ""
-        cname = (club or {}).get("name", "")
+        m = m or {}
+        who = f"{m.get('first_name') or ''} {m.get('last_name') or ''}".strip() or m.get("email", "")
+        role = m.get("role") or "role not given yet"
+        cname = html.escape((club or {}).get("name", ""))
         kind = alert["kind"]
         p = alert.get("payload") or {}
+        claim = p.get("claim") or {}
+        where = ", ".join(x for x in (claim.get("city"), claim.get("state")) if x)
+        rows = []
         buttons = ""
         if kind == "new_club":
-            subj, line = f"New club wants in: {cname}", f"{who} ({role or 'role not set'}, {m['email']}) signed up {cname}."
-            ship = club.get("ship_to") or {}
-            line += f"<br>{html.escape(club.get('club_type') or '')} · {html.escape(ship.get('city', ''))}, {html.escape(ship.get('state', ''))}"
+            subj = f"New club wants in: {club['name']}"
+            line = f"{html.escape(who)} ({html.escape(role)}, {html.escape(m.get('email', ''))}) set up <b>{cname}</b>."
+            rows.append(("Location", where))
+            d = p.get("directoryMatch")
+            rows.append(("In your Directory", f"Yes: {d['company']} ({d.get('city') or ''} {d.get('state') or ''})".strip()
+                         if d else "No match found"))
+            rows.append(("Account details", "Sent to your Directory" if p.get("accountSubmitted")
+                         else "Skipped (says the club already has an account)" if claim.get("hasAccount") else "None"))
             buttons = button(self.decision_link(alert["id"], "approve"), "Approve club") + \
-                button(self.decision_link(alert["id"], "decline"), "Decline", "#8b2a1f")
+                button(self.decision_link(alert["id"], "decline"), "Decline", dark=False)
         elif kind in ("outside_invite", "join_request"):
-            how = f"invited by {p.get('invitedBy')}" if kind == "outside_invite" else "asked to join"
-            subj, line = f"Approve {m['email']} for {cname}?", f"{who or m['email']} was {how}. Their email isn't a club address."
+            subj = f"Approve {m.get('email', '')} for {club['name']}?"
+            if kind == "outside_invite":
+                line = f"{html.escape(who)} was invited to <b>{cname}</b> by {html.escape(p.get('invitedBy') or 'a coworker')}. Their email isn't a club address."
+            else:
+                line = f"{html.escape(who)} ({html.escape(role)}) says they work at <b>{cname}</b>."
+                if claim:
+                    rows.append(("They typed", f"{claim.get('name', '')} in {where}"))
             buttons = button(self.decision_link(alert["id"], "approve"), "Let them in") + \
-                button(self.decision_link(alert["id"], "decline"), "Decline", "#8b2a1f")
+                button(self.decision_link(alert["id"], "decline"), "Decline", dark=False)
         elif kind == "moved":
-            subj = f"{who or m['email']} moved to {cname}"
-            line = f"{who} moved from {p.get('fromClub') or 'another club'} to {cname}. Welcome them, and {p.get('fromClub') or 'their old club'} has someone new to win over."
+            subj = f"{who or m.get('email')} moved to {club['name']}"
+            line = (f"{html.escape(who)} moved from {html.escape(p.get('fromClub') or 'another club')} to <b>{cname}</b>. "
+                    f"{html.escape(p.get('fromClub') or 'Their old club')} has someone new to win over.")
         elif kind == "new_member":
-            subj, line = f"New person at {cname}: {who or m['email']}", f"{who or m['email']} joined {cname} ({p.get('how')})."
-            buttons = button(self.decision_link(alert["id"], "remove"), "That's not right, remove them", "#8b2a1f")
+            subj = f"New person at {club['name']}: {who or m.get('email')}"
+            line = f"{html.escape(who or m.get('email', ''))} joined <b>{cname}</b> ({html.escape(p.get('how') or 'joined')})."
+            buttons = button(self.decision_link(alert["id"], "remove"), "That's not right, remove them", dark=False)
         elif kind == "inactive":
-            subj = f"{who or m['email']} at {cname} hasn't signed in for 6 months"
+            subj = f"{who or m.get('email')} at {club['name']} hasn't signed in for 6 months"
             line = "Keep them, or remove their access."
             buttons = button(self.decision_link(alert["id"], "dismiss"), "Keep") + \
-                button(self.decision_link(alert["id"], "remove"), "Remove", "#8b2a1f")
+                button(self.decision_link(alert["id"], "remove"), "Remove", dark=False)
+        elif kind == "club_updated":
+            subj = f"{club['name']} updated their account details"
+            synced = p.get("synced") or ""
+            line = (f"{html.escape(who)} changed {html.escape(', '.join(p.get('changes') or []))}. "
+                    + (f"Updated in {html.escape(synced)}." if synced in ("Directory, Supabase and QuickBooks", "Directory and Supabase")
+                       else "It couldn't be updated in the Directory automatically, so update it by hand."))
         else:
             return
-        inner = f'<p style="line-height:1.5">{line}</p>{buttons}<p style="margin-top:16px">{button(self.admin_url, "Open the portal inbox", "#6b6457")}</p>'
-        self.send(self.admin_email, subj, email_shell(subj, inner), re.sub("<[^>]+>", " ", line) + f"\n{self.admin_url}")
+        table = ""
+        if rows:
+            table = '<table style="border-collapse:collapse;margin:4px 0 16px;font-size:14px">' + "".join(
+                f'<tr><td style="padding:4px 14px 4px 0;color:#666">{html.escape(k)}</td><td style="padding:4px 0">{html.escape(v or "")}</td></tr>'
+                for k, v in rows) + "</table>"
+        inner = para(line) + table + buttons + \
+            f'<p style="margin:18px 0 0">{button(self.admin_url, "Open the portal inbox", dark=False)}</p>'
+        self.mail(self.admin_email, subj, subj, inner, re.sub("<[^>]+>", "", line) + f"\n{self.admin_url}")
 
     def inbox(self) -> list:
         alerts = self.s.find("portal_alerts", status="open")
@@ -676,8 +998,13 @@ class Portal:
             c = clubs.get(a.get("club_id"))
             out.append({"id": a["id"], "kind": a["kind"], "createdAt": a.get("created_at"),
                         "payload": a.get("payload") or {},
-                        "club": self._public_club(c) if c else None,
+                        "club": self._admin_club(c) if c else None,
                         "member": self._public_member(m) if m else None})
+        return out
+
+    def _admin_club(self, c):
+        out = self._public_club(c)
+        out["ship_to"] = {"city": c.get("city"), "state": c.get("state")}
         return out
 
     def decide(self, alert_id, action, by="justin") -> dict:
@@ -692,23 +1019,36 @@ class Portal:
         if action not in ("approve", "decline", "dismiss", "remove"):
             raise PortalError("Unknown action.")
         if kind == "new_club" and action in ("approve", "decline"):
-            self.s.update("portal_clubs", club["id"], {"status": "approved" if action == "approve" else "declined",
-                                                       "approved_at": iso() if action == "approve" else None})
-            if action == "approve" and m:
-                self._welcome(m, club)
-            if action == "decline" and m:
-                self.s.update("portal_members", m["id"], {"club_id": None, "status": "new"})
+            upd = {"status": "approved" if action == "approve" else "declined",
+                   "approved_at": iso() if action == "approve" else None}
+            match = (a.get("payload") or {}).get("directoryMatch") or {}
+            if action == "approve" and not club.get("directory_company") and match.get("company"):
+                upd["directory_company"] = match["company"]
+            self.s.update("portal_clubs", club["id"], upd)
+            waiting = [r for r in self.s.find("portal_members", club_id=club["id"]) if r["status"] in ("active", "pending")]
+            for r in waiting:
+                if action == "approve":
+                    self.s.update("portal_members", r["id"], {"status": "active"})
+                    self._welcome(r, club)
+                else:
+                    self.s.update("portal_members", r["id"], {"club_id": None, "status": "new"})
+            for other in self.s.find("portal_alerts", club_id=club["id"], status="open"):
+                if other["id"] != a["id"] and other["kind"] == "join_request":
+                    self.s.update("portal_alerts", other["id"], {"status": "done", "action": action, "decided_at": iso()})
         elif kind in ("outside_invite", "join_request") and action in ("approve", "decline"):
             if action == "approve":
-                self.s.update("portal_members", m["id"], {"status": "active" if m.get("last_login_at") else "invited"})
-                if m.get("last_login_at"):
+                live = bool(m.get("last_login_at")) and kind == "join_request" or bool(m.get("first_name"))
+                self.s.update("portal_members", m["id"], {"status": "active" if live else "invited"})
+                if live:
                     self._welcome(m, club)
                 else:
                     inviter = self.s.get("portal_members", id=m.get("invited_by")) if m.get("invited_by") else None
                     self._send_invite(m, club, (inviter or {}).get("first_name") or "Your club")
             else:
-                self.s.update("portal_members", m["id"], {"status": "removed", "removed_at": iso(), "removed_by": by,
-                                                          "session_version": (m.get("session_version") or 1) + 1})
+                if kind == "join_request":
+                    self.s.update("portal_members", m["id"], {"club_id": None, "status": "new"})
+                else:
+                    self._remove_member(m, by=by)
         elif action == "remove" and m:
             self._remove_member(m, by=by)
         self.s.update("portal_alerts", a["id"], {"status": "done", "action": action, "decided_at": iso()})
@@ -723,11 +1063,11 @@ class Portal:
         return self.decide(data["a"], data["x"], by="justin-email")
 
     def _welcome(self, m, club):
-        inner = (f'<p style="line-height:1.5"><b>{html.escape(club["name"])}</b> is set up on the JR &amp; Co. '
-                 f"portal. Design covers with your logo, approve proofs, and track every order in one place.</p>"
-                 f"{button(self.portal_url, 'Open the portal')}")
-        self.send(m["email"], f"{club['name']} is ready on JR & Co.", email_shell("You're all set", inner),
-                  f"{club['name']} is set up on the JR & Co. portal: {self.portal_url}")
+        inner = (para(f"<b>{html.escape(club['name'])}</b> is set up on the JR &amp; Co. Client Portal. "
+                      "Design covers with your logo, approve proofs and track every order in one place.") +
+                 button(self.portal_url, "Open the portal"))
+        self.mail(m["email"], f"{club['name']} is ready on JR & Co.", "You're all set", inner,
+                  f"{club['name']} is set up on the {NAME}: {self.portal_url}")
 
     def clubs(self) -> list:
         out = []
@@ -735,7 +1075,7 @@ class Portal:
         for c in sorted(self.s.find("portal_clubs"), key=lambda c: c.get("name") or ""):
             people = [self._public_member(m) for m in members
                       if m.get("club_id") == c["id"] and m["status"] != "removed"]
-            out.append({**self._public_club(c), "createdAt": c.get("created_at"), "people": people})
+            out.append({**self._admin_club(c), "createdAt": c.get("created_at"), "people": people})
         return out
 
     def admin_remove(self, member_id) -> None:
@@ -757,19 +1097,39 @@ class Portal:
         return n
 
 
+def post_wholesale_form(account: dict) -> bool:
+    """Send the account details to the website's wholesale form script (adds the club to the Directory)."""
+    fields = {"action": "wholesaleForm", "hp": "", "returnFormat": "json", "format": "json",
+              "thankYouUrl": "https://jrcogolf.com/pages/thank-you", "source": "client-portal"}
+    for k in ("paymentPreference", "company", "firstName", "lastName", "shipAddr1", "shipAddr2", "shipAddr3",
+              "city", "state", "zip", "shipEmail", "shipPhone", "billPhone", "billEmail1", "billEmail2",
+              "billEmail3", "billingSame", "billFirst", "billLast", "billAddr1", "billAddr2", "billAddr3",
+              "billCity", "billState", "billZip", "fileBase64", "fileName", "fileMime", "notTaxExemptConfirmed"):
+        fields[k] = str(account.get(k) or "")
+    data = urllib.parse.urlencode(fields).encode()
+    req = urllib.request.Request(WHOLESALE_FORM_URL, data=data, method="POST", headers={
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        body = resp.read(4000).decode(errors="replace")
+    ok = '"success":true' in body.replace(" ", "")
+    (log.info if ok else log.warning)("[portal] wholesale form for %s: %s", account.get("company"), body[:200])
+    return ok
+
+
 # ─── Flask wiring ─────────────────────────────────────────────────────────────
 
-def _decision_page(title, text, ok=True):
-    color = "#1d3b2a" if ok else "#8b2a1f"
+def _decision_page(title, text, ok=True, logo_url=""):
+    color = "#000" if ok else "#8b2a1f"
+    logo = f'<img src="{html.escape(logo_url)}" alt="JR &amp; Co." style="width:56px;height:auto;display:block">' if logo_url else ""
     return f"""<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(title)}</title></head><body style="margin:0;background:#f4f2ee;font-family:Arial,sans-serif">
-<div style="max-width:440px;margin:60px auto;padding:0 20px"><div style="background:#fff;border-radius:12px;
-padding:28px;border:1px solid #e4e0d8"><div style="font-size:12px;letter-spacing:.14em;font-weight:700;color:#6b6457">
-JR &amp; CO. PORTAL</div><h1 style="color:{color};font-size:22px">{html.escape(title)}</h1>
-<p style="line-height:1.5;color:#333">{html.escape(text)}</p></div></div></body></html>"""
+<title>{html.escape(title)}</title></head><body style="margin:0;background:#ededeb;font-family:Helvetica,Arial,sans-serif">
+<div style="background:#000;padding:20px 24px">{logo}</div>
+<div style="max-width:440px;margin:48px auto;padding:0 20px"><div style="background:#fff;padding:28px;border:1px solid #d8d8d4">
+<h1 style="color:{color};font-size:22px;margin:0 0 10px">{html.escape(title)}</h1>
+<p style="line-height:1.5;color:#333;margin:0">{html.escape(text)}</p></div></div></body></html>"""
 
 
-def register_routes(app, *, supabase, login_required, logger=None):
+def register_routes(app, *, supabase, login_required, logger=None, read_directory=None, sync_customer=None):
     global log
     if logger:
         log = logger
@@ -782,13 +1142,14 @@ def register_routes(app, *, supabase, login_required, logger=None):
     admin_url = (os.environ.get("PORTAL_ADMIN_URL") or "https://machineschedule.netlify.app/portal-admin").strip()
     admin_email = (os.environ.get("PORTAL_ADMIN_EMAIL") or "").strip()
     if not admin_email:
-        try:  # same inbox that already gets wholesale sign-up alerts
+        try:
             import wholesale_signup_notify
 
             admin_email = wholesale_signup_notify.notify_email()
         except Exception:
             admin_email = ""
-    portal = Portal(store, app.secret_key, portal_url, admin_url, api_url, admin_email)
+    portal = Portal(store, app.secret_key, portal_url, admin_url, api_url, admin_email,
+                    read_directory=read_directory, sync_customer=sync_customer)
     app.extensions["jrco_portal"] = portal
     bp = Blueprint("portal", __name__)
     db_lock = threading.Lock()
@@ -833,33 +1194,45 @@ def register_routes(app, *, supabase, login_required, logger=None):
     @bp.route("/api/portal/me", methods=["GET"])
     @handle
     def me():
-        return ok({"me": portal.me(current_member())})
+        m = current_member()
+        # Renew the year-long session every time the portal opens, so people stay signed in.
+        return ok({"me": portal.me(m), "session": portal.session_for(m)})
 
     @bp.route("/api/portal/profile", methods=["POST"])
     @handle
     def profile():
         return ok({"me": portal.save_profile(current_member(), body())})
 
-    @bp.route("/api/portal/clubs", methods=["GET"])
+    @bp.route("/api/portal/club/claim", methods=["POST"])
     @handle
-    def clubs_search():
-        current_member()
-        return ok({"clubs": portal.find_clubs(request.args.get("q", ""))})
-
-    @bp.route("/api/portal/club/create", methods=["POST"])
-    @handle
-    def club_create():
-        return ok({"me": portal.create_club(current_member(), body())})
-
-    @bp.route("/api/portal/club/join", methods=["POST"])
-    @handle
-    def club_join():
-        return ok({"me": portal.join_club(current_member(), body().get("clubId"))})
+    def club_claim():
+        return ok({"me": portal.claim_club(current_member(), body())})
 
     @bp.route("/api/portal/club/update", methods=["POST"])
     @handle
     def club_update():
         return ok({"me": portal.update_club(current_member(), body())})
+
+    @bp.route("/api/portal/club/logo", methods=["POST"])
+    @handle
+    def club_logo():
+        return ok({"me": portal.add_logo(current_member(), body())})
+
+    @bp.route("/api/portal/club/logo/primary", methods=["POST"])
+    @handle
+    def club_logo_primary():
+        return ok({"me": portal.set_primary_logo(current_member(), body().get("logoId"))})
+
+    @bp.route("/api/portal/logo/<club_id>/<logo_id>", methods=["GET"])
+    def logo_image(club_id, logo_id):
+        try:
+            with db_lock:
+                content, mime = portal.logo_file(club_id, logo_id, request.args.get("t", ""))
+        except PortalError as e:
+            return Response(str(e), status=e.status)
+        resp = Response(content, mimetype=mime)
+        resp.headers["Cache-Control"] = "private, max-age=3600"
+        return resp
 
     @bp.route("/api/portal/club/members", methods=["GET"])
     @handle
@@ -876,7 +1249,6 @@ def register_routes(app, *, supabase, login_required, logger=None):
     def club_remove():
         return ok({"members": portal.remove(current_member(), body().get("memberId"))})
 
-    # Justin's side
     @bp.route("/api/portal/admin/inbox", methods=["GET"])
     @login_required
     @handle
@@ -915,17 +1287,19 @@ def register_routes(app, *, supabase, login_required, logger=None):
             with db_lock:
                 r = portal.decide_from_link(token)
         except PortalError as e:
-            return _decision_page("Link expired", str(e), ok=False), 400
+            return _decision_page("Link expired", str(e), ok=False, logo_url=portal.logo_url), 400
         except Exception:
             log.exception("[portal] decide link failed")
-            return _decision_page("Something went wrong", "Open the portal inbox to finish this.", ok=False), 500
+            return _decision_page("Something went wrong", "Open the portal inbox to finish this.", ok=False,
+                                  logo_url=portal.logo_url), 500
         if r.get("already"):
-            return _decision_page("Already handled", "This one was already taken care of."), 200
+            return _decision_page("Already handled", "This one was already taken care of.", logo_url=portal.logo_url), 200
         words = {"approve": "Approved", "decline": "Declined", "remove": "Removed", "dismiss": "Kept"}
         what = r.get("club") or ""
         if r.get("member") and r["kind"] != "new_club":
             what = f"{r['member']} at {what}"
-        return _decision_page(words.get(r["action"], "Done"), f"{what}. They'll get an email if anything changed for them."), 200
+        return _decision_page(words.get(r["action"], "Done"),
+                              f"{what}. They'll get an email if anything changed for them.", logo_url=portal.logo_url), 200
 
     app.register_blueprint(bp)
 
