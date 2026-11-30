@@ -556,6 +556,7 @@ class OrderTests(unittest.TestCase):
             ["101", "3/1/2026", club_name, "Crest", "Driver", 24, "Complete", "3/20/2026", "3/18/2026", 24, ""],
             ["140", "11/2/2026", club_name, "Gator", "Mallet", 12, "Sewing", "12/1/2026", "", 0, ""],
             ["141", "11/3/2026", "Some Other Club", "Theirs", "Driver", 6, "Cut", "", "", 0, ""],
+            ["102", "3/1/2026", club_name, "Crest Back", "Driver Back", 24, "Complete", "3/20/2026", "3/18/2026", 24, ""],
         ]
         formulas = [list(r) for r in values]
         # the real sheet: Preview builds its link from the Image column
@@ -576,6 +577,12 @@ class OrderTests(unittest.TestCase):
         self.assertEqual([o["number"] for o in r["open"]], ["140"])
         self.assertEqual([o["number"] for o in r["past"]], ["101"])
         self.assertEqual(r["past"][0]["shipDate"], "2026-03-18")
+        for raw, label in (("Driver Full", "Driver"), ("Quilted Driver Front", "Quilted Driver"), ("Ow&Co Fairway Full", "Fairway"),
+                           ("Barrell Driver", "Barrel Driver"), ("Yardagebook Holder", "Yardage Book Holder"),
+                           ("Center Shafted Mallet", "Center Shafted Mallet"), ("Alignment Stick Cover Front", "Alignment Stick Cover")):
+            self.assertEqual(P.Portal.product_label(raw), label)
+        self.assertTrue(P.Portal.is_back("Quilted Driver Back"))
+        self.assertFalse(P.Portal.is_back("Blade"))
         self.assertEqual(r["open"][0]["dueDate"], "2026-12-01")
         self.assertEqual(r["open"][0]["imageUrl"], "https://cdn.shopify.com/s/files/gator.png")
         link = r["past"][0]["imageUrl"]

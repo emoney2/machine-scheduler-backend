@@ -1055,19 +1055,39 @@ class Portal:
             raise PortalError("Club not found.", 404)
         return self._orders_for(club)
 
+    PART_WORDS = re.compile(r"\s+(full|front|back)$", re.I)
+    PRODUCT_FIXES = {"barrell": "Barrel", "yardagebook": "Yardage Book", "needle point": "Needlepoint"}
+
+    @classmethod
+    def product_label(cls, raw) -> str:
+        """What the customer calls it: 'Driver Full' and 'Driver Front' are just 'Driver'.
+        Our own sewing parts and the private label prefix (Ow&Co, MackMade) stay internal."""
+        name = re.sub(r"\s+", " ", str(raw or "")).strip()
+        name = re.sub(r"^(ow&co\.?|mackmade)\s+", "", name, flags=re.I)
+        name = cls.PART_WORDS.sub("", name)
+        for bad, good in cls.PRODUCT_FIXES.items():
+            name = re.sub(bad, good, name, flags=re.I)
+        return name
+
+    @classmethod
+    def is_back(cls, product, design="") -> bool:
+        """Backs are sewn to a front and ordered with it, so the front's line is the customer's order."""
+        return bool(re.search(r"\bback$", str(product or "").strip(), re.I))
+
     def _orders_for(self, club) -> dict:
         out = {"open": [], "past": []}
         for r in self._club_orders(club):
             number = str(r["number"]).strip()
-            if not number:
+            if not number or self.is_back(r["product"]):
                 continue
             stage = str(r["stage"] or "").strip().lower()
             qty = self._qty(r["qty"])
             done = stage in self.DONE_STAGES or (qty > 0 and self._qty(r["shipped"]) >= qty)
             ref = self._image_ref(r["image"])
             item = {
-                "number": number, "date": _parse_date(r["date"]), "design": str(r["design"] or "").strip(),
-                "product": str(r["product"] or "").strip(), "quantity": qty,
+                "number": number, "date": _parse_date(r["date"]),
+                "design": self.PART_WORDS.sub("", str(r["design"] or "").strip()),
+                "product": self.product_label(r["product"]), "quantity": qty,
                 "status": "shipped" if done else "open",
                 "dueDate": None if done else _parse_date(r["due"]),
                 "shipDate": _parse_date(r["ship"]) if done else None,
