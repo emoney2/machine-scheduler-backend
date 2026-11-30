@@ -44,7 +44,7 @@ def make(directory=DIRECTORY):
 
 
 PROFILE = {"firstName": "Pat", "lastName": "Lee", "role": "Director of Golf", "phone": "(404) 555-0101",
-           "notify": "Both", "acceptTerms": True}
+           "acceptTerms": True}
 ACCOUNT = {"shipAddr1": "1 Fairway Dr", "city": "Suwanee", "state": "GA", "zip": "30024",
            "shipEmail": "ship@successiongolf.com", "shipPhone": "4045550111", "billingSame": "yes",
            "billPhone": "4045550112", "billEmail1": "ap@successiongolf.com", "paymentPreference": "bank",
@@ -117,8 +117,25 @@ class PortalTests(unittest.TestCase):
             p.verify(email="a@b.com", code=out.code_for("a@b.com"))
         self.assertEqual(e.exception.status, 429)
 
-    def test_session_lasts_a_year(self):
-        self.assertGreaterEqual(P.SESSION_DAYS, 365)
+    def test_session_lasts_a_week(self):
+        p, out = make()
+        m, _ = signin(p, out, "a@b.com")
+        sess = p.session_for(m)
+        self.assertEqual(P.SESSION_DAYS, 7)
+        real = P.time.time
+        try:
+            P.time.time = lambda: real() + 8 * 86400
+            with self.assertRaises(P.PortalError) as e:
+                p.member_from_session(sess)
+            self.assertEqual(e.exception.status, 401)
+        finally:
+            P.time.time = real
+
+    def test_no_texting_option(self):
+        p, out = make()
+        m, me = signin(p, out, "a@b.com")
+        self.assertNotIn("notify", me["options"])
+        self.assertFalse(hasattr(P, "NOTIFY"))
 
     def test_emails_are_branded_and_dash_free(self):
         p, out = make()
@@ -372,7 +389,7 @@ class FlaskRoutesTest(unittest.TestCase):
         r = c.post("/api/portal/auth/verify", json={"token": out.token_for("pat@successiongolf.com")}).get_json()
         h = {"Authorization": "Portal " + r["session"]}
         self.assertEqual(c.get("/api/portal/me").status_code, 401)
-        self.assertIn("session", c.get("/api/portal/me", headers=h).get_json())
+        self.assertNotIn("session", c.get("/api/portal/me", headers=h).get_json())
         self.assertEqual(c.get("/api/portal/clubs?q=succ", headers=h).status_code, 404)
         self.assertEqual(c.post("/api/portal/profile", json=PROFILE, headers=h).get_json()["me"]["step"], "club")
         self.assertEqual(c.post("/api/portal/club/claim", json=CLUB, headers=h).get_json()["me"]["step"], "pending")

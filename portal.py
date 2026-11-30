@@ -6,7 +6,7 @@ The club owns its designs, logos and history; people come and go.
 
 Sign-in has no passwords: a person types their email and gets a link plus a 6-digit code. The
 session is a signed token sent as `Authorization: Portal <token>` (never collides with the shop
-app's Bearer token). It lasts a year on that device and renews itself whenever the portal opens.
+app's Bearer token). It lasts a week on that device; after that they sign in again.
 
 Privacy of the client list: customers never search or see other clubs. A new person types their
 club's name and town; the server matches it quietly (portal clubs first, then the Directory sheet)
@@ -18,7 +18,7 @@ the same Google script, so the club lands in the Directory exactly as it does fr
 Customer routes (all under /api/portal):
   POST auth/start           {email}                 send the sign-in link + code
   POST auth/verify          {token} | {email, code} -> {session, me}
-  GET  me                                           who am I, my club, what's next (+ renewed session)
+  GET  me                                           who am I, my club, what's next
   POST profile              about you (every person)
   POST club/claim           your club: name + town, account details, logos, interests -> Justin
   POST club/update          club details edits
@@ -60,7 +60,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 log = logging.getLogger("portal")
 
 NAME = "JR & Co. Client Portal"
-SESSION_DAYS = 365
+SESSION_DAYS = 7
 LINK_MINUTES = 20
 CODE_TRIES = 5
 INACTIVE_DAYS = 182
@@ -85,7 +85,6 @@ PRODUCTS = ["Driver", "Fairway", "Hybrid", "Blade Putter", "Mallet Putter", "Mid
             "Yardage Book Holder", "Towels", "Needlepoint Belts"]
 SEASONS = ["Spring open", "Member-guest", "Summer", "Holiday", "Year-round"]
 HEARD_FROM = ["Rep", "Another club", "Trade show", "Instagram", "Email", "Search", "Other"]
-NOTIFY = ["Text", "Email", "Both"]
 PAYMENT = {"mail_check": "Mail a check", "bank": "Pay with bank (ACH / wire)", "credit_card": "Pay with credit card"}
 STATES = set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM "
              "NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split())
@@ -483,7 +482,7 @@ class Portal:
             "pendingClubName": (m.get("claimed_club") or (club or {}).get("name")) if step == "pending" else None,
             "canManage": self._can_manage(m, club),
             "options": {"roles": ROLES, "clubTypes": CLUB_TYPES, "holes": HOLES, "products": PRODUCTS,
-                        "seasons": SEASONS, "heardFrom": HEARD_FROM, "notify": NOTIFY,
+                        "seasons": SEASONS, "heardFrom": HEARD_FROM,
                         "payment": [{"value": k, "label": v} for k, v in PAYMENT.items()],
                         "states": sorted(STATES)},
         }
@@ -525,7 +524,6 @@ class Portal:
         first, last = clean(body.get("firstName"), 60), clean(body.get("lastName"), 60)
         role = pick(body.get("role"), ROLES)
         phone = norm_phone(body.get("phone"))
-        notify = pick(body.get("notify"), NOTIFY) or "Email"
         if not first or not last:
             raise PortalError("Add your first and last name.")
         if not role:
@@ -534,7 +532,7 @@ class Portal:
             raise PortalError("Add a 10 digit mobile number.")
         if not m.get("terms_accepted_at") and not body.get("acceptTerms"):
             raise PortalError("Please accept the terms to continue.")
-        fields = {"first_name": first, "last_name": last, "role": role, "phone": phone, "notify_pref": notify}
+        fields = {"first_name": first, "last_name": last, "role": role, "phone": phone, "notify_pref": "Email"}
         if not m.get("terms_accepted_at"):
             fields["terms_accepted_at"] = iso()
         m = self.s.update("portal_members", m["id"], fields) or {**m, **fields}
@@ -1194,9 +1192,7 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @bp.route("/api/portal/me", methods=["GET"])
     @handle
     def me():
-        m = current_member()
-        # Renew the year-long session every time the portal opens, so people stay signed in.
-        return ok({"me": portal.me(m), "session": portal.session_for(m)})
+        return ok({"me": portal.me(current_member())})
 
     @bp.route("/api/portal/profile", methods=["POST"])
     @handle
