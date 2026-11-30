@@ -780,7 +780,14 @@ def register_routes(app, *, supabase, login_required, logger=None):
     api_url = (os.environ.get("PORTAL_API_URL") or os.environ.get("BACKEND_URL")
                or "https://machine-scheduler-backend.onrender.com").strip()
     admin_url = (os.environ.get("PORTAL_ADMIN_URL") or "https://machineschedule.netlify.app/portal-admin").strip()
-    admin_email = (os.environ.get("PORTAL_ADMIN_EMAIL") or os.environ.get("WHOLESALE_SIGNUP_NOTIFY_EMAIL") or "").strip()
+    admin_email = (os.environ.get("PORTAL_ADMIN_EMAIL") or "").strip()
+    if not admin_email:
+        try:  # same inbox that already gets wholesale sign-up alerts
+            import wholesale_signup_notify
+
+            admin_email = wholesale_signup_notify.notify_email()
+        except Exception:
+            admin_email = ""
     portal = Portal(store, app.secret_key, portal_url, admin_url, api_url, admin_email)
     app.extensions["jrco_portal"] = portal
     bp = Blueprint("portal", __name__)
