@@ -421,6 +421,9 @@ class PortalTests(unittest.TestCase):
             ["Black Creek Club", "Jordan", "Douglas", "Jdouglas@blackcreekclub.com, Sgoss@blackcreekclub.com", "", "", "", "", "",
              "Jdouglas@blackcreekclub.com,Sgoss@blackcreekclub.com", "", ""],
             ["Sean Cain", "Sean", "Cain", "scain@reynoldslakeoconee.com", "", "", "", "", "", "", "", ""],
+            ["Georgia Southern Women's Team", "Mary", "Burke", "athbusinessoffice@georgiasouthern.edu, mburke@georgiasouthern.edu",
+             "", "", "", "", "", "", "", ""],
+            ["Wade Hampton Golf Club", "Eric", "Reeves", "pro@wadehamptongc.com,accounting@wadehamptongc.com", "", "", "", "", "", "", "", ""],
         ]
         orders = [["Order #", "Company Name", "Date"], ["101", "Peachtree Golf Club", "3/14/2026"], ["99", "Peachtree G.C.", "45000"]]
         p, out = make(directory)
@@ -441,6 +444,18 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(cand["Black Creek Club"]["others"], ["sgoss@blackcreekclub.com"])
         # a person's name as the company, but a club email address: a pro, not retail
         self.assertTrue(cand["Sean Cain"]["suggest"])
+        # the login goes to the person named, not the business office listed first
+        gs = cand["Georgia Southern Women's Team"]
+        self.assertEqual((gs["email"], gs["others"], gs["billingOnly"], gs["contactFits"]),
+                         ("mburke@georgiasouthern.edu", [], ["athbusinessoffice@georgiasouthern.edu"], True))
+        # pro@ is the login but it isn't Eric's own address, so his name isn't put on it
+        wh = cand["Wade Hampton Golf Club"]
+        self.assertEqual((wh["email"], wh["billingOnly"], wh["contactFits"]),
+                         ("pro@wadehamptongc.com", ["accounting@wadehamptongc.com"], False))
+        p.import_customers(["Wade Hampton Golf Club"])
+        whc = next(c for c in p.s.find("portal_clubs") if c["name"] == "Wade Hampton Golf Club")
+        whm = p.s.find("portal_members", club_id=whc["id"])
+        self.assertEqual([(m["email"], m.get("first_name")) for m in whm], [("pro@wadehamptongc.com", None)])
         r2 = p.import_customers(["Black Creek Club"])
         bc = next(c for c in p.s.find("portal_clubs") if c["name"] == "Black Creek Club")
         self.assertEqual(sorted(m["email"] for m in p.s.find("portal_members", club_id=bc["id"])),
