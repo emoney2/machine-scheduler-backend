@@ -776,7 +776,7 @@ def register_routes(app, *, supabase, login_required, logger=None):
     store = SupabaseStore(supabase) if supabase else MemoryStore()
     if not supabase:
         log.warning("[portal] no Supabase client; portal data will not persist")
-    portal_url = (os.environ.get("PORTAL_URL") or "https://machineschedule.netlify.app/portal").strip()
+    portal_url = (os.environ.get("PORTAL_URL") or "https://jrclientportal.com").strip()
     api_url = (os.environ.get("PORTAL_API_URL") or os.environ.get("BACKEND_URL")
                or "https://machine-scheduler-backend.onrender.com").strip()
     admin_url = (os.environ.get("PORTAL_ADMIN_URL") or "https://machineschedule.netlify.app/portal-admin").strip()
