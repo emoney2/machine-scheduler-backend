@@ -1042,7 +1042,16 @@ class Portal:
 
     def orders(self, m) -> dict:
         """{'open': [...], 'past': [...]} newest first. Customers see Ordered or Shipped, never our internal stages."""
-        club = self._my_club(m)
+        return self._orders_for(self._my_club(m))
+
+    def admin_club_orders(self, club_id) -> dict:
+        """Exactly what the club sees on its orders screens, for Justin."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        return self._orders_for(club)
+
+    def _orders_for(self, club) -> dict:
         out = {"open": [], "past": []}
         for r in self._club_orders(club):
             number = str(r["number"]).strip()
@@ -1765,6 +1774,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         resp = Response(content, mimetype=mime)
         resp.headers["Cache-Control"] = "private, max-age=86400"
         return resp
+
+    @bp.route("/api/portal/admin/club/<club_id>/orders", methods=["GET"])
+    @login_required
+    @handle
+    def admin_club_orders(club_id):
+        return ok(portal.admin_club_orders(club_id))
 
     @bp.route("/api/portal/admin/import/candidates", methods=["GET"])
     @login_required
