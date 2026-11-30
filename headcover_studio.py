@@ -61,6 +61,7 @@ def _safe_name(name):
     return re.sub(r'[\\/:*?"<>|]+', " ", name or "").strip() or "Untitled"
 MAX_SESSION_BYTES = 40 * 1024 * 1024
 SHARES_FOLDER = "CustomerShares"
+CRASH_FOLDER = "StudioCrashReports"   # tablet crash breadcrumbs, one small JSON per report
 SHARE_TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,48}$")
 FOLDER_MIME = "application/vnd.google-apps.folder"
 MAX_SHEET_BYTES = 25 * 1024 * 1024
@@ -716,6 +717,23 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         if request.args.get("preview"):
             png = art_preview(png)
         return app.response_class(png, mimetype="image/png", headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.route("/api/headcover-studio/crash-report", methods=["POST"])
+    @login_required
+    def headcover_studio_crash_report():
+        """The Studio crashed or was killed last time (tablets): its breadcrumbs (last steps, design count, memory),
+        kept in Drive so they can be looked at."""
+        body = request.get_json(silent=True) or {}
+        raw = json.dumps(body, indent=1)[:200000]
+        try:
+            drive = get_drive()
+            stamp = datetime.datetime.utcnow().strftime("%Y-%m-%d %H-%M-%S")
+            dev = re.sub(r"[^A-Za-z0-9 _-]+", "", str(body.get("device") or "device"))[:40]
+            upload_bytes(io.BytesIO(raw.encode("utf-8")), f"{stamp} – {dev}.json", "application/json", _folder_id(drive, CRASH_FOLDER))
+            return jsonify({"ok": True})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] crash report failed")
+            return jsonify({"error": str(e)}), 500
 
     @app.route("/api/headcover-studio/fetch-image", methods=["GET"])
     @login_required
