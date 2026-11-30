@@ -45,6 +45,7 @@ UA = (
 )
 TIMEOUT = 12
 POLITE_DELAY = 0.5
+WORKERS = 4
 MIN_SIDE = 48  # logos smaller than this (favicons) only count as a last resort
 
 # Words that name the kind of club rather than the club itself; used to clean titles.
@@ -599,16 +600,18 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
         session = requests.Session()
         try:
             clubs = expand_umbrellas(clubs, session)
-            for entry in clubs:
+
+            def one(entry):
                 if not state["running"]:
-                    break
-                idx = load_index()
-                prev = idx.get(entry["domain"])
-                if prev and prev.get("state") == "found" and not redo:
-                    state["done"] += 1
-                    continue
+                    return
+                prev = load_index().get(entry["domain"])
+                # Resuming after a restart: anything already checked is skipped (Check all again redoes them).
+                if prev and prev.get("checked") and not redo:
+                    with lock:
+                        state["done"] += 1
+                    return
                 try:
-                    res = find_logo(entry["domain"], session, url=entry.get("page"))
+                    res = find_logo(entry["domain"], requests.Session(), url=entry.get("page"))
                 except Exception as exc:
                     log.exception("[club-logos] %s failed", entry["domain"])
                     res = {"state": "error", "error": str(exc)[:200]}
@@ -622,6 +625,12 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                         found = sum(1 for r in load_index().values() if r.get("state") == "found")
                         log.info("[club-logos] progress %s/%s, %s with a logo", state["done"], state["total"], found)
                 time.sleep(POLITE_DELAY)  # be polite to club websites
+
+            # Four sites at a time: each is a different club's server, so this is still gentle.
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+                list(pool.map(one, clubs))
         finally:
             with lock:
                 save_index()
