@@ -618,12 +618,19 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                     state["last"] = entry["domain"]
                     if state["done"] % 10 == 0:
                         save_index()
+                    if state["done"] % 50 == 0:
+                        found = sum(1 for r in load_index().values() if r.get("state") == "found")
+                        log.info("[club-logos] progress %s/%s, %s with a logo", state["done"], state["total"], found)
                 time.sleep(POLITE_DELAY)  # be polite to club websites
         finally:
             with lock:
                 save_index()
             try:
-                import_own_logos()  # your own art goes on top of whatever the websites gave
+                counts = import_own_logos()  # your own art goes on top of whatever the websites gave
+                idx = load_index()
+                log.info("[club-logos] run finished: %s clubs, %s with a logo, %s high confidence, own art %s",
+                         len(idx), sum(1 for r in idx.values() if r.get("state") == "found"),
+                         sum(1 for r in idx.values() if r.get("confidence") == "high"), counts)
             finally:
                 write_report()
                 state["running"] = False
