@@ -27,9 +27,7 @@
   "pattern": "Diamond"
  },
  "logoFrom": "blade",
- "quiltAxes": [
-  490
- ],
+ "quiltAxes": [494],
  "pinFan": {
   "cx": 494,
   "vy": -658,

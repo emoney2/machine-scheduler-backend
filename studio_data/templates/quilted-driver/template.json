@@ -26,8 +26,5 @@
   "pattern": "Diamond"
  },
  "logoFrom": "camo-driver",
- "quiltAxes": [
-  314,
-  928
- ]
+ "quiltAxes": [314.5, 944.5]
 }

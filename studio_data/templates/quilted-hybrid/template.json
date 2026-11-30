@@ -26,8 +26,5 @@
   "pattern": "Diamond"
  },
  "logoFrom": "hybrid",
- "quiltAxes": [
-  262,
-  658
- ]
+ "quiltAxes": [239, 660]
 }

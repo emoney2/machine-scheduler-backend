@@ -26,8 +26,5 @@
   "pattern": "Diamond"
  },
  "logoFrom": "fairway",
- "quiltAxes": [
-  240,
-  680
- ]
+ "quiltAxes": [239.5, 659.5]
 }
