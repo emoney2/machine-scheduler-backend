@@ -1,0 +1,87 @@
+-- JR & Co. wholesale portal, phase 1 tables. Safe to run more than once.
+-- Row-level security is on with no policies, so only the backend (service key) can read or write.
+
+create extension if not exists pgcrypto;
+
+create table if not exists portal_clubs (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  name_key text not null,
+  status text not null default 'pending',          -- pending | approved | declined
+  email_domain text,                               -- staff with this domain join automatically
+  club_type text,
+  holes text,
+  ship_to jsonb default '{}'::jsonb,
+  logo_url text,
+  colors jsonb default '[]'::jsonb,
+  interests jsonb default '[]'::jsonb,
+  buy_seasons jsonb default '[]'::jsonb,
+  heard_from text,
+  ap_email text,
+  created_by uuid,
+  approved_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists portal_clubs_domain on portal_clubs (email_domain);
+create index if not exists portal_clubs_key on portal_clubs (name_key);
+
+create table if not exists portal_members (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  club_id uuid references portal_clubs(id),
+  status text not null default 'new',              -- new | invited | pending | active | removed
+  first_name text,
+  last_name text,
+  role text,
+  phone text,
+  notify_pref text,
+  prev_club text,
+  terms_accepted_at timestamptz,
+  session_version int not null default 1,
+  last_login_at timestamptz,
+  last_seen_at timestamptz,
+  joined_via text,
+  invited_by uuid,
+  removed_at timestamptz,
+  removed_by text,
+  inactive_flagged_at timestamptz,
+  move_checked boolean default false,
+  move_from text,
+  move_from_club_id uuid,
+  move_alerted boolean default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists portal_members_email on portal_members (email);
+create index if not exists portal_members_club on portal_members (club_id);
+create index if not exists portal_members_phone on portal_members (phone);
+
+create table if not exists portal_login_codes (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  token_hash text not null,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  tries int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists portal_login_codes_token on portal_login_codes (token_hash);
+create index if not exists portal_login_codes_email on portal_login_codes (email);
+
+create table if not exists portal_alerts (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,                              -- new_club | new_member | outside_invite | join_request | moved | inactive
+  club_id uuid,
+  member_id uuid,
+  payload jsonb default '{}'::jsonb,
+  status text not null default 'open',             -- open | done
+  action text,
+  decided_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists portal_alerts_open on portal_alerts (status);
+
+alter table portal_clubs enable row level security;
+alter table portal_members enable row level security;
+alter table portal_login_codes enable row level security;
+alter table portal_alerts enable row level security;

@@ -34129,6 +34129,19 @@ _headcover_studio.register_routes(
     logger=logger,
 )
 
+# ─── Wholesale portal (/portal): club accounts, sign-in links, questionnaire, approvals ───
+try:
+    import portal as _portal
+
+    _portal.register_routes(
+        app,
+        supabase=supabase,
+        login_required=login_required_session,
+        logger=logger,
+    )
+except Exception:
+    logger.exception("Wholesale portal routes failed to load; the rest of the app is unaffected")
+
 if __name__ == "__main__":
     # --- Startup banner ---
     print("🚀 JRCO server.py loaded and running...")
