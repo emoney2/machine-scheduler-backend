@@ -34224,6 +34224,22 @@ try:
 except Exception:
     logger.exception("Club logo routes failed to load; the rest of the app is unaffected")
 
+# ─── PGA Show badge scanner (/api/show-leads): read badges, keep every lead in the sheet ───
+try:
+    import show_leads as _show_leads
+
+    _show_leads.register_routes(
+        app,
+        login_required=login_required_session,
+        supabase=supabase,
+        get_drive=get_drive_service,
+        get_sheets=get_sheets_service,
+        spreadsheet_id=SPREADSHEET_ID,
+        logger=logger,
+    )
+except Exception:
+    logger.exception("Badge scanner routes failed to load; the rest of the app is unaffected")
+
 if __name__ == "__main__":
     # --- Startup banner ---
     print("🚀 JRCO server.py loaded and running...")
