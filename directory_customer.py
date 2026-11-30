@@ -1,6 +1,7 @@
 """Helpers for editing Directory customers (buyer/contact, billing, addresses)."""
 
 from __future__ import annotations
+import re
 
 SHIP_ATTN_HEADERS = (
     "Shipping Attention",
@@ -253,6 +254,10 @@ def sheet_value_ranges(sheet_name, headers, sheet_row, writes) -> list:
         if idx is None:
             continue
         a1 = f"{sheet_name}!{col_letter(idx)}{int(sheet_row)}"
+        # Writes are USER_ENTERED, so "08205" would land as the number 8205. A leading
+        # apostrophe keeps zips and other zero-led numbers as typed (Sheets hides the apostrophe).
+        if isinstance(value, str) and re.fullmatch(r"0\d+", value.strip()):
+            value = "'" + value.strip()
         data.append({"range": a1, "values": [[value]]})
     return data
 
@@ -269,7 +274,8 @@ def supabase_directory_payload(fields) -> dict:
     src = fields if isinstance(fields, dict) else {}
     for api_key, col in SUPABASE_API_TO_COL.items():
         if api_key in src:
-            out[col] = src.get(api_key) or ""
+            v = src.get(api_key) or ""
+            out[col] = v[1:] if isinstance(v, str) and v.startswith("'") else v
     return out
 
 
