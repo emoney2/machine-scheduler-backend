@@ -21,6 +21,7 @@ import csv
 import io
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -503,13 +504,29 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
             return jsonify(ok=True, stopping=True)
         if state["running"]:
             return jsonify(ok=True, already_running=True, **{k: state[k] for k in ("done", "total")})
-        clubs = body.get("clubs") or read_seed()
-        clubs = [c for c in clubs if c.get("domain")]
+        clubs = start_run(body.get("clubs"), bool(body.get("redo")))
         if not clubs:
             return jsonify(error=f"No clubs given and no Drive file named '{SEED_FILE_NAME}' found"), 400
-        state.update(running=True, done=0, total=len(clubs), started=int(time.time()), finished=None)
-        threading.Thread(target=worker, args=(clubs, bool(body.get("redo"))), daemon=True).start()
         return jsonify(ok=True, total=len(clubs))
+
+    def start_run(clubs=None, redo=False):
+        clubs = [c for c in (clubs or read_seed()) if c.get("domain")]
+        if not clubs:
+            return []
+        state.update(running=True, done=0, total=len(clubs), started=int(time.time()), finished=None)
+        threading.Thread(target=worker, args=(clubs, redo), daemon=True).start()
+        return clubs
+
+    def autorun():
+        """After a deploy, build the library by itself if it's still empty (set CLUB_LOGOS_AUTORUN=0 to stop)."""
+        time.sleep(90)
+        try:
+            if state["running"] or load_index():
+                return
+            clubs = start_run()
+            log.info("[club-logos] autorun started for %s clubs", len(clubs))
+        except Exception:
+            log.exception("[club-logos] autorun failed")
 
     @bp.route("/status")
     @login_required
@@ -639,4 +656,6 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
         return jsonify(ok=True, club={k: v for k, v in row.items() if k != "candidates"})
 
     app.register_blueprint(bp)
+    if supabase and os.environ.get("CLUB_LOGOS_AUTORUN", "1") != "0":
+        threading.Thread(target=autorun, daemon=True).start()
     return bp
