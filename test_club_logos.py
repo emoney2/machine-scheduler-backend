@@ -321,3 +321,20 @@ def test_logo_search_picks_a_result_naming_the_club(monkeypatch):
     assert res["data"] == png(400, 200)
     monkeypatch.delenv("BRAVE_SEARCH_API_KEY")
     assert cl.search_logo("Seminole Golf Club", s)["state"] == "no_logo"
+
+
+class IconSession:
+    def __init__(self, size):
+        self.size = size
+
+    def get(self, url, params=None, **kw):
+        if self.size is None:
+            return Resp("", url, 404)
+        return Resp(png(self.size, self.size), url)
+
+
+def test_site_icon_keeps_big_icons_only():
+    res = cl.site_icon("bocairecc.com", IconSession(256))
+    assert res["state"] == "found" and res["confidence"] == "low"
+    assert cl.site_icon("x.com", IconSession(32))["state"] == "no_logo"
+    assert cl.site_icon("x.com", IconSession(None))["state"] == "no_logo"

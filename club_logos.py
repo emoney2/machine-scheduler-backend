@@ -50,7 +50,7 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 TIMEOUT = 12
-SECOND_MARK = PREFIX + "second-try.json"
+SECOND_MARK = PREFIX + "second-try-v2.json"
 POLITE_DELAY = 0.5
 WORKERS = 4
 RESPECT_ROBOTS = True  # tests switch this off
@@ -310,6 +310,34 @@ def find_logo(domain, session=None, url=None):
 
 
 # ─── Logo search (Brave Search API) ───────────────────────────────────────────
+
+ICON_SERVICE = "https://t1.gstatic.com/faviconV2"
+ICON_MIN = 96  # smaller than this is a tiny favicon, not usable as a logo
+
+
+def site_icon(domain, session=None):
+    """The site's own icon at large size, from Google's public favicon service (the one browsers
+    use for tabs and bookmarks). Most clubs use their crest. Doesn't touch the club's site."""
+    session = session or requests.Session()
+    try:
+        r = session.get(ICON_SERVICE, params={"client": "SOCIAL", "type": "FAVICON", "fallback_opts": "TYPE,SIZE,URL",
+                                              "url": f"https://{domain}", "size": "256"},
+                        headers=HEADERS, timeout=12)
+    except Exception:
+        return {"state": "no_logo"}
+    if r.status_code != 200:  # 404 = the site has no icon of its own
+        return {"state": "no_logo"}
+    info = _image_info(r.content or b"")
+    if not info:
+        return {"state": "no_logo"}
+    w, h, mime = info
+    if mime != "image/svg+xml" and max(w, h) < ICON_MIN:
+        return {"state": "no_logo"}
+    data, mime = _as_png(r.content, mime)
+    return {"state": "found", "confidence": "low", "why": "site icon", "data": data, "mime": mime,
+            "candidates": [{"url": f"site icon for {domain}", "why": "site icon", "width": w, "height": h,
+                            "confidence": "low"}]}
+
 
 def search_key():
     return os.environ.get("BRAVE_SEARCH_API_KEY", "").strip()
@@ -686,6 +714,20 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                         store_result({"domain": row["domain"], "page": res.get("site")}, res)
                     found += 1
                 break
+        with lock:
+            save_index()
+
+        # Site icons from Google's favicon service for anything still missing.
+        for row in [r for r in idx.values() if r.get("state") != "found" and not r.get("approved")
+                    and "--" not in r["domain"] and (redo or not r.get("icon_tried"))]:
+            tried += 1
+            row["icon_tried"] = True
+            res = site_icon(row["domain"], session)
+            if res.get("state") == "found":
+                with lock:
+                    store_result({"domain": row["domain"]}, res)
+                found += 1
+            time.sleep(POLITE_DELAY)
         with lock:
             save_index()
 
