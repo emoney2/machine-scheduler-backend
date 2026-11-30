@@ -1,0 +1,167 @@
+"""Tests for the PGA Show club logo library (no network: a fake session serves pages)."""
+import io
+import time
+
+from flask import Flask
+from PIL import Image
+
+import club_logos as cl
+
+
+def png(w, h):
+    buf = io.BytesIO()
+    Image.new("RGBA", (w, h), (10, 40, 90, 255)).save(buf, "PNG")
+    return buf.getvalue()
+
+
+class Resp:
+    def __init__(self, body, url, status=200):
+        self.content = body if isinstance(body, bytes) else body.encode()
+        self.text = body if isinstance(body, str) else ""
+        self.url = url
+        self.status_code = status
+
+
+class FakeSession:
+    def __init__(self, pages):
+        self.pages = pages
+        self.calls = []
+
+    def get(self, url, **kw):
+        self.calls.append(url)
+        if url in self.pages:
+            return Resp(self.pages[url], url)
+        return Resp("", url, 404)
+
+
+CLUB_HTML = """<html><head><title>Home | Merion Golf Club</title>
+<meta property="og:image" content="/media/clubhouse.jpg">
+<link rel="apple-touch-icon" href="/apple.png"></head>
+<body><header class="site-header"><a href="/"><img src="/img/merion-logo.png" alt="Merion Golf Club logo"></a>
+<a href="https://facebook.com/x"><img src="/img/facebook.png"></a></header>
+<section class="hero"><img src="/img/hero-banner.jpg"></section></body></html>"""
+
+
+def test_find_logo_prefers_header_logo_and_cleans_name():
+    s = FakeSession({
+        "https://www.meriongolfclub.com/": CLUB_HTML,
+        "https://www.meriongolfclub.com/img/merion-logo.png": png(300, 120),
+        "https://www.meriongolfclub.com/apple.png": png(180, 180),
+    })
+    res = cl.find_logo("meriongolfclub.com", s)
+    assert res["state"] == "found"
+    assert res["confidence"] == "high"
+    assert res["name"] == "Merion Golf Club"
+    assert res["data"] == png(300, 120)
+    assert not any("facebook" in c for c in s.calls)
+
+
+def test_tiny_favicon_is_low_confidence():
+    html = '<html><head><title>Oak Hill</title><link rel="icon" href="/favicon.png"></head><body></body></html>'
+    s = FakeSession({"https://www.oakhill.com/": html, "https://www.oakhill.com/favicon.png": png(16, 16)})
+    res = cl.find_logo("oakhill.com", s)
+    assert res["state"] == "found" and res["confidence"] == "low"
+
+
+def test_unreachable_site():
+    assert cl.find_logo("nowhere.example", FakeSession({}))["state"] == "unreachable"
+
+
+def test_inline_svg_logo():
+    html = ('<html><head><title>Ansley Golf Club</title></head><body><header>'
+            '<a href="/"><svg class="logo" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg></a></header></body></html>')
+    res = cl.find_logo("ansleygc.org", FakeSession({"https://www.ansleygc.org/": html}))
+    assert res["state"] == "found" and res["mime"] == "image/svg+xml"
+
+
+def test_guess_domains_handles_abbreviations():
+    assert cl.normalize_club("Denver CC") == "denver country club"
+    d = cl.guess_domains("Merion Golf Club")
+    assert "meriongolfclub.com" in d[:3]
+    assert "denvercc.com" in cl.guess_domains("Denver Country Club")[:4]
+    assert "eastlakegolfclub.com" in cl.guess_domains("East Lake GC")
+
+
+def test_umbrella_domains_are_companies():
+    assert cl.umbrella_for("troon.com")["brand"] == "Troon"
+    assert cl.umbrella_for("pgatourtpc.com")["brand"] == "TPC"
+    assert cl.umbrella_for("fourseasons.com")["brand"] == "Four Seasons"
+    assert cl.umbrella_for("discoverylandco.com")["brand"] == "Discovery Land Company"
+    assert cl.umbrella_for("meriongolfclub.com") is None
+
+
+def make_app(monkeypatch, pages):
+    fake = FakeSession(pages)
+    monkeypatch.setattr(cl.requests, "Session", lambda: fake)
+    monkeypatch.setattr(cl, "POLITE_DELAY", 0)
+    app = Flask(__name__)
+    cl.register_routes(app, login_required=lambda f: f)
+    return app.test_client()
+
+
+def wait_done(client):
+    for _ in range(200):
+        st = client.get("/api/club-logos/status").get_json()
+        if not st["running"]:
+            return st
+        time.sleep(0.02)
+    raise AssertionError("run did not finish")
+
+
+def test_run_library_logo_and_umbrella_expansion(monkeypatch):
+    invited_list = ('<html><body><a href="/clubs/aspen-glen-club">Aspen Glen Club</a>'
+                    '<a href="/clubs/gleneagles-country-club/">Gleneagles Country Club</a>'
+                    '<a href="/about">About</a></body></html>')
+    aspen = ('<html><head><title>Aspen Glen Club | Invited</title></head><body><header>'
+             '<a href="/"><img class="club-logo" src="/aspen-logo.png"></a></header></body></html>')
+    pages = {
+        "https://www.meriongolfclub.com/": CLUB_HTML,
+        "https://www.meriongolfclub.com/img/merion-logo.png": png(300, 120),
+        "https://www.invitedclubs.com/clubs": invited_list,
+        "https://www.invitedclubs.com/clubs/aspen-glen-club": aspen,
+        "https://www.invitedclubs.com/aspen-logo.png": png(240, 160),
+    }
+    c = make_app(monkeypatch, pages)
+    r = c.post("/api/club-logos/run", json={"clubs": [
+        {"domain": "meriongolfclub.com", "club": "Merion Gc", "status": "Customer"},
+        {"domain": "invitedclubs.com", "club": "Invitedclubs", "status": "Past customer"},
+    ]})
+    assert r.get_json()["total"] == 2
+    st = wait_done(c)
+    assert st["library"] == 4  # Merion, Invited itself, and two Invited courses from its club list
+    lib = {row["domain"]: row for row in c.get("/api/club-logos/library").get_json()["clubs"]}
+    assert lib["meriongolfclub.com"]["name"] == "Merion Golf Club"
+    assert lib["invitedclubs.com"]["kind"] == "company"
+    aspen_row = lib["invited--aspen-glen-club"]
+    assert aspen_row["kind"] == "course" and aspen_row["brand"] == "Invited"
+    assert aspen_row["name"] == "Aspen Glen Club"
+    img = c.get(aspen_row["logo_url"])
+    assert img.status_code == 200 and img.data == png(240, 160)
+
+    # At the show: badge says "Aspen Glen" with an invitedclubs.com email: found in the library.
+    hit = c.post("/api/club-logos/lookup", json={"club": "Aspen Glen Club", "email": "dave@invitedclubs.com"}).get_json()
+    assert hit["match"] == "library" and hit["club"]["domain"] == "invited--aspen-glen-club"
+
+
+def test_lookup_tpc_course_from_company_page(monkeypatch):
+    tpc = ('<html><head><title>TPC Sawgrass</title></head><body><header><a href="/">'
+           '<img src="/sawgrass-logo.png" alt="TPC Sawgrass logo"></a></header></body></html>')
+    pages = {"https://www.tpc.com/sawgrass": tpc, "https://www.tpc.com/sawgrass-logo.png": png(200, 200)}
+    c = make_app(monkeypatch, pages)
+    hit = c.post("/api/club-logos/lookup", json={"club": "TPC Sawgrass", "email": "a@pgatourtpc.com"}).get_json()
+    assert hit["match"] == "company page"
+    assert hit["club"]["brand"] == "TPC" and hit["club"]["logo_url"]
+
+
+def test_lookup_guesses_website_for_unknown_club(monkeypatch):
+    html = ('<html><head><title>Welcome | Bocaire Country Club</title></head><body><header><a href="/">'
+            '<img src="/logo.png" class="logo"></a></header></body></html>')
+    pages = {
+        "https://bocairecc.com/": html,
+        "https://www.bocairecc.com/": html,
+        "https://www.bocairecc.com/logo.png": png(220, 220),
+    }
+    c = make_app(monkeypatch, pages)
+    hit = c.post("/api/club-logos/lookup", json={"club": "Bocaire CC", "email": "pro@gmail.com"}).get_json()
+    assert hit["match"] == "web" and hit["club"]["domain"] == "bocairecc.com"
+    assert hit["club"]["name"] == "Bocaire Country Club"

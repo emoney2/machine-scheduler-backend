@@ -34209,6 +34209,20 @@ try:
 except Exception:
     logger.exception("Wholesale portal routes failed to load; the rest of the app is unaffected")
 
+# ─── PGA Show club logo library (/api/club-logos): logos for the badge scanner ───
+try:
+    import club_logos as _club_logos
+
+    _club_logos.register_routes(
+        app,
+        supabase=supabase,
+        login_required=login_required_session,
+        get_drive=get_drive_service,
+        logger=logger,
+    )
+except Exception:
+    logger.exception("Club logo routes failed to load; the rest of the app is unaffected")
+
 if __name__ == "__main__":
     # --- Startup banner ---
     print("🚀 JRCO server.py loaded and running...")
