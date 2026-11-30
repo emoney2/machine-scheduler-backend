@@ -51,6 +51,7 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
+from collections import OrderedDict
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
@@ -956,6 +957,161 @@ class Portal:
                     {"designNo": number, "note": note, "count": d["count"]})
         return self.designs(m)
 
+    # ── the club's orders, from the Production Orders sheet ──
+    ORDER_COLS = {
+        "number": ("order #", "order", "order number", "order no", "order no."),
+        "company": ("company name", "company", "customer", "club"),
+        "date": ("date", "order date", "date ordered", "ordered", "date entered"),
+        "design": ("design", "design name"),
+        "product": ("product",),
+        "qty": ("quantity", "qty"),
+        "stage": ("stage", "status"),
+        "due": ("due date",),
+        "ship": ("ship date", "date shipped"),
+        "shipped": ("shipped",),
+        "image": ("preview", "image", "thumbnail", "image url", "image link", "photo", "mockup", "mockup link",
+                  "front image", "artwork", "art", "picture", "picture url", "artwork link"),
+    }
+    DONE_STAGES = ("complete", "completed", "shipped", "done", "delivered")
+    DRIVE_ID = re.compile(r"(?:[?&]id=|/d/|/file/d/)([A-Za-z0-9_-]{20,})")
+    URL_IN = re.compile(r"https?://[^\s\"')]+")
+
+    def _order_table(self):
+        """Every order row as a dict, cached for two minutes. Images come from the formula view
+        (=IMAGE(...) cells read as blank otherwise)."""
+        at, rows = getattr(self, "_orders_cache", (0.0, None))
+        if rows is not None and time.time() - at < 120:
+            return rows
+        values = []
+        if self.read_orders:
+            try:
+                values = self.read_orders() or []
+            except Exception:
+                log.exception("[portal] reading orders failed")
+        formulas = []
+        if self.read_orders and values:
+            try:
+                formulas = self.read_orders("FORMULA") or []
+            except TypeError:
+                formulas = []
+            except Exception:
+                log.exception("[portal] reading order images failed")
+        rows = []
+        if len(values) >= 2:
+            heads = [str(h or "").strip().lower() for h in values[0]]
+            col = {k: next((i for i, h in enumerate(heads) if h in names), None) for k, names in self.ORDER_COLS.items()}
+            img_cols = [i for i, h in enumerate(heads) if h in self.ORDER_COLS["image"]]
+            cell = lambda row, i: row[i] if i is not None and i < len(row) and row[i] is not None else ""
+            for n, row in enumerate(values[1:], start=1):
+                company = str(cell(row, col["company"])).strip()
+                if not company:
+                    continue
+                frow = formulas[n] if n < len(formulas) else []
+                image = ""
+                for i in img_cols:
+                    for raw in (cell(frow, i), cell(row, i)):
+                        raw = str(raw or "")
+                        if raw:
+                            image = raw
+                            break
+                    if image:
+                        break
+                rows.append({k: cell(row, i) for k, i in col.items() if k != "image"} | {"image": image})
+        self._orders_cache = (time.time(), rows)
+        return rows
+
+    def _image_ref(self, raw):
+        """('drive', id) for a Drive file, ('url', link) for an outside picture, or None."""
+        raw = str(raw or "")
+        m = self.DRIVE_ID.search(raw)
+        if m and ("google" in raw or "drive" in raw):
+            return ("drive", m.group(1))
+        u = self.URL_IN.search(raw)
+        return ("url", u.group(0)) if u else None
+
+    @staticmethod
+    def _qty(v):
+        try:
+            return int(float(str(v).replace(",", "").strip()))
+        except Exception:
+            return 0
+
+    def _club_orders(self, club):
+        names = self._studio_names(club)
+        return [r for r in self._order_table() if any(names_match(str(r["company"]), n) for n in names)]
+
+    def orders(self, m) -> dict:
+        """{'open': [...], 'past': [...]} newest first. Customers see Ordered or Shipped, never our internal stages."""
+        club = self._my_club(m)
+        out = {"open": [], "past": []}
+        for r in self._club_orders(club):
+            number = str(r["number"]).strip()
+            if not number:
+                continue
+            stage = str(r["stage"] or "").strip().lower()
+            qty = self._qty(r["qty"])
+            done = stage in self.DONE_STAGES or (qty > 0 and self._qty(r["shipped"]) >= qty)
+            ref = self._image_ref(r["image"])
+            item = {
+                "number": number, "date": _parse_date(r["date"]), "design": str(r["design"] or "").strip(),
+                "product": str(r["product"] or "").strip(), "quantity": qty,
+                "status": "shipped" if done else "open",
+                "dueDate": None if done else _parse_date(r["due"]),
+                "shipDate": _parse_date(r["ship"]) if done else None,
+                "imageUrl": (self._order_image_link(club, number) if ref and ref[0] == "drive"
+                             else ref[1] if ref else None),
+            }
+            out["past" if done else "open"].append(item)
+        key = lambda o: (o["date"] or "", o["number"])
+        out["open"].sort(key=key, reverse=True)
+        out["past"].sort(key=key, reverse=True)
+        return out
+
+    def _order_image_link(self, club, number):
+        t = self.file_ser.dumps({"c": club["id"], "o": number})
+        safe_no = urllib.parse.quote(number, safe="")
+        return f"{self.api_url}/api/portal/order-image/{club['id']}/{safe_no}?t={t}"
+
+    def order_image(self, club_id, number, token):
+        try:
+            data = self.file_ser.loads(token or "", max_age=LOGO_LINK_HOURS * 3600)
+        except (BadSignature, SignatureExpired):
+            raise PortalError("Link expired. Reopen the portal.", 403)
+        if data != {"c": club_id, "o": number}:
+            raise PortalError("Not found.", 404)
+        club = self.s.get("portal_clubs", id=club_id)
+        row = next((r for r in self._club_orders(club) if str(r["number"]).strip() == number), None) if club else None
+        ref = self._image_ref((row or {}).get("image"))
+        if not ref or ref[0] != "drive" or not self.studio:
+            raise PortalError("Not found.", 404)
+        cache = getattr(self, "_img_cache", None)
+        if cache is None:
+            cache = self._img_cache = OrderedDict()
+        if ref[1] in cache:
+            cache.move_to_end(ref[1])
+            return cache[ref[1]]
+        got = self.studio.image(ref[1]) if hasattr(self.studio, "image") else None
+        if not got:
+            raise PortalError("Not found.", 404)
+        cache[ref[1]] = got
+        while sum(len(b) for b, _ in cache.values()) > 30_000_000 and len(cache) > 1:
+            cache.popitem(last=False)
+        return got
+
+    def reorder(self, m, number, quantity, note) -> dict:
+        """A one tap reorder: Justin gets it in his inbox and by email, and confirms with them."""
+        club = self._my_club(m)
+        row = next((r for r in self._club_orders(club) if str(r["number"]).strip() == str(number)), None)
+        if not row:
+            raise PortalError("We couldn't find that order.", 404)
+        qty = self._qty(quantity)
+        if qty < 1:
+            raise PortalError("How many would you like?")
+        self._alert("reorder", club, m, {"orderNo": str(number), "quantity": qty, "note": clean(note, 1000),
+                                         "design": str(row["design"] or ""), "product": str(row["product"] or ""),
+                                         "lastQuantity": self._qty(row["qty"])})
+        return {"sent": True}
+
     # ── importing existing customers from the Directory (Justin reviews the list first) ──
     RETAIL_WORDS = re.compile(r"\b(shopify|retail|individual|personal|test|sample|etsy|amazon|ebay)\b", re.I)
     CLUB_WORDS = re.compile(r"(club|country|golf|\bcc\b|\bgc\b|links|national|resort|course|plantation|preserve)", re.I)
@@ -1288,6 +1444,12 @@ class Portal:
                         f"{html.escape(p.get('note') or '')}</span>"
                         "<br>Open it in the Headcover Studio by its number, make the changes and save. "
                         "The new version shows up in their portal on its own.")
+        elif kind == "reorder":
+            subj = f"Reorder from {club['name']}: {p.get('quantity')} x {p.get('design') or p.get('orderNo')}"
+            line = (f"{html.escape(who)} at <b>{cname}</b> wants to reorder <b>{html.escape(p.get('design') or '')}</b> "
+                    f"({html.escape(p.get('product') or '')}), from order #{html.escape(str(p.get('orderNo') or ''))}.")
+            rows += [("Quantity", str(p.get("quantity"))), ("Last time", str(p.get("lastQuantity") or "")),
+                     ("Their note", p.get("note") or "None"), ("Email", m.get("email", ""))]
         elif kind == "club_updated":
             subj = f"{club['name']} updated their account details"
             synced = p.get("synced") or ""
@@ -1578,6 +1740,30 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         if kind == "proof":
             safe = re.sub(r"[^A-Za-z0-9 ]+", "", club.get("name") or "JR Co") or "JR Co"
             resp.headers["Content-Disposition"] = f'inline; filename="{safe} {number} proofs.pdf"'
+        return resp
+
+    @bp.route("/api/portal/orders", methods=["GET"])
+    @handle
+    def orders():
+        return ok(portal.orders(current_member()))
+
+    @bp.route("/api/portal/orders/<number>/reorder", methods=["POST"])
+    @handle
+    def reorder(number):
+        b = body()
+        return ok(portal.reorder(current_member(), number, b.get("quantity"), b.get("note")))
+
+    @bp.route("/api/portal/order-image/<club_id>/<number>", methods=["GET"])
+    def order_image(club_id, number):
+        try:
+            content, mime = portal.order_image(club_id, number, request.args.get("t", ""))
+        except PortalError as e:
+            return Response(str(e), status=e.status)
+        except Exception:
+            log.exception("[portal] order image failed")
+            return Response("Please try again in a minute.", status=503)
+        resp = Response(content, mimetype=mime)
+        resp.headers["Cache-Control"] = "private, max-age=86400"
         return resp
 
     @bp.route("/api/portal/admin/import/candidates", methods=["GET"])

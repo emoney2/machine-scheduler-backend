@@ -542,3 +542,53 @@ class FlaskRoutesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OrderTests(unittest.TestCase):
+    founder_club = PortalTests.founder_club
+
+    def test_orders_open_past_images_and_reorder(self):
+        p, out = make()
+        m = self.founder_club(p, out)
+        club_name = p.me(m)["club"]["name"]
+        values = [
+            ["Order #", "Date", "Company Name", "Design", "Product", "Quantity", "Stage", "Due Date", "Ship Date", "Shipped", "Preview"],
+            ["101", "3/1/2026", club_name, "Crest", "Driver", 24, "Complete", "3/20/2026", "3/18/2026", 24, ""],
+            ["140", "11/2/2026", club_name, "Gator", "Mallet", 12, "Sewing", "12/1/2026", "", 0, ""],
+            ["141", "11/3/2026", "Some Other Club", "Theirs", "Driver", 6, "Cut", "", "", 0, ""],
+        ]
+        formulas = [list(r) for r in values]
+        formulas[1][10] = '=IMAGE("https://drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOpQrStUvWxYz&sz=w400")'
+        formulas[2][10] = '=IMAGE("https://cdn.shopify.com/s/files/gator.png")'
+        p.read_orders = lambda render="UNFORMATTED_VALUE": formulas if render == "FORMULA" else values
+
+        class Studio:
+            def image(self, fid):
+                return (b"\x89PNG" + fid.encode(), "image/png")
+        p.studio = Studio()
+        r = p.orders(fresh(p, m["id"]))
+        self.assertEqual([o["number"] for o in r["open"]], ["140"])
+        self.assertEqual([o["number"] for o in r["past"]], ["101"])
+        self.assertEqual(r["past"][0]["shipDate"], "2026-03-18")
+        self.assertEqual(r["open"][0]["dueDate"], "2026-12-01")
+        self.assertEqual(r["open"][0]["imageUrl"], "https://cdn.shopify.com/s/files/gator.png")
+        link = r["past"][0]["imageUrl"]
+        self.assertIn("/api/portal/order-image/", link)
+        club_id = p.me(fresh(p, m["id"]))["club"]["id"]
+        token = link.split("t=", 1)[1]
+        content, mime = p.order_image(club_id, "101", token)
+        self.assertEqual(mime, "image/png")
+        self.assertIn(b"1AbCdEfGhIjKlMnOpQrStUvWxYz", content)
+        with self.assertRaises(P.PortalError):
+            p.order_image(club_id, "141", token)          # another club's order, or a token for a different one
+        # nobody sees another club's orders
+        self.assertNotIn("141", [o["number"] for o in r["open"] + r["past"]])
+        # reorder goes to Justin, nothing to the customer
+        sent = len(out.sent)
+        p.reorder(fresh(p, m["id"]), "101", 36, "Same as last time")
+        alert = [a for a in p.s.find("portal_alerts") if a["kind"] == "reorder"][0]
+        self.assertEqual(alert["payload"]["quantity"], 36)
+        self.assertEqual(alert["payload"]["lastQuantity"], 24)
+        self.assertTrue(out.sent[sent:] and all(x["to"] == p.admin_email for x in out.sent[sent:]))
+        with self.assertRaises(P.PortalError):
+            p.reorder(fresh(p, m["id"]), "141", 5, "")

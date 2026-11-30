@@ -34184,13 +34184,14 @@ try:
 
     import studio_link as _studio_link
 
-    def _portal_read_orders():
-        # Only used to show each customer's last order date on the import review list.
+    def _portal_read_orders(render="UNFORMATTED_VALUE"):
+        # Order history for the Client Portal (and last order dates on the import list).
+        # render="FORMULA" is read once more to pick up =IMAGE(...) previews.
         return (
             get_sheets_service()
             .spreadsheets()
             .values()
-            .get(spreadsheetId=SPREADSHEET_ID, range="Production Orders!A1:AZ", valueRenderOption="UNFORMATTED_VALUE")
+            .get(spreadsheetId=SPREADSHEET_ID, range="Production Orders!A1:AZ", valueRenderOption=render)
             .execute()
             .get("values", [])
         )
