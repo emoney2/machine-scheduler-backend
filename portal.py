@@ -1007,11 +1007,13 @@ class Portal:
                 if not company:
                     continue
                 frow = formulas[n] if n < len(formulas) else []
+                # Preview is usually =IMAGE(... & REGEXEXTRACT(Y12, ...)) with the real link in the Image column,
+                # so take the first cell that actually holds a Drive id or a full picture URL.
                 image = ""
                 for i in img_cols:
-                    for raw in (cell(frow, i), cell(row, i)):
+                    for raw in (cell(row, i), cell(frow, i)):
                         raw = str(raw or "")
-                        if raw:
+                        if raw and self._image_ref(raw):
                             image = raw
                             break
                     if image:
@@ -1027,7 +1029,9 @@ class Portal:
         if m and ("google" in raw or "drive" in raw):
             return ("drive", m.group(1))
         u = self.URL_IN.search(raw)
-        return ("url", u.group(0)) if u else None
+        if not u or u.group(0).endswith("=") or "drive.google.com" in u.group(0):
+            return None
+        return ("url", u.group(0))
 
     @staticmethod
     def _qty(v):

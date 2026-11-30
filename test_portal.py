@@ -558,7 +558,13 @@ class OrderTests(unittest.TestCase):
             ["141", "11/3/2026", "Some Other Club", "Theirs", "Driver", 6, "Cut", "", "", 0, ""],
         ]
         formulas = [list(r) for r in values]
-        formulas[1][10] = '=IMAGE("https://drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOpQrStUvWxYz&sz=w400")'
+        # the real sheet: Preview builds its link from the Image column
+        values[0].append("Image")
+        for r in values[1:]:
+            r.append("")
+        values[1][11] = "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=drivesdk"
+        formulas = [list(r) for r in values]
+        formulas[1][10] = '=IFNA(IMAGE("https://drive.google.com/uc?export=view&id=" & REGEXEXTRACT(L2, "file/d/([^/]+)")), "No preview")'
         formulas[2][10] = '=IMAGE("https://cdn.shopify.com/s/files/gator.png")'
         p.read_orders = lambda render="UNFORMATTED_VALUE": formulas if render == "FORMULA" else values
 
