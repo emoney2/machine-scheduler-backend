@@ -271,6 +271,11 @@ if(j&&j.ready){{location.replace(t+"/file")}}else{{setTimeout(go,1500)}}}}).catc
 
 
 def convert_art(raw, filename=""):
+    png, w, h, dpi, _ = convert_art_image(raw, filename)
+    return png, w, h, dpi
+
+
+def convert_art_image(raw, filename=""):
     """Custom art (PNG, JPG, PDF or PSD, already laid out on the cut pattern) -> (png_bytes, width, height, dpi).
     PSD: the saved composite image (no layers are touched); PDF: page 1 at 300 dpi."""
     from PIL import Image
@@ -308,16 +313,18 @@ def convert_art(raw, filename=""):
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
         dpi = max(1, round(dpi * k))
     out = io.BytesIO()
-    im.save(out, "PNG", dpi=(dpi, dpi), optimize=False, compress_level=6)
-    return out.getvalue(), im.width, im.height, dpi
+    im.save(out, "PNG", dpi=(dpi, dpi), optimize=False, compress_level=1)   # fast: big art, Drive doesn't care about size
+    return out.getvalue(), im.width, im.height, dpi, im   # the image is reused for the preview (no second decode)
 
 
-def art_preview(png_bytes, side=ART_PREVIEW_SIDE):
+def art_preview(png_bytes, side=ART_PREVIEW_SIDE, image=None):
     """Smaller PNG of the art for drawing the 3D proof (the full file is only for the production flat)."""
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
-    im = Image.open(io.BytesIO(png_bytes))
-    im.load()
+    im = image
+    if im is None:
+        im = Image.open(io.BytesIO(png_bytes))
+        im.load()
     if max(im.size) > side:
         k = side / max(im.size)
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
@@ -667,7 +674,7 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             return jsonify({"error": "That file is over 250 MB. Export a PNG or PDF of the layout instead."}), 400
         src = (up.filename or "art").strip()
         try:
-            png, w, h, dpi = convert_art(raw, src)
+            png, w, h, dpi, art_im = convert_art_image(raw, src)
         except ValueError as e:
             return jsonify({"error": str(e)}), 400
         except Exception as e:   # pragma: no cover - odd files
@@ -686,7 +693,8 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             logger.exception("[headcover-studio] custom art upload failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
         import base64
-        prev = art_preview(png)
+        prev = art_preview(png, image=art_im)
+        art_im = None
         return jsonify({"ok": True, "fileId": res["id"], "width": w, "height": h, "dpi": dpi, "name": src,
                         "preview": "data:image/png;base64," + base64.b64encode(prev).decode("ascii")})
 
