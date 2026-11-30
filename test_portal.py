@@ -605,3 +605,23 @@ class OrderTests(unittest.TestCase):
         self.assertTrue(out.sent[sent:] and all(x["to"] == p.admin_email for x in out.sent[sent:]))
         with self.assertRaises(P.PortalError):
             p.reorder(fresh(p, m["id"]), "141", 5, "")
+
+
+class PreviewTests(unittest.TestCase):
+    founder_club = PortalTests.founder_club
+
+    def test_preview_is_read_only_and_expires(self):
+        p, out = make()
+        m = self.founder_club(p, out)
+        club_id = p.me(fresh(p, m["id"]))["club"]["id"]
+        url = p.preview_link(club_id)
+        token = url.split("#preview=", 1)[1]
+        pm = p.member_from_session(token)
+        me = p.me(pm)
+        self.assertTrue(me["preview"])
+        self.assertEqual(me["step"], "dashboard")
+        self.assertEqual(me["club"]["id"], club_id)
+        p.designs(pm)                      # reading works
+        p.PREVIEW_MINUTES = 0
+        with self.assertRaises(P.PortalError):
+            p.member_from_session(token)

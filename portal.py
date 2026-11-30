@@ -487,6 +487,8 @@ class Portal:
             data = self.session_ser.loads(raw or "", max_age=SESSION_DAYS * 86400)
         except (BadSignature, SignatureExpired):
             raise PortalError("Please sign in again.", 401)
+        if data.get("preview"):
+            return self._preview_member(data)
         m = self.s.get("portal_members", id=data.get("m"))
         if not m or m["status"] == "removed" or (m.get("session_version") or 1) != data.get("v"):
             raise PortalError("Please sign in again.", 401)
@@ -496,6 +498,27 @@ class Portal:
             if m.get("inactive_flagged_at"):
                 self.s.update("portal_members", m["id"], {"inactive_flagged_at": None})
         return m
+
+    # ── Justin's read-only preview of a club's portal ──
+    PREVIEW_MINUTES = 120
+
+    def preview_link(self, club_id) -> str:
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club or club["status"] != "approved":
+            raise PortalError("Only approved clubs can be previewed.", 404)
+        token = self.session_ser.dumps({"preview": club["id"], "t": int(time.time())})
+        # In the #fragment so it never lands in server logs.
+        return f"{self.portal_url}/#preview={token}"
+
+    def _preview_member(self, data) -> dict:
+        if time.time() - int(data.get("t") or 0) > self.PREVIEW_MINUTES * 60:
+            raise PortalError("This preview has ended. Open it again from the Client Portal page.", 401)
+        club = self.s.get("portal_clubs", id=data["preview"])
+        if not club:
+            raise PortalError("Please sign in again.", 401)
+        return {"id": "preview", "club_id": club["id"], "status": "active", "preview": True,
+                "first_name": "JR & Co.", "last_name": "preview", "role": "Head Pro", "email": "",
+                "terms_accepted_at": iso(), "session_version": 1}
 
     # ── who am I ──
     def me(self, m) -> dict:
@@ -510,6 +533,7 @@ class Portal:
             step = "pending"
         return {
             "step": step,
+            "preview": bool(m.get("preview")),
             "member": self._public_member(m),
             "club": self._public_club(club) if club and step == "dashboard" else None,
             # Only ever echo what they typed, never a matched club's real name (protects the client list).
@@ -1690,7 +1714,10 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         auth = (request.headers.get("Authorization") or "").strip()
         if not auth.lower().startswith("portal "):
             raise PortalError("Please sign in again.", 401)
-        return portal.member_from_session(auth[7:].strip())
+        m = portal.member_from_session(auth[7:].strip())
+        if m.get("preview") and request.method not in ("GET", "HEAD", "OPTIONS"):
+            raise PortalError("This is a preview, so nothing here is saved.", 403)
+        return m
 
     def body():
         return request.get_json(silent=True) or {}
@@ -1798,6 +1825,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         resp = Response(content, mimetype=mime)
         resp.headers["Cache-Control"] = "private, max-age=86400"
         return resp
+
+    @bp.route("/api/portal/admin/club/<club_id>/preview", methods=["POST"])
+    @login_required
+    @handle
+    def admin_club_preview(club_id):
+        return ok({"url": portal.preview_link(club_id)})
 
     @bp.route("/api/portal/admin/club/<club_id>/orders", methods=["GET"])
     @login_required
