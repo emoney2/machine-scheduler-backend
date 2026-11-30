@@ -1024,6 +1024,9 @@ class Portal:
     BILLING_INBOX = re.compile(r"^(ap|accounting|accounts?payable|payables?|invoices?|clubinvoices?|billing|bills|finance|"
                                r"bookkeep\w*|receivables?|athbusinessoffice|businessoffice|controller|purchasing)\b", re.I)
 
+    SHARED_INBOX = re.compile(r"^(golf\w*|pro\w*shop|shop|store|pro|info|hello|contact|office|sales|orders?|merch\w*|"
+                              r"retail|receiving|\w*-receiving|admin|team|staff|clubhouse|golfhouse)$", re.I)
+
     @staticmethod
     def _name_fits(email, first, last) -> bool:
         """Does this address belong to the named contact? jdouglas@, jordan.douglas@, jordan@, douglasj@ all fit."""
@@ -1048,6 +1051,10 @@ class Portal:
         billing = [e for e in emails if self.BILLING_INBOX.match(e.split("@")[0])]
         people = [e for e in emails if e not in billing]
         fit = next((e for e in people if self._name_fits(e, first, last)), "")
+        # One personal-looking address and nothing else (bbarron@ for Brooke Weaver, hp@ for Preston Cole):
+        # the Directory has been checked, so the name goes with it. Shared inboxes (golfshop@, shop@) never get a name.
+        if not fit and len(emails) == 1 and people and not self.SHARED_INBOX.match(people[0].split("@")[0]):
+            fit = people[0]
         buyer = fit or (people[0] if people else (emails[0] if emails else ""))
         return {"buyer": buyer, "named": bool(fit), "others": [e for e in people if e != buyer],
                 "billingOnly": [e for e in billing if e != buyer]}

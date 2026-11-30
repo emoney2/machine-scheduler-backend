@@ -452,10 +452,15 @@ class PortalTests(unittest.TestCase):
         gs = cand["Georgia Southern Women's Team"]
         self.assertEqual((gs["email"], gs["others"], gs["billingOnly"], gs["contactFits"]),
                          ("mburke@georgiasouthern.edu", [], ["athbusinessoffice@georgiasouthern.edu"], True))
-        # pro@ is the login but it isn't Eric's own address, so his name isn't put on it
+        # pro@ is a shared inbox: the login, but Eric's name isn't put on it
         wh = cand["Wade Hampton Golf Club"]
         self.assertEqual((wh["email"], wh["billingOnly"], wh["contactFits"]),
                          ("pro@wadehamptongc.com", ["accounting@wadehamptongc.com"], False))
+        # one personal address, checked by Justin: the name goes with it
+        one = p._row_people({"Contact Email Address": "bbarron@big-cedar.com", "Contact First Name": "Brooke", "Contact Last Name": "Weaver"})
+        self.assertTrue(one["named"])
+        shop = p._row_people({"Contact Email Address": "golfshop@auduboncc.org", "Contact First Name": "Ryan", "Contact Last Name": "McGinnis"})
+        self.assertFalse(shop["named"])
         p.import_customers(["Wade Hampton Golf Club"])
         whc = next(c for c in p.s.find("portal_clubs") if c["name"] == "Wade Hampton Golf Club")
         whm = p.s.find("portal_members", club_id=whc["id"])
