@@ -1,0 +1,24 @@
+{
+ "name": "Solid",
+ "product": "Wine Tote",
+ "w": 1095,
+ "h": 1236,
+ "pxPerInch": 60.0,
+ "slots": [],
+ "notes": [
+  "unmapped: Background",
+  "unmapped: Layer 1"
+ ],
+ "markers": {},
+ "logo": {
+  "x": 516.0,
+  "y": 831.0,
+  "w": 68,
+  "h": 68,
+  "rot": 0
+ },
+ "frame": "frame.png",
+ "handles": {
+  "mask": "handles.png"
+ }
+}

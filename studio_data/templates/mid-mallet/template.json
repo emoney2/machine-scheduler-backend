@@ -1,0 +1,47 @@
+{
+ "name": "Camo",
+ "product": "Mid Mallet",
+ "w": 992,
+ "h": 620,
+ "pxPerInch": 60.0,
+ "slots": [
+  {
+   "name": "Layer 1",
+   "mask": "slot-0.png"
+  },
+  {
+   "name": "Layer 2",
+   "mask": "slot-1.png"
+  },
+  {
+   "name": "Layer 1",
+   "mask": "slot-2.png"
+  }
+ ],
+ "notes": [
+  "ignored hidden: JRCO_FUR_NAME:Light Grey Fur",
+  "unmapped: Guidelines",
+  "ignored hidden: Quilting",
+  "ignored hidden: Layer 4",
+  "logo: default placement (add a 'Logo' layer to the PSD to control it)"
+ ],
+ "markers": {
+  "JRCO_FUR_NAME": "Light Grey Fur"
+ },
+ "body": {
+  "name": "PRINT",
+  "material": null
+ },
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 460.84,
+  "y": 314.67,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "frame": "frame.png"
+}

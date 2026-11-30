@@ -1,0 +1,33 @@
+{
+ "name": "Quilted",
+ "product": "Hybrid",
+ "w": 900,
+ "h": 857,
+ "pxPerInch": 60.0,
+ "design": "quilted",
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 228.0187,
+  "y": 202.4187,
+  "w": 64.7626,
+  "h": 64.7626
+ },
+ "notes": [
+  "Quilted design built from hybrid"
+ ],
+ "quilt": {
+  "shade": "quilt-shade.png",
+  "stitch": "quilt-stitch.png",
+  "pattern": "Diamond"
+ },
+ "logoFrom": "hybrid",
+ "quiltAxes": [
+  262,
+  658
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "name": "Camo Text",
+ "product": "Wine Tote",
+ "w": 1095,
+ "h": 1236,
+ "pxPerInch": 60.0,
+ "logo": {
+  "x": 500.0,
+  "y": 815.0,
+  "w": 100,
+  "h": 100,
+  "rot": 0
+ },
+ "frame": "frame.png",
+ "design": "camotext",
+ "slots": [],
+ "camotext": {
+  "cx": 550,
+  "cy": 865.0,
+  "len": 530,
+  "thick": 140,
+  "rot": 90,
+  "camo": [
+   390,
+   570,
+   320,
+   590
+  ],
+  "camoRot": false,
+  "mask": "text-area.png"
+ },
+ "logos": [
+  {
+   "x": 497,
+   "y": 290,
+   "w": 90,
+   "h": 90,
+   "rot": 0
+  }
+ ],
+ "handles": {
+  "mask": "handles.png"
+ }
+}

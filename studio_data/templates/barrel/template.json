@@ -1,0 +1,34 @@
+{
+ "name": "Solid",
+ "product": "Barrel",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "slots": [],
+ "notes": [
+  "ignored hidden: JRCO_FUR_NAME:Light Grey Fur",
+  "unmapped: BARREL",
+  "unmapped: BARREL DRIVER",
+  "unmapped: Layer 1",
+  "logo: default placement (add a 'Logo' layer to the PSD to control it)"
+ ],
+ "markers": {
+  "JRCO_FUR_NAME": "Light Grey Fur"
+ },
+ "body": {
+  "name": "PRINT",
+  "material": null
+ },
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 485.75,
+  "y": 284.79,
+  "w": 103.08,
+  "h": 103.08,
+  "rot": 0
+ },
+ "frame": "frame.png"
+}

@@ -1,0 +1,25 @@
+{
+ "name": "Logo Pattern",
+ "product": "Mid Mallet",
+ "w": 992,
+ "h": 620,
+ "pxPerInch": 60.0,
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 460.84,
+  "y": 314.67,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "slots": [],
+ "design": "pattern",
+ "pattern": {
+  "all": "pattern-all.png",
+  "front": "pattern-front.png"
+ },
+ "frame": "frame.png"
+}

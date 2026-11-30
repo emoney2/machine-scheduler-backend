@@ -1,0 +1,21 @@
+{
+ "name": "Exotic",
+ "product": "Wine Tote",
+ "w": 1095,
+ "h": 1236,
+ "pxPerInch": 60.0,
+ "logo": {
+  "x": 516.0,
+  "y": 831.0,
+  "w": 68,
+  "h": 68,
+  "rot": 0
+ },
+ "frame": "frame.png",
+ "design": "exotic",
+ "slots": [],
+ "logoFrom": "wine-tote",
+ "handles": {
+  "mask": "handles.png"
+ }
+}

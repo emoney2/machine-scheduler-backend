@@ -1,0 +1,25 @@
+{
+ "name": "Circle Patch",
+ "product": "Wine Tote",
+ "w": 1095,
+ "h": 1236,
+ "pxPerInch": 60.0,
+ "logo": {
+  "x": 500.0,
+  "y": 815.0,
+  "w": 100,
+  "h": 100,
+  "rot": 0
+ },
+ "frame": "frame.png",
+ "design": "patch",
+ "slots": [],
+ "patch": {
+  "cx": 550,
+  "cy": 865,
+  "r": 71
+ },
+ "handles": {
+  "mask": "handles.png"
+ }
+}

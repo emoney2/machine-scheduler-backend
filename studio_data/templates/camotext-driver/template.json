@@ -1,0 +1,44 @@
+{
+ "name": "Camo Text",
+ "w": 1260,
+ "h": 1050,
+ "logo": {
+  "x": 280.74,
+  "y": 311.64,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "product": "Driver",
+ "pxPerInch": 60,
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "slots": [],
+ "design": "camotext",
+ "camotext": {
+  "cx": 318.5,
+  "cy": 558.2,
+  "len": 739,
+  "thick": 184.2,
+  "rot": 90,
+  "mask": "paint-front.png",
+  "camo": [
+   81.4,
+   100.0,
+   467.6,
+   899.4
+  ]
+ },
+ "logos": [
+  {
+   "x": 908.5,
+   "y": 248.1,
+   "w": 69,
+   "h": 69,
+   "rot": 0
+  }
+ ]
+}

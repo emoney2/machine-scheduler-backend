@@ -1,0 +1,39 @@
+{
+ "name": "Quilted",
+ "product": "Blade",
+ "w": 992,
+ "h": 620,
+ "pxPerInch": 60.0,
+ "design": "quilted",
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 440.9,
+  "y": 321.6,
+  "w": 98.2,
+  "h": 98.2,
+  "rot": 0
+ },
+ "notes": [
+  "Quilted design built from blade"
+ ],
+ "quilt": {
+  "shade": "quilt-shade.png",
+  "stitch": "quilt-stitch.png",
+  "pattern": "Diamond"
+ },
+ "logoFrom": "blade",
+ "quiltAxes": [
+  490
+ ],
+ "pinFan": {
+  "cx": 494,
+  "vy": -658,
+  "ry": 300
+ },
+ "quiltFountainH": 0.7
+}

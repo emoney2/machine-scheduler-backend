@@ -1,0 +1,55 @@
+{
+ "name": "Painted Course",
+ "product": "Mid Mallet",
+ "w": 992,
+ "h": 620,
+ "pxPerInch": 60.0,
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 460.84,
+  "y": 314.67,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "slots": [],
+ "design": "painted",
+ "printed": true,
+ "paint": {
+  "all": "paint-all.png",
+  "front": "paint-front.png"
+ },
+ "paintArea": "front",
+ "logos": [
+  {
+   "x": 212.1,
+   "y": 177.6,
+   "w": 55,
+   "h": 55,
+   "rot": 104.34,
+   "m": [
+    0.9633,
+    -0.0526,
+    -0.0526,
+    1.0409
+   ]
+  },
+  {
+   "x": 721.3,
+   "y": 179.1,
+   "w": 55,
+   "h": 55,
+   "rot": -103.05,
+   "m": [
+    1.0101,
+    0.0518,
+    0.0518,
+    0.9926
+   ]
+  }
+ ],
+ "frame": "frame.png"
+}

@@ -1,0 +1,46 @@
+{
+ "name": "Camo",
+ "product": "Hybrid",
+ "w": 900,
+ "h": 857,
+ "pxPerInch": 60.0,
+ "slots": [
+  {
+   "name": "Camo Base Layer",
+   "mask": "slot-0.png"
+  },
+  {
+   "name": "Camo Mid Layer",
+   "mask": "slot-1.png"
+  },
+  {
+   "name": "Camo Top Layer",
+   "mask": "slot-2.png"
+  }
+ ],
+ "notes": [
+  "ignored hidden: JRCO_FUR_NAME:Light Grey Fur",
+  "ignored hidden: Quilting",
+  "ignored hidden: BASE",
+  "logo: default placement (add a 'Logo' layer to the PSD to control it)"
+ ],
+ "markers": {
+  "JRCO_FUR_NAME": "Light Grey Fur"
+ },
+ "body": {
+  "name": "PRINT",
+  "material": null
+ },
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 207.94,
+  "y": 199.94,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "frame": "frame.png"
+}

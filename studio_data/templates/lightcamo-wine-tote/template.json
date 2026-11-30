@@ -1,0 +1,44 @@
+{
+ "name": "Light Camo",
+ "product": "Wine Tote",
+ "w": 1095,
+ "h": 1236,
+ "pxPerInch": 60.0,
+ "logo": {
+  "x": 516.0,
+  "y": 831.0,
+  "w": 68,
+  "h": 68,
+  "rot": 0
+ },
+ "frame": "frame.png",
+ "printed": true,
+ "slots": [
+  {
+   "name": "White",
+   "mask": "slot-0.png"
+  },
+  {
+   "name": "Light grey",
+   "mask": "slot-1.png"
+  },
+  {
+   "name": "Grey",
+   "mask": "slot-2.png"
+  }
+ ],
+ "design": "stockcamo",
+ "stock": [
+  "#ffffff",
+  "#f3f3f3",
+  "#e7e7e7"
+ ],
+ "stockNames": [
+  "White",
+  "Light grey",
+  "Grey"
+ ],
+ "handles": {
+  "mask": "handles.png"
+ }
+}

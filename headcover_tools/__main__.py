@@ -6,8 +6,9 @@
     python -m headcover_tools bake-prepare "Driver3Draw.psd" ...   then run photoshop/bake_uv.jsx, then
     python -m headcover_tools bake-apply                          (exact side views; see bake.py)
 
-Output goes straight into frontend/public/headcover-studio/ and catalog.json is updated,
-so the new design / proof / swatches show up in the studio after the next frontend build.
+Output goes straight into the backend's studio_data/ folder and catalog.json is updated,
+so the new design / proof / swatches show up in the studio after the next backend deploy.
+(These files are private: never put them back in the frontend's public folder.)
 Needs only numpy + pillow (see requirements-tools.txt).
 """
 import argparse
@@ -16,7 +17,8 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "frontend", "public", "headcover-studio"))
+# Studio data is private now: it lives in the backend (studio_data/) and is served behind a login key.
+DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "studio_data"))
 
 
 def _slug(s):
@@ -37,7 +39,7 @@ def _register(out, key, entry):
 
 def main():
     ap = argparse.ArgumentParser(prog="headcover_tools")
-    ap.add_argument("--out", default=DEFAULT_OUT, help="studio data folder (default: frontend/public/headcover-studio)")
+    ap.add_argument("--out", default=DEFAULT_OUT, help="studio data folder (default: backend studio_data/)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     d = sub.add_parser("add-design", help="design PSD -> template")

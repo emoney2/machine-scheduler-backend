@@ -1,0 +1,25 @@
+{
+ "name": "Exotic",
+ "product": "Mid Mallet",
+ "w": 992,
+ "h": 620,
+ "pxPerInch": 60.0,
+ "design": "exotic",
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 439.8,
+  "y": 303.03,
+  "w": 111.0,
+  "h": 111.0,
+  "rot": 0
+ },
+ "notes": [
+  "Exotic design built from mid-mallet"
+ ],
+ "logoFrom": "mid-mallet"
+}

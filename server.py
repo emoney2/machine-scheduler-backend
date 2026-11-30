@@ -34151,6 +34151,14 @@ _headcover_studio.register_routes(
     logger=logger,
 )
 
+# ─── Headcover Studio data (patterns, proofs, swatches): private, served behind a login key ───
+try:
+    import studio_data as _studio_data
+
+    _studio_data.register_routes(app, login_required=login_required_session)
+except Exception:
+    logger.exception("Studio data routes failed to load")
+
 # ─── Wholesale portal (/portal): club accounts, sign-in links, questionnaire, approvals ───
 try:
     import portal as _portal
