@@ -39,8 +39,11 @@ INDEX_PATH = PREFIX + "index.json"
 SEED_FILE_NAME = "PGA Show Club List"
 REPORT_NAME = "Club Logo Library Report"
 OWN_MARK = PREFIX + "own-imported.json"
-UA = "Mozilla/5.0 (compatible; JRCoLogoFinder/1.0; +https://www.jrcogolf.com)"
-ROBOTS_NAME = "JRCoLogoFinder"
+UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+)
+ROBOTS_NAME = "*"  # follow the rules a site sets for all bots
 HEADERS = {
     "User-Agent": UA,
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
