@@ -444,6 +444,10 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(cand["Black Creek Club"]["others"], ["sgoss@blackcreekclub.com"])
         # a person's name as the company, but a club email address: a pro, not retail
         self.assertTrue(cand["Sean Cain"]["suggest"])
+        self.assertTrue(P.Portal._name_fits("dh@anvilgolf.com", "Doug", "Hardman"))
+        self.assertTrue(P.Portal._name_fits("cnk@aac1.org", "Christina", "Klejka"))
+        self.assertFalse(P.Portal._name_fits("ccullison@biltmoreforestcc.com", "Jon", "Rector"))
+        self.assertFalse(P.Portal._name_fits("golfshop@auduboncc.org", "Ryan", "McGinnis"))
         # the login goes to the person named, not the business office listed first
         gs = cand["Georgia Southern Women's Team"]
         self.assertEqual((gs["email"], gs["others"], gs["billingOnly"], gs["contactFits"]),

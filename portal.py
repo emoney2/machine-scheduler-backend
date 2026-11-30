@@ -1033,7 +1033,9 @@ class Portal:
         if not local or not (f or l):
             return False
         return bool((len(l) >= 3 and l in local) or (len(f) >= 3 and local.startswith(f))
-                    or (f and l and local in (f[0] + l, f + l[0], l + f[0])))
+                    or (f and l and local in (f[0] + l, f + l[0], l + f[0]))
+                    # initials: dh@ for Doug Hardman, cnk@ for Christina Klejka, alvoakmont@ for Annie Vanzant
+                    or (f and l and local[0] == f[0] and l[0] in local[1:3]))
 
     def _row_people(self, d) -> dict:
         """Sort a customer's emails into who gets a login.
@@ -1084,6 +1086,7 @@ class Portal:
                 suggest, why = True, ("Golf club" if looks_club else "Wholesale customer")
             out.append({"company": name, "contact": person_name, "email": email, "others": ppl["others"],
                         "contactFits": ppl["named"] or not person_name, "billingOnly": ppl["billingOnly"],
+                        "billingLogin": bool(email and self.BILLING_INBOX.match(email.split("@")[0])),
                         "city": acct["city"], "state": acct["state"], "lastOrder": last_order,
                         "missing": missing, "suggest": suggest, "why": why, "hasAccount": bool(existing)})
         out.sort(key=lambda r: (not r["suggest"], r["hasAccount"], r["company"].lower()))
