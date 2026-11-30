@@ -542,7 +542,9 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
     @login_required
     def library():
         rows = [
-            {k: v for k, v in r.items() if k != "candidates"} | {"logo_url": f"/api/club-logos/logo/{r['domain']}" if r.get("logo") else None}
+            {k: v for k, v in r.items() if k != "candidates"}
+            | {"logo_url": f"/api/club-logos/logo/{r['domain']}" if r.get("logo") else None,
+               "candidate_count": len(r.get("candidates") or [])}
             for r in load_index().values()
         ]
         rows.sort(key=lambda r: (r.get("status") != "Customer", r.get("name") or r["domain"]))
