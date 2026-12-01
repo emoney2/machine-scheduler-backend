@@ -1031,7 +1031,19 @@ class Portal:
     def _public_map(self) -> dict:
         """Drive file id -> its public picture URL (cached five minutes)."""
         at, m = getattr(self, "_pub_cache", (0.0, None))
-        if m is None or time.time() - at > 300:
+        if m is not None and time.time() - at > 300 and not getattr(self, "_pub_refreshing", False):
+            self._pub_refreshing = True
+
+            def refresh():
+                try:
+                    self._pub_cache = (time.time(), {r["fid"]: r["url"] for r in self.s.all("portal_pictures")})
+                except Exception:
+                    log.exception("[portal] picture list refresh failed")
+                finally:
+                    self._pub_refreshing = False
+            threading.Thread(target=refresh, daemon=True).start()
+            return m
+        if m is None:
             try:
                 m = {r["fid"]: r["url"] for r in self.s.all("portal_pictures")} if hasattr(self.s, "all") else {}
             except Exception:
@@ -1177,11 +1189,31 @@ class Portal:
     URL_IN = re.compile(r"https?://[^\s\"')]+")
 
     def _order_table(self):
-        """Every order row as a dict, cached for two minutes. Images come from the formula view
-        (=IMAGE(...) cells read as blank otherwise)."""
+        """Every order row as a dict. Fresh for five minutes; after that the last copy is served while a new one
+        is read in the background, so a customer never waits on the sheet (only the very first read after a restart)."""
         at, rows = getattr(self, "_orders_cache", (0.0, None))
-        if rows is not None and time.time() - at < 300:
+        if rows is not None:
+            if time.time() - at >= 300 and not getattr(self, "_orders_refreshing", False):
+                self._orders_refreshing = True
+
+                def refresh():
+                    try:
+                        self._load_order_table()
+                    finally:
+                        self._orders_refreshing = False
+                threading.Thread(target=refresh, daemon=True).start()
             return rows
+        return self._load_order_table()
+
+    def warm(self):
+        """Read the order sheet, the Studio's Drive listing and the picture list once, right after a restart."""
+        for step in (self._load_order_table, lambda: self.studio and self.studio.sessions(), self._public_map):
+            try:
+                step()
+            except Exception:
+                log.exception("[portal] warm up step failed")
+
+    def _load_order_table(self):
         values = []
         if self.read_orders:
             try:
@@ -1189,7 +1221,12 @@ class Portal:
             except Exception:
                 log.exception("[portal] reading orders failed")
         formulas = []
-        if self.read_orders and values:
+        # The formula view is only needed when pictures exist only as =IMAGE(...) formulas (the Image column
+        # normally has the plain Drive link), so it's usually skipped: one sheet read instead of two.
+        heads0 = [str(h or "").strip().lower() for h in (values[0] if values else [])]
+        img0 = [i for i, h in enumerate(heads0) if h in self.ORDER_COLS["image"]]
+        has_links = any(i < len(r) and self._image_ref(r[i]) for r in values[1:200] for i in img0)
+        if self.read_orders and values and not has_links:
             try:
                 formulas = self.read_orders("FORMULA") or []
             except TypeError:
@@ -1932,6 +1969,8 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
                     read_directory=read_directory, sync_customer=sync_customer, studio=studio,
                     read_orders=read_orders)
     app.extensions["jrco_portal"] = portal
+    if supabase:   # not in tests: read the sheet and Drive once now, so the first customer after a restart doesn't wait
+        threading.Thread(target=portal.warm, daemon=True).start()
     bp = Blueprint("portal", __name__)
     db_lock = threading.Lock()
 

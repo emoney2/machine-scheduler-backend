@@ -47,7 +47,26 @@ class StudioLink:
                 return out
 
     def sessions(self) -> list:
-        """Every saved session that has a customer copy: [{number, club, updated, count, sessionId, thumbId, proofId}]."""
+        """Every saved session that has a customer copy: [{number, club, updated, count, sessionId, thumbId, proofId}].
+        Once read, the last copy is served while a fresh one loads in the background."""
+        at, rows = self._cache
+        if rows is not None:
+            if time.time() - at >= CACHE_SECONDS and not getattr(self, "_refreshing", False):
+                self._refreshing = True
+
+                def refresh():
+                    try:
+                        self._load()
+                    except Exception:
+                        if self.log:
+                            self.log.exception("[portal] studio refresh failed")
+                    finally:
+                        self._refreshing = False
+                threading.Thread(target=refresh, daemon=True).start()
+            return rows
+        return self._load()
+
+    def _load(self) -> list:
         with self._lock:
             at, rows = self._cache
             if rows is not None and time.time() - at < CACHE_SECONDS:
