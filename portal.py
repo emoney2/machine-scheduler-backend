@@ -614,6 +614,7 @@ class Portal:
         out["logos"] = [self._logo_public(c, l) for l in (c.get("logos") or [])]
         out["primaryLogo"] = c.get("primary_logo") or (out["logos"][0]["id"] if out["logos"] else None)
         out["needsAccount"] = self.needs_account(c)
+        out["minQty"] = self.min_qty(c)
         return out
 
     @staticmethod
@@ -1087,7 +1088,26 @@ class Portal:
             raise PortalError("Not found.", 404)
         return self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))[0]
 
-    MIN_QTY = 6
+    MIN_QTY = 12          # new customers: at least 12 of each product per design
+    OLD_MIN_QTY = 6       # what the portal asked before; customers already here keep it (set on their club)
+
+    def min_qty(self, club) -> int:
+        try:
+            v = int((club or {}).get("min_qty") or 0)
+        except (TypeError, ValueError):
+            v = 0
+        return v if v > 0 else self.MIN_QTY
+
+    def set_min_qty(self, club_id, n):
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Not found.", 404)
+        try:
+            n = max(1, min(int(n), 500))
+        except (TypeError, ValueError):
+            raise PortalError("Type a number.")
+        self.s.update("portal_clubs", club_id, {"min_qty": n})
+        return self._admin_club(self.s.get("portal_clubs", id=club_id))
     REACTIONS = ("love", "change", "drop")
 
     def _design_pages(self, club, d):
@@ -1246,11 +1266,12 @@ class Portal:
             if not kept and pages:   # proofs sent before product pictures existed can still be approved as a whole
                 raise PortalError("Pick at least one product to order.")
             # what they keep as is needs a quantity; a design they want changed can come with one or not
-            short = [x for x in kept if x["qty"] < self.MIN_QTY and (x["reaction"] == "love" or x["qty"] > 0)]
+            low = self.min_qty(club)
+            short = [x for x in kept if x["qty"] < low and (x["reaction"] == "love" or x["qty"] > 0)]
             if kept and not any(x["reaction"] == "love" for x in kept) and pages:
                 raise PortalError("Pick at least one design you love as is to order it, or send your changes.")
             if short:
-                raise PortalError(f"Each product needs at least {self.MIN_QTY}. Check {short[0]['product']}.")
+                raise PortalError(f"Each product needs at least {low}. Check {short[0]['product']}.")
         elif not note and not any(x["note"] or x["reaction"] in ("change", "drop") for x in lines):
             raise PortalError("Tell us what you'd like changed.")
         details = {"items": lines, "neededBy": needed, "reason": clean(reason, 200)}
@@ -2258,6 +2279,13 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_club_designs(club_id):
         return ok(portal.admin_club_designs(club_id))
+
+    @bp.route("/api/portal/admin/club/min-qty", methods=["POST"])
+    @login_required
+    @handle
+    def admin_club_min_qty():
+        b = body()
+        return ok({"club": portal.set_min_qty(b.get("clubId"), b.get("minQty"))})
 
     @bp.route("/api/portal/club/account", methods=["POST"])
     @handle

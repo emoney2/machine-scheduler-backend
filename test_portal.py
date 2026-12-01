@@ -778,3 +778,12 @@ class ProspectTests(unittest.TestCase):
         self.assertEqual(len(alerts()), 1)
         self.assertTrue(alerts()[0]["payload"]["newAccount"])
         self.assertEqual(p.admin_open_designs()["designs"][0]["status"], "approved")
+
+
+class MinimumTests(unittest.TestCase):
+    def test_new_clubs_need_12_old_ones_keep_theirs(self):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+        self.assertEqual(p.min_qty(club), 12)
+        self.assertEqual(p.set_min_qty(club["id"], 6)["minQty"], 6)
+        self.assertEqual(p.min_qty(p.s.get("portal_clubs", id=club["id"])), 6)
