@@ -962,8 +962,8 @@ class Portal:
     def _club_sessions(self, club):
         if not self.studio:
             return []
-        names = self._studio_names(club)
-        return [r for r in self.studio.sessions() if any(names_match(r["club"], n) for n in names)]
+        names = tuple(self._studio_names(club))
+        return [r for r in self.studio.sessions() if self._is_club(names, r["club"])]
 
     def _file_link(self, club, number, kind):
         ser = self.file_ser if kind == "proof" else self.pic_ser   # the PDF link expires; pictures stay put
@@ -1277,9 +1277,19 @@ class Portal:
         except Exception:
             return 0
 
+    def _is_club(self, names, company) -> bool:
+        """names_match, remembered: the same few hundred company names are checked on every page view."""
+        memo = getattr(self, "_match_memo", None)
+        if memo is None or len(memo) > 200_000:
+            memo = self._match_memo = {}
+        key = (names, company)
+        if key not in memo:
+            memo[key] = any(names_match(company, n) for n in names)
+        return memo[key]
+
     def _club_orders(self, club):
-        names = self._studio_names(club)
-        return [r for r in self._order_table() if any(names_match(str(r["company"]), n) for n in names)]
+        names = tuple(self._studio_names(club))
+        return [r for r in self._order_table() if self._is_club(names, str(r["company"]))]
 
     def orders(self, m) -> dict:
         """{'open': [...], 'past': [...]} newest first. Customers see Ordered or Shipped, never our internal stages."""
