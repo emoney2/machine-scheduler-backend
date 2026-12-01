@@ -508,11 +508,17 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             old = (drive.files().list(q=q, fields="files(id)", pageSize=1, supportsAllDrives=True,
                                       includeItemsFromAllDrives=True).execute().get("files") or [])
             if old:
-                drive.files().update(fileId=old[0]["id"], media_body=MediaIoBaseUpload(io.BytesIO(raw), mimetype="image/jpeg"),
+                fid = old[0]["id"]
+                drive.files().update(fileId=fid, media_body=MediaIoBaseUpload(io.BytesIO(raw), mimetype="image/jpeg"),
                                      supportsAllDrives=True).execute()
             else:
                 res = upload_bytes(io.BytesIO(raw), f"Order {number} 3D.jpg", "image/jpeg", _folder_id(drive, PICTURES_FOLDER))
-                drive.files().update(fileId=res["id"], body={"appProperties": {"jrOrder3d": number}}, supportsAllDrives=True).execute()
+                fid = res["id"]
+                drive.files().update(fileId=fid, body={"appProperties": {"jrOrder3d": number}}, supportsAllDrives=True).execute()
+            # let the Client Portal show it right away instead of at its next Drive listing
+            portal = app.extensions.get("jrco_portal")
+            if portal is not None and getattr(portal, "studio", None) is not None and hasattr(portal.studio, "_order3d"):
+                portal.studio._order3d[number] = fid
             return jsonify({"ok": True})
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] order picture failed")
