@@ -685,7 +685,7 @@ class DesignPageTests(unittest.TestCase):
         club = p.s.get("portal_clubs", id=m["club_id"])
         url = a["products"][1]["url"]
         kind = url.split("/design-file/")[1].split("?")[0].split("/")[2]
-        content, mime, _ = p.design_file(club["id"], "D2001", kind, url.split("t=")[1])
+        content, mime, _ = p.design_file(club["id"], "D2001", kind, url.split("t=")[1].split("&")[0])
         self.assertEqual((mime, content[-3:]), ("image/jpeg", b"pa1"))
         # each open is logged for Justin; previews aren't
         p.design_opened(m, "D2001"); p.design_opened(m, "D2001")
