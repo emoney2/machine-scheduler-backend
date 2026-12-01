@@ -615,6 +615,8 @@ class Portal:
         out["primaryLogo"] = c.get("primary_logo") or (out["logos"][0]["id"] if out["logos"] else None)
         out["needsAccount"] = self.needs_account(c)
         out["minQty"] = self.min_qty(c)
+        out["minRules"] = self.rules_for(c)
+        out["flexMin"] = self.flex_min(c)
         return out
 
     @staticmethod
@@ -1088,24 +1090,60 @@ class Portal:
             raise PortalError("Not found.", 404)
         return self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))[0]
 
-    MIN_QTY = 12          # new customers: at least 12 of each product per design
-    OLD_MIN_QTY = 6       # what the portal asked before; customers already here keep it (set on their club)
+    # Standard minimums (new customers): at least 6 of each product and 12 of a design; custom art at least
+    # 12 of each product and 24 of the design. A club with its own number (existing customers) just needs that
+    # many of each product, with no design total.
+    MIN_QTY = 6
+    RULES = {"product": 6, "design": 12, "customProduct": 12, "customDesign": 24}
 
-    def min_qty(self, club) -> int:
+    def flex_min(self, club):
         try:
             v = int((club or {}).get("min_qty") or 0)
         except (TypeError, ValueError):
             v = 0
-        return v if v > 0 else self.MIN_QTY
+        return v if v > 0 else None
+
+    def min_qty(self, club) -> int:
+        """The smallest quantity of one product this club can order (for messages)."""
+        return self.flex_min(club) or self.RULES["product"]
+
+    def rules_for(self, club) -> dict:
+        n = self.flex_min(club)
+        if n:
+            return {"product": n, "design": 0, "customProduct": n, "customDesign": 0, "flexible": True}
+        return {**self.RULES, "flexible": False}
+
+    def short_of_minimums(self, club, pages, lines):
+        """The first quantity rule an order breaks, as a sentence, or None. Only lines with a quantity count."""
+        r = self.rules_for(club)
+        custom = {pg["letter"]: len(pg.get("products") or []) <= 1 for pg in pages}
+        names = {pg["letter"]: pg.get("name") or f"Design {pg['letter']}" for pg in pages}
+        by = {}
+        for x in lines:
+            if x["reaction"] == "drop" or (x["reaction"] != "love" and x["qty"] <= 0):
+                continue
+            by.setdefault(x["letter"], []).append(x)
+        for letter, xs in by.items():
+            c = custom.get(letter, False)
+            each, total = (r["customProduct"], r["customDesign"]) if c else (r["product"], r["design"])
+            low = next((x for x in xs if x["qty"] < each), None)
+            if low:
+                return f"{names.get(letter, letter)} {low['product']}: at least {each} of each product."
+            if sum(x["qty"] for x in xs) < total:
+                return f"{names.get(letter, letter)}: at least {total} in total for this design."
+        return None
 
     def set_min_qty(self, club_id, n):
         club = self.s.get("portal_clubs", id=club_id)
         if not club:
             raise PortalError("Not found.", 404)
-        try:
-            n = max(1, min(int(n), 500))
-        except (TypeError, ValueError):
-            raise PortalError("Type a number.")
+        if n in (None, "", 0, "0"):
+            n = None
+        else:
+            try:
+                n = max(1, min(int(n), 500))
+            except (TypeError, ValueError):
+                raise PortalError("Type a number, or leave it empty for the standard minimums.")
         self.s.update("portal_clubs", club_id, {"min_qty": n})
         return self._admin_club(self.s.get("portal_clubs", id=club_id))
     REACTIONS = ("love", "change", "drop")
@@ -1266,12 +1304,11 @@ class Portal:
             if not kept and pages:   # proofs sent before product pictures existed can still be approved as a whole
                 raise PortalError("Pick at least one product to order.")
             # what they keep as is needs a quantity; a design they want changed can come with one or not
-            low = self.min_qty(club)
-            short = [x for x in kept if x["qty"] < low and (x["reaction"] == "love" or x["qty"] > 0)]
             if kept and not any(x["reaction"] == "love" for x in kept) and pages:
                 raise PortalError("Pick at least one design you love as is to order it, or send your changes.")
+            short = self.short_of_minimums(club, pages, kept)
             if short:
-                raise PortalError(f"Each product needs at least {low}. Check {short[0]['product']}.")
+                raise PortalError(short)
         elif not note and not any(x["note"] or x["reaction"] in ("change", "drop") for x in lines):
             raise PortalError("Tell us what you'd like changed.")
         details = {"items": lines, "neededBy": needed, "reason": clean(reason, 200)}

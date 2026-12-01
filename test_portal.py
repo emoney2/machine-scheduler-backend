@@ -769,7 +769,7 @@ class ProspectTests(unittest.TestCase):
         self.assertEqual(me["step"], "dashboard")
         self.assertTrue(me["club"]["needsAccount"])
         alerts = lambda: [a for a in p.s.find("portal_alerts") if a["kind"] == "design_approved"]
-        p.review_design(m, "D3001", "approve", "", [{"letter": "A", "product": "Driver", "reaction": "love", "qty": 12}])
+        p.review_design(m, "D3001", "approve", "", [{"letter": "A", "product": "Driver", "reaction": "love", "qty": 24}])
         self.assertEqual(alerts(), [])   # held until they fill in shipping, billing and tax
         od = {x["number"]: x for x in p.admin_open_designs()["designs"]}
         self.assertEqual(od["D3001"]["status"], "account")
@@ -781,9 +781,20 @@ class ProspectTests(unittest.TestCase):
 
 
 class MinimumTests(unittest.TestCase):
-    def test_new_clubs_need_12_old_ones_keep_theirs(self):
+    def test_standard_and_flexible_minimums(self):
         p, out = make()
         club = p.studio_company_sent("Lakeside Golf Club")
-        self.assertEqual(p.min_qty(club), 12)
-        self.assertEqual(p.set_min_qty(club["id"], 6)["minQty"], 6)
-        self.assertEqual(p.min_qty(p.s.get("portal_clubs", id=club["id"])), 6)
+        pages = [{"letter": "A", "name": "Camo", "products": [{"product": "Driver"}, {"product": "Fairway"}]},
+                 {"letter": "B", "name": "Bushes", "products": [{"product": "Driver"}]}]
+        L = lambda letter, product, q, r="love": {"letter": letter, "product": product, "qty": q, "reaction": r}
+        short = lambda lines: p.short_of_minimums(club, pages, lines)
+        self.assertIsNone(short([L("A", "Driver", 6), L("A", "Fairway", 6)]))            # 6 + 6 of a design
+        self.assertIn("12 in total", short([L("A", "Driver", 6)]))
+        self.assertIn("at least 6", short([L("A", "Driver", 4), L("A", "Fairway", 8)]))
+        self.assertIsNone(short([L("B", "Driver", 12), L("B", "Valuables Pouch", 12)]))  # custom: 12s, 24 total
+        self.assertIn("24 in total", short([L("B", "Driver", 12)]))
+        self.assertIn("at least 12", short([L("B", "Driver", 18), L("B", "Fairway", 6)]))
+        self.assertIsNone(short([L("A", "Driver", 0, "change")]))                         # changes without a count
+        club = p.set_min_qty(club["id"], 4) and p.s.get("portal_clubs", id=club["id"])   # an existing customer
+        self.assertIsNone(p.short_of_minimums(club, pages, [L("A", "Driver", 4), L("B", "Driver", 4)]))
+        self.assertEqual(p.set_min_qty(club["id"], "")["flexMin"], None)
