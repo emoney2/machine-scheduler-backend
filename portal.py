@@ -613,7 +613,13 @@ class Portal:
         out["account"] = {k: v for k, v in acct.items() if k not in ("fileBase64",)}
         out["logos"] = [self._logo_public(c, l) for l in (c.get("logos") or [])]
         out["primaryLogo"] = c.get("primary_logo") or (out["logos"][0]["id"] if out["logos"] else None)
+        out["needsAccount"] = self.needs_account(c)
         return out
+
+    @staticmethod
+    def needs_account(club) -> bool:
+        """A company we added from the Studio that has no wholesale account yet (no shipping, billing or tax form)."""
+        return bool(club) and not club.get("directory_company") and not club.get("account_submitted_at")
 
     def _logo_public(self, club, logo):
         t = self.logo_ser.dumps({"c": club["id"], "l": logo["id"]})
@@ -1055,9 +1061,13 @@ class Portal:
                             key=lambda v: v.get("created_at") or "") if club else []
             by = people.get((opened[-1] if opened else {}).get("member_id")) or {}
             status = (last or {}).get("status") or ("updated" if mine else "waiting")
+            if status == "approved" and ((last or {}).get("details") or {}).get("waitingOnAccount"):
+                status = "account"
             out.append({
                 "number": d["number"], "company": d["club"], "count": d["count"], "sent": d["updated"],
-                "club": {"id": club["id"], "name": club["name"]} if club else None,
+                "club": {"id": club["id"], "name": club["name"],
+                         "people": len([x for x in people.values() if x.get("club_id") == club["id"] and x["status"] != "removed"]),
+                         "needsAccount": self.needs_account(club)} if club else None,
                 "status": "approved" if status == "approved" else status,
                 "note": (last or {}).get("note") or "",
                 "opens": len(opened),
@@ -1237,13 +1247,41 @@ class Portal:
         elif not note and not any(x["note"] or x["reaction"] in ("change", "drop") for x in lines):
             raise PortalError("Tell us what you'd like changed.")
         details = {"items": lines, "neededBy": needed, "reason": clean(reason, 200)}
+        hold = action == "approve" and self.needs_account(club)   # they fill in shipping, billing and tax next
+        if hold:
+            details["waitingOnAccount"] = True
         self.s.insert("portal_design_reviews", {
             "club_id": club["id"], "design_no": number, "version": d["updated"],
             "status": "approved" if action == "approve" else "changes", "note": note, "member_id": m["id"],
             "details": details})
-        self._alert("design_approved" if action == "approve" else "design_changes", club, m,
-                    {"designNo": number, "note": note, "count": d["count"], **details})
+        if not hold:
+            self._alert("design_approved" if action == "approve" else "design_changes", club, m,
+                        {"designNo": number, "note": note, "count": d["count"], **details})
         return self.designs(m)
+
+    def order_account(self, m, account) -> dict:
+        """Shipping, billing and tax, asked right after a new company approves its first order.
+        Files it like the wholesale form (Directory), then sends Justin the approvals that were waiting on it."""
+        club = self._my_club(m)
+        if not self.needs_account(club):
+            return self.me(m)
+        acct = self._clean_account(account or {}, m, club["name"])
+        stored = {k: v for k, v in acct.items() if k != "fileBase64"}
+        club = self.s.update("portal_clubs", club["id"], {
+            "account": stored, "account_submitted_at": iso(), "directory_company": club["name"],
+            "city": club.get("city") or acct["city"], "state": club.get("state") or acct["state"]}) or club
+        self._send_account(acct)
+        for r in self.s.find("portal_design_reviews", club_id=club["id"]):
+            det = r.get("details") or {}
+            if r.get("status") != "approved" or not det.get("waitingOnAccount"):
+                continue
+            det = {**det, "waitingOnAccount": False}
+            self.s.update("portal_design_reviews", r["id"], {"details": det})
+            sess = next((x for x in self._club_sessions(club) if x["number"] == r["design_no"]), {})
+            who = self.s.get("portal_members", id=r.get("member_id")) or m
+            self._alert("design_approved", club, who, {"designNo": r["design_no"], "note": r.get("note") or "",
+                                                         "count": sess.get("count"), "newAccount": True, **det})
+        return self.me(m)
 
     # ── the club's orders, from the Production Orders sheet ──
     ORDER_COLS = {
@@ -1712,6 +1750,43 @@ class Portal:
             made.append({"company": name, "email": email, "others": ppl["others"]})
         return {"created": made, "skipped": skipped}
 
+    def studio_company_sent(self, name):
+        """Designs went out from the Studio: make sure the company is in the portal, so they're ready to share.
+        A company already in the Directory is an existing customer (no account form); a new one fills it in when they order."""
+        name = clean(name, 120)
+        if not name or len(name) < 3:
+            return None
+        for c in self.s.find("portal_clubs"):
+            if c["status"] in ("approved", "pending") and self._is_club(tuple(self._studio_names(c)), name):
+                return c
+        directory = self._directory_match(name, None, None)
+        return self.s.insert("portal_clubs", {
+            "name": name, "name_key": club_key(name), "status": "approved", "approved_at": iso(),
+            "account": {}, "logos": [], "interests": [], "buy_seasons": [],
+            "studio_name": name, "directory_company": (directory or {}).get("company"),
+        })
+
+    def admin_add_person(self, club_id, first, last, email):
+        """Justin gives someone at a company a login. Nothing is emailed; they sign in with their email when he sends the link."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        email = norm_email(email)
+        if not email:
+            raise PortalError("Add their email.")
+        existing = self._active_or_latest(email)
+        if existing and existing["status"] != "removed" and existing.get("club_id"):
+            if existing["club_id"] == club["id"]:
+                raise PortalError("They're already on this club.")
+            raise PortalError("That email is already on another club.")
+        fields = {"club_id": club["id"], "status": "invited", "joined_via": "admin",
+                  "first_name": clean(first, 60) or None, "last_name": clean(last, 60) or None}
+        if existing and existing["status"] == "new" and not existing.get("club_id"):
+            self.s.update("portal_members", existing["id"], fields)
+        else:
+            self.s.insert("portal_members", {"email": email, "session_version": 1, **fields})
+        return self._admin_club(self.s.get("portal_clubs", id=club["id"]))
+
     def set_studio_name(self, club_id, name):
         club = self.s.get("portal_clubs", id=club_id)
         if not club:
@@ -1842,6 +1917,9 @@ class Portal:
                 subj = f"{club['name']} approved {p.get('designNo')}" + (f": {total} pieces" if total else "")
                 line = (f"{html.escape(who)} approved design <b>{no}</b> for <b>{cname}</b> and wants to order. "
                         "Confirm it with them and enter the order.")
+                if p.get("newAccount"):
+                    line += ("<br>They're a new customer. Their shipping, billing and tax exempt form came in with this "
+                             "and went to the Directory.")
             else:
                 subj = f"{club['name']} wants changes to {p.get('designNo')}"
                 line = (f"{html.escape(who)} asked for changes to design <b>{no}</b> for <b>{cname}</b>."
@@ -2171,6 +2249,27 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_club_designs(club_id):
         return ok(portal.admin_club_designs(club_id))
+
+    @bp.route("/api/portal/club/account", methods=["POST"])
+    @handle
+    def club_account():
+        return ok({"me": portal.order_account(current_member(), body().get("account"))})
+
+    @bp.route("/api/portal/admin/club/from-studio", methods=["POST"])
+    @login_required
+    @handle
+    def admin_club_from_studio():
+        c = portal.studio_company_sent(body().get("name"))
+        if not c:
+            raise PortalError("Add the company name.")
+        return ok({"club": portal._admin_club(c)})
+
+    @bp.route("/api/portal/admin/club/person", methods=["POST"])
+    @login_required
+    @handle
+    def admin_club_person():
+        b = body()
+        return ok({"club": portal.admin_add_person(b.get("clubId"), b.get("firstName"), b.get("lastName"), b.get("email"))})
 
     @bp.route("/api/portal/admin/open-designs", methods=["GET"])
     @login_required

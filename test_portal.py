@@ -736,3 +736,43 @@ class DesignPageTests(unittest.TestCase):
         # changes: a note on any product is enough
         ds = p.review_design(m, "D2001", "changes", "", [{"letter": "A", "product": "Mallet", "reaction": "change", "note": "Bigger logo"}])
         self.assertEqual(ds[0]["status"], "changes")
+
+
+class ProspectTests(unittest.TestCase):
+    def test_studio_company_then_account_at_order(self):
+        p, out = make()
+
+        class FakeStudio:
+            rows = [{"number": "D3001", "club": "Bulle Rock Golf Club", "count": 1, "updated": "2026-12-01T10:00:00Z",
+                     "thumbId": "t3", "proofId": "p3", "orders": {},
+                     "pictures": [{"id": "x0", "batch": "1", "letter": "A", "product": "Driver", "name": "Rock", "base": True}]}]
+
+            def sessions(self):
+                return self.rows
+
+            def download(self, fid):
+                return b"\xff\xd8\xff " + fid.encode()
+
+        p.studio = FakeStudio()
+        club = p.studio_company_sent("Bulle Rock Golf Club")
+        self.assertIsNotNone(club)
+        self.assertEqual(p.studio_company_sent("Bulle Rock Golf Club")["id"], club["id"])   # once only
+        self.assertTrue(p.needs_account(club))
+        p.admin_add_person(club["id"], "Sam", "Rock", "sam@bullerock.com")
+        with self.assertRaises(P.PortalError):
+            p.admin_add_person(club["id"], "Sam", "Rock", "sam@bullerock.com")
+        m, me = signin(p, out, "sam@bullerock.com")
+        me = p.save_profile(m, PROFILE)
+        m = fresh(p, m["id"])
+        self.assertEqual(me["step"], "dashboard")
+        self.assertTrue(me["club"]["needsAccount"])
+        alerts = lambda: [a for a in p.s.find("portal_alerts") if a["kind"] == "design_approved"]
+        p.review_design(m, "D3001", "approve", "", [{"letter": "A", "product": "Driver", "reaction": "love", "qty": 12}])
+        self.assertEqual(alerts(), [])   # held until they fill in shipping, billing and tax
+        od = {x["number"]: x for x in p.admin_open_designs()["designs"]}
+        self.assertEqual(od["D3001"]["status"], "account")
+        me = p.order_account(m, ACCOUNT)
+        self.assertFalse(me["club"]["needsAccount"])
+        self.assertEqual(len(alerts()), 1)
+        self.assertTrue(alerts()[0]["payload"]["newAccount"])
+        self.assertEqual(p.admin_open_designs()["designs"][0]["status"], "approved")

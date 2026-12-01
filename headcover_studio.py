@@ -689,6 +689,12 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                 res = upload_bytes(io.BytesIO(pdf), name, "application/pdf", _folder_id(drive, SHARES_FOLDER))
                 drive.files().update(fileId=res["id"], body={"appProperties": {"jrShare": token, "club": club}},
                                      supportsAllDrives=True).execute()
+            portal = app.extensions.get("jrco_portal")
+            if portal and club:   # the company is ready in the Client Portal as soon as its designs are
+                try:
+                    portal.studio_company_sent(club)
+                except Exception:
+                    logger.exception("[headcover-studio] adding %s to the portal failed", club)
             return jsonify({"ok": True, "pages": len(pages)})
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] share failed")
