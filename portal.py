@@ -1053,6 +1053,10 @@ class Portal:
             if d.get("orders"):
                 continue
             club = next((c for c, n in names if self._is_club(n, d["club"])), None)
+            if not club:   # sent before companies were added on their own
+                club = self.studio_company_sent(d["club"])
+                if club:
+                    names.append((club, tuple(self._studio_names(club))))
             cid = club["id"] if club else None
             mine = sorted([r for r in reviews if r["design_no"] == d["number"] and r.get("club_id") == cid],
                           key=lambda r: r.get("created_at") or "") if club else []
@@ -1750,11 +1754,13 @@ class Portal:
             made.append({"company": name, "email": email, "others": ppl["others"]})
         return {"created": made, "skipped": skipped}
 
+    TEST_NAMES = re.compile(r"^(test|testing|demo|sample|jr|jr & co\.?|jr&co)\b", re.I)
+
     def studio_company_sent(self, name):
         """Designs went out from the Studio: make sure the company is in the portal, so they're ready to share.
         A company already in the Directory is an existing customer (no account form); a new one fills it in when they order."""
         name = clean(name, 120)
-        if not name or len(name) < 3:
+        if not name or len(name) < 4 or self.TEST_NAMES.match(name):
             return None
         for c in self.s.find("portal_clubs"):
             if c["status"] in ("approved", "pending") and self._is_club(tuple(self._studio_names(c)), name):
