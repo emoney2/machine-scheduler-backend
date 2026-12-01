@@ -130,3 +130,15 @@ insert into storage.buckets (id, name, public) values ('portal-pictures', 'porta
 -- Round 7: companies with their own patterns see their flat layouts instead of 3D
 alter table portal_clubs add column if not exists show_flats boolean default false;
 update portal_clubs set show_flats = true where name ilike 'Ow&Co%';
+
+-- Round 8: log each time a club opens a design sent for approval
+create table if not exists portal_design_views (
+  id uuid primary key default gen_random_uuid(),
+  club_id uuid not null,
+  member_id uuid,
+  design_no text not null,
+  version text,
+  created_at timestamptz not null default now()
+);
+create index if not exists portal_design_views_club on portal_design_views(club_id);
+alter table portal_design_views enable row level security;

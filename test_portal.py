@@ -687,6 +687,12 @@ class DesignPageTests(unittest.TestCase):
         kind = url.split("/design-file/")[1].split("?")[0].split("/")[2]
         content, mime, _ = p.design_file(club["id"], "D2001", kind, url.split("t=")[1])
         self.assertEqual((mime, content[-3:]), ("image/jpeg", b"pa1"))
+        # each open is logged for Justin; previews aren't
+        p.design_opened(m, "D2001"); p.design_opened(m, "D2001")
+        p.design_opened({**m, "preview": True}, "D2001")
+        log = p.admin_club_designs(m["club_id"])["designs"][0]
+        self.assertEqual((log["opens"], log["opensThisVersion"]), (2, 2))
+        self.assertTrue(log["lastBy"])
         # approving needs a quantity of at least 6 on what they keep
         items = [{"letter": "A", "product": "Driver", "reaction": "love", "qty": 24},
                  {"letter": "A", "product": "Fairway", "reaction": "change", "qty": 4, "note": "Darker green"},

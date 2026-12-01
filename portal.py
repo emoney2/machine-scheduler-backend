@@ -997,6 +997,42 @@ class Portal:
             })
         return out
 
+    def design_opened(self, m, number) -> None:
+        """Log each time someone at the club opens a design (Justin's previews don't count)."""
+        if m.get("preview"):
+            return
+        club = self._my_club(m)
+        d = next((x for x in self._club_sessions(club) if x["number"] == str(number)), None)
+        if not d:
+            raise PortalError("That design isn't here anymore.", 404)
+        self.s.insert("portal_design_views", {"club_id": club["id"], "member_id": m["id"],
+                                              "design_no": d["number"], "version": d["updated"]})
+
+    def admin_club_designs(self, club_id) -> dict:
+        """Every design sent to the club, with how many times they opened it and who opened it last."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        views = self.s.find("portal_design_views", club_id=club["id"])
+        people = {r["id"]: r for r in self.s.find("portal_members", club_id=club["id"])}
+        out = []
+        for d in self._club_sessions(club):
+            mine = sorted([v for v in views if v["design_no"] == d["number"]], key=lambda v: v.get("created_at") or "")
+            last = mine[-1] if mine else None
+            by = people.get((last or {}).get("member_id")) or {}
+            who = sorted({f"{(people.get(v['member_id']) or {}).get('first_name') or ''} "
+                          f"{(people.get(v['member_id']) or {}).get('last_name') or ''}".strip() for v in mine} - {""})
+            out.append({
+                "number": d["number"], "updated": d["updated"], "count": d["count"],
+                "thumbUrl": self._pic_url(d["thumbId"], self._file_link(club, d["number"], "thumb")) if d.get("thumbId") else None,
+                "opens": len(mine),
+                "opensThisVersion": len([v for v in mine if v.get("version") == d["updated"]]),
+                "lastOpened": (last or {}).get("created_at"),
+                "lastBy": f"{by.get('first_name') or ''} {by.get('last_name') or ''}".strip() or None,
+                "people": who,
+            })
+        return {"designs": out}
+
     MIN_QTY = 6
     REACTIONS = ("love", "change", "drop")
 
@@ -2081,6 +2117,18 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def designs():
         return ok({"designs": portal.designs(current_member())})
+
+    @bp.route("/api/portal/designs/<number>/opened", methods=["POST"])
+    @handle
+    def design_opened(number):
+        portal.design_opened(current_member(), number)
+        return ok()
+
+    @bp.route("/api/portal/admin/club/<club_id>/designs", methods=["GET"])
+    @login_required
+    @handle
+    def admin_club_designs(club_id):
+        return ok(portal.admin_club_designs(club_id))
 
     @bp.route("/api/portal/designs/<number>/review", methods=["POST"])
     @handle
