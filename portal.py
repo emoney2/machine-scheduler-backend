@@ -1480,7 +1480,9 @@ class Portal:
     def _order_image_link(self, club, number):
         t = self.pic_ser.dumps({"c": club["id"], "o": number})
         safe_no = urllib.parse.quote(number, safe="")
-        return f"{self.api_url}/api/portal/order-image/{club['id']}/{safe_no}?t={t}"
+        # flats get their own link, so a browser that saved the 3D picture for this order doesn't keep showing it
+        flat = "&v=flat" if club.get("show_flats") else ""
+        return f"{self.api_url}/api/portal/order-image/{club['id']}/{safe_no}?t={t}{flat}"
 
     def order_image(self, club_id, number, token):
         data = self._read_link(token)
