@@ -585,9 +585,9 @@ class OrderTests(unittest.TestCase):
         self.assertFalse(P.Portal.is_back("Blade"))
         self.assertEqual(r["open"][0]["status"], "production")     # Sewing
         self.assertNotIn("dueDate", r["open"][0])                  # no promised ship dates
-        # the sheet's Image column is the flat cut layout: customers never get it
-        self.assertIsNone(r["open"][0]["imageUrl"])
-        self.assertIsNone(r["past"][0]["imageUrl"])
+        # no Studio design behind these orders: the picture from the sheet
+        self.assertEqual(r["open"][0]["imageUrl"], "https://cdn.shopify.com/s/files/gator.png")
+        self.assertIn("/api/portal/order-image/", r["past"][0]["imageUrl"])
         # nobody sees another club's orders
         self.assertNotIn("141", [o["number"] for o in r["open"] + r["past"]])
         # reorder goes to Justin, nothing to the customer
