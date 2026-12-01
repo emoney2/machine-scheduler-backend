@@ -290,6 +290,18 @@
    "source": "p23@2408,1060"
   },
   {
+   "id": "classic-leather-pine-green",
+   "name": "Pine Green",
+   "line": "Classic Leather",
+   "origin": "USA",
+   "kind": "material",
+   "hex": "#1c3f37",
+   "solid": true,
+   "tile": "classic-leather-pine-green.jpg",
+   "tileInches": 2.1,
+   "source": "added: Luscious Pine (LeatherWks)"
+  },
+  {
    "id": "classic-leather-robins-egg",
    "name": "Robins Egg",
    "line": "Classic Leather",
