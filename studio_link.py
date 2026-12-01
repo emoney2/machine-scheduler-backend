@@ -59,6 +59,19 @@ class StudioLink:
                 tok = (f.get("appProperties") or {}).get("jrShare")
                 if tok:
                     shares[tok] = f
+            pics = {}   # session key -> pictures from its newest save only
+            pic_id = self._folder(drive, getattr(hs, "PICTURES_FOLDER", "StudioPictures"))
+            for f in self._files(drive, pic_id) if pic_id else []:
+                ap = f.get("appProperties") or {}
+                k = ap.get("jrPicFor")
+                if not k:
+                    continue
+                pics.setdefault(k, []).append({"id": f["id"], "batch": ap.get("jrBatch", ""), "letter": ap.get("jrLetter", ""),
+                                               "product": ap.get("jrProduct", ""), "name": ap.get("jrName", ""),
+                                               "base": ap.get("jrBase") == "1"})
+            for k, lst in pics.items():
+                newest = max(p["batch"] for p in lst)
+                pics[k] = [p for p in lst if p["batch"] == newest]
             thumbs = {}
             for f in files:
                 t = (f.get("appProperties") or {}).get("jrThumbFor")
@@ -76,6 +89,7 @@ class StudioLink:
                 rows.append({"number": number, "club": ap.get("club", ""), "count": int(ap.get("count") or 0),
                              "updated": max(f.get("modifiedTime") or "", share.get("modifiedTime") or ""),
                              "sessionId": f["id"], "thumbId": thumbs.get(number), "proofId": share["id"],
+                             "pictures": pics.get(ap.get("jrSessionKey") or "", []),
                              "orders": {k[4:]: v for k, v in ap.items() if k.startswith("ord_")}})
             rows.sort(key=lambda r: r["updated"], reverse=True)
             self._cache = (time.time(), rows)

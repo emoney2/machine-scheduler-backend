@@ -81,6 +81,11 @@ ROLES = ["Director of Golf", "Head Pro", "Assistant Pro", "Merchandiser / Buyer"
 MANAGER_ROLES = {"Director of Golf", "Head Pro", "GM"}
 CLUB_TYPES = ["Private", "Public / daily fee", "Resort", "Semi-private", "Municipal"]
 HOLES = ["9", "18", "27", "36+"]
+# The Studio's products in the order a club thinks about them (woods, then putters, then the rest).
+STUDIO_PRODUCT_ORDER = ["Driver", "Fairway", "Hybrid", "Utility", "Blade", "Long Neck Blade", "Mallet", "Mid Mallet",
+                        "Center Shafted Mallet", "Round Mallet", "DF3 Mallet", "Barrel", "Alignment Stick Cover",
+                        "Zipper Pouch", "Valuables Pouch", "Range Finder Case", "Yardage Book Holder", "Scorecard Holder",
+                        "Wine Tote"]
 PRODUCTS = ["Driver", "Fairway", "Hybrid", "Blade Putter", "Mallet Putter", "Mid Mallet", "Center Shaft Mallet",
             "DF3 Mallet", "Barrel", "Alignment Stick Cover", "Zipper Pouch", "Valuables Pouch", "Wine Tote",
             "Yardage Book Holder", "Towels", "Needlepoint Belts"]
@@ -938,6 +943,8 @@ class Portal:
             by = people.get((last or {}).get("member_id")) or {}
             out.append({
                 "number": d["number"], "updated": d["updated"], "count": d["count"],
+                "pages": self._design_pages(club, d),
+                "details": (last or {}).get("details") or None,
                 "ordered": bool(d.get("orders")),
                 "thumbUrl": self._file_link(club, d["number"], "thumb") if d.get("thumbId") else None,
                 "proofUrl": self._file_link(club, d["number"], "proof"),
@@ -950,35 +957,86 @@ class Portal:
             })
         return out
 
+    MIN_QTY = 6
+    REACTIONS = ("love", "change", "drop")
+
+    def _design_pages(self, club, d):
+        """One page per design in the proof (A, B, C...), each with its picture on every product the Studio drew.
+        The product it was sent on comes first. Custom art only has its own product (others can be asked for)."""
+        pages = {}
+        for pic in d.get("pictures") or []:
+            pg = pages.setdefault(pic["letter"] or "A", {"letter": pic["letter"] or "A", "name": "", "baseProduct": "", "products": []})
+            if pic["base"]:
+                pg["baseProduct"], pg["name"] = pic["product"], pic["name"] or pg["name"]
+            pg["name"] = pg["name"] or pic["name"]
+            pg["products"].append({"product": pic["product"], "base": pic["base"],
+                                   "url": self._file_link(club, d["number"], f"pic-{pic['id']}")})
+        order = {p: i for i, p in enumerate(STUDIO_PRODUCT_ORDER)}
+        for pg in pages.values():
+            pg["products"].sort(key=lambda x: (not x["base"], order.get(x["product"], 99), x["product"]))
+        return sorted(pages.values(), key=lambda pg: (len(pg["letter"]), pg["letter"]))
+
     def design_file(self, club_id, number, kind, token):
         try:
             data = self.file_ser.loads(token or "", max_age=LOGO_LINK_HOURS * 3600)
         except (BadSignature, SignatureExpired):
             raise PortalError("Link expired. Reopen the portal.", 403)
-        if data != {"c": club_id, "n": number, "k": kind} or kind not in ("thumb", "proof"):
+        if data != {"c": club_id, "n": number, "k": kind} or not (kind in ("thumb", "proof") or kind.startswith("pic-")):
             raise PortalError("Not found.", 404)
         club = self.s.get("portal_clubs", id=club_id)
         d = next((x for x in self._club_sessions(club or {}) if x["number"] == number), None) if club else None
+        if kind.startswith("pic-"):
+            fid = kind[4:] if any(p["id"] == kind[4:] for p in (d or {}).get("pictures") or []) else None
+            if not fid:
+                raise PortalError("Not found.", 404)
+            return self.studio.download(fid), "image/jpeg", club
         fid = (d or {}).get("thumbId" if kind == "thumb" else "proofId")
         if not fid:
             raise PortalError("Not found.", 404)
         return self.studio.download(fid), ("image/jpeg" if kind == "thumb" else "application/pdf"), club
 
-    def review_design(self, m, number, action, note) -> list:
+    def review_design(self, m, number, action, note, items=None, needed_by=None, reason=None) -> list:
+        """The club's answer on a proof. items: one per design page and product they looked at:
+        {letter, product, reaction: love|change|drop, qty, note}. 'Approve and order' needs a quantity
+        (at least MIN_QTY) on everything they kept; 'Send changes' needs at least one note."""
         club = self._my_club(m)
         if action not in ("approve", "changes"):
             raise PortalError("Unknown choice.")
         note = clean(note, 2000)
-        if action == "changes" and not note:
-            raise PortalError("Tell us what you'd like changed.")
         d = next((x for x in self._club_sessions(club) if x["number"] == number), None)
         if not d:
             raise PortalError("We couldn't find that design.", 404)
+        pages = self._design_pages(club, d)
+        names = {pg["letter"]: pg["name"] for pg in pages}
+        lines = []
+        for it in (items or [])[:200]:
+            if not isinstance(it, dict):
+                continue
+            product = clean(it.get("product"), 60)
+            if not product:
+                continue
+            reaction = it.get("reaction") if it.get("reaction") in self.REACTIONS else "love"
+            letter = clean(it.get("letter"), 4)
+            lines.append({"letter": letter, "design": names.get(letter, ""), "product": product, "reaction": reaction,
+                          "qty": max(0, min(self._qty(it.get("qty")), 100000)), "note": clean(it.get("note"), 1000),
+                          "asked": bool(it.get("asked"))})
+        kept = [x for x in lines if x["reaction"] != "drop"]
+        needed = _parse_date(needed_by) if needed_by else None
+        if action == "approve":
+            if not kept and pages:   # proofs sent before product pictures existed can still be approved as a whole
+                raise PortalError("Pick at least one product to order.")
+            short = [x for x in kept if x["qty"] < self.MIN_QTY]
+            if short:
+                raise PortalError(f"Each product needs at least {self.MIN_QTY}. Check {short[0]['product']}.")
+        elif not note and not any(x["note"] or x["reaction"] in ("change", "drop") for x in lines):
+            raise PortalError("Tell us what you'd like changed.")
+        details = {"items": lines, "neededBy": needed, "reason": clean(reason, 200)}
         self.s.insert("portal_design_reviews", {
             "club_id": club["id"], "design_no": number, "version": d["updated"],
-            "status": "approved" if action == "approve" else "changes", "note": note, "member_id": m["id"]})
+            "status": "approved" if action == "approve" else "changes", "note": note, "member_id": m["id"],
+            "details": details})
         self._alert("design_approved" if action == "approve" else "design_changes", club, m,
-                    {"designNo": number, "note": note, "count": d["count"]})
+                    {"designNo": number, "note": note, "count": d["count"], **details})
         return self.designs(m)
 
     # ── the club's orders, from the Production Orders sheet ──
@@ -1493,15 +1551,33 @@ class Portal:
         elif kind in ("design_approved", "design_changes"):
             no = html.escape(p.get("designNo") or "")
             if kind == "design_approved":
-                subj = f"{club['name']} approved {p.get('designNo')}"
-                line = f"{html.escape(who)} approved design <b>{no}</b> for <b>{cname}</b>."
+                total = sum(x.get("qty") or 0 for x in p.get("items") or [] if x.get("reaction") != "drop")
+                subj = f"{club['name']} approved {p.get('designNo')}" + (f": {total} pieces" if total else "")
+                line = (f"{html.escape(who)} approved design <b>{no}</b> for <b>{cname}</b> and wants to order. "
+                        "Confirm it with them and enter the order.")
             else:
                 subj = f"{club['name']} wants changes to {p.get('designNo')}"
-                line = (f"{html.escape(who)} asked for changes to design <b>{no}</b> for <b>{cname}</b>:"
-                        f'<br><span style="display:block;margin-top:10px;padding:12px 14px;background:#f4f4f2;border-left:3px solid #000">'
-                        f"{html.escape(p.get('note') or '')}</span>"
+                line = (f"{html.escape(who)} asked for changes to design <b>{no}</b> for <b>{cname}</b>."
                         "<br>Open it in the Headcover Studio by its number, make the changes and save. "
                         "The new version shows up in their portal on its own.")
+            if p.get("note"):
+                line += (f'<span style="display:block;margin-top:10px;padding:12px 14px;background:#f4f4f2;border-left:3px solid #000">'
+                         f"{html.escape(p['note'])}</span>")
+            work = p.get("items") or []
+            if work:
+                cell = 'style="padding:7px 8px;border-bottom:1px solid #e6e6e3;text-align:left;vertical-align:top"'
+                word = {"love": "Keep", "change": "Change", "drop": "Not for us"}
+                body_rows = "".join(
+                    f"<tr><td {cell}>{html.escape((x.get('letter') or '') + (' ' + x['design'] if x.get('design') else ''))}</td>"
+                    f"<td {cell}>{html.escape(x.get('product') or '')}{' (asked for)' if x.get('asked') else ''}</td>"
+                    f"<td {cell}>{word.get(x.get('reaction'), '')}</td>"
+                    f"<td {cell}>{'' if x.get('reaction') == 'drop' else (x.get('qty') or '')}</td>"
+                    f"<td {cell}>{html.escape(x.get('note') or '')}</td></tr>" for x in work)
+                line += (f'<table style="border-collapse:collapse;width:100%;margin-top:14px;font-size:14px">'
+                         f"<tr><th {cell}>Design</th><th {cell}>Product</th><th {cell}>Choice</th><th {cell}>Qty</th><th {cell}>Note</th></tr>"
+                         f"{body_rows}</table>")
+            if p.get("neededBy"):
+                rows += [("Needed by", p["neededBy"] + (f" ({p['reason']})" if p.get("reason") else ""))]
         elif kind == "reorder":
             subj = f"Reorder from {club['name']}: {p.get('quantity')} x {p.get('design') or p.get('orderNo')}"
             line = (f"{html.escape(who)} at <b>{cname}</b> wants to reorder <b>{html.escape(p.get('design') or '')}</b> "
@@ -1785,7 +1861,8 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def design_review(number):
         b = body()
-        return ok({"designs": portal.review_design(current_member(), number, b.get("action"), b.get("note"))})
+        return ok({"designs": portal.review_design(current_member(), number, b.get("action"), b.get("note"),
+                                                    b.get("items"), b.get("neededBy"), b.get("reason"))})
 
     @bp.route("/api/portal/design-file/<club_id>/<number>/<kind>", methods=["GET"])
     def design_file(club_id, number, kind):

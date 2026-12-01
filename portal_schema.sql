@@ -118,3 +118,6 @@ alter table portal_design_reviews enable row level security;
 
 -- Round 4: clubs created from the Directory (existing customers)
 alter table portal_clubs add column if not exists imported_at timestamptz;
+
+-- Round 5: what a club chose on a proof (per product: keep / change / not for us, quantity, note; needed-by date)
+alter table portal_design_reviews add column if not exists details jsonb;

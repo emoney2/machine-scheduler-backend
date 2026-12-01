@@ -61,6 +61,9 @@ def _safe_name(name):
     return re.sub(r'[\\/:*?"<>|]+', " ", name or "").strip() or "Untitled"
 MAX_SESSION_BYTES = 40 * 1024 * 1024
 SHARES_FOLDER = "CustomerShares"
+# Each sent design drawn on every product, for the Client Portal's product buttons. appProperties:
+# jrPicFor (the session key), jrBatch (save time: only the newest batch counts), jrLetter, jrProduct, jrName, jrBase.
+PICTURES_FOLDER = "StudioPictures"
 CRASH_FOLDER = "StudioCrashReports"   # tablet crash breadcrumbs, one small JSON per report
 SHARE_TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,48}$")
 FOLDER_MIME = "application/vnd.google-apps.folder"
@@ -426,6 +429,43 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             return jsonify({"ok": True, "number": number})
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] design number failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
+    @app.route("/api/headcover-studio/design-picture", methods=["POST"])
+    @login_required
+    def headcover_studio_design_picture():
+        """One picture of a sent design on one product (small JPEG). The same session + letter + product is
+        replaced in place, so a resend never piles up copies."""
+        key = (request.form.get("key") or "").strip()
+        letter = (request.form.get("letter") or "").strip()[:4]
+        product = (request.form.get("product") or "").strip()[:60]
+        batch = re.sub(r"[^0-9]", "", request.form.get("batch") or "")[:16]
+        f = request.files.get("file")
+        raw = f.read() if f else b""
+        if not key or not product or not batch or raw[:3] != b"\xff\xd8\xff" or len(raw) > 1_500_000:
+            return jsonify({"error": "Bad picture."}), 400
+        props = {"jrPicFor": key, "jrBatch": batch, "jrLetter": letter, "jrProduct": product,
+                 "jrName": (request.form.get("name") or "").strip()[:80], "jrBase": "1" if request.form.get("base") == "1" else "0"}
+        try:
+            from googleapiclient.http import MediaIoBaseUpload
+            drive = get_drive()
+            esc = lambda v: v.replace("\\", "\\\\").replace("'", "\\'")
+            q = (f"appProperties has {{ key='jrPicFor' and value='{esc(key)}' }} and "
+                 f"appProperties has {{ key='jrLetter' and value='{esc(letter)}' }} and "
+                 f"appProperties has {{ key='jrProduct' and value='{esc(product)}' }} and trashed = false")
+            old = (drive.files().list(q=q, fields="files(id)", pageSize=1, supportsAllDrives=True,
+                                      includeItemsFromAllDrives=True).execute().get("files") or [])
+            if old:
+                drive.files().update(fileId=old[0]["id"], body={"appProperties": props},
+                                     media_body=MediaIoBaseUpload(io.BytesIO(raw), mimetype="image/jpeg"),
+                                     supportsAllDrives=True).execute()
+            else:
+                res = upload_bytes(io.BytesIO(raw), f"{_safe_name(product)} {letter} – {key[:8]}.jpg", "image/jpeg",
+                                   _folder_id(drive, PICTURES_FOLDER))
+                drive.files().update(fileId=res["id"], body={"appProperties": props}, supportsAllDrives=True).execute()
+            return jsonify({"ok": True})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] design picture failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
 
     @app.route("/api/headcover-studio/studio-session", methods=["POST"])

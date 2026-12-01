@@ -626,3 +626,58 @@ class PreviewTests(unittest.TestCase):
         p.PREVIEW_MINUTES = 0
         with self.assertRaises(P.PortalError):
             p.member_from_session(token)
+
+
+class DesignPageTests(unittest.TestCase):
+    founder_club = PortalTests.founder_club
+
+    def test_pages_products_and_work_order(self):
+        p, out = make()
+
+        class FakeStudio:
+            rows = [{"number": "D2001", "club": "Succession GC", "count": 2, "updated": "2026-12-01T10:00:00Z",
+                     "sessionId": "s1", "thumbId": "t1", "proofId": "p1", "orders": {},
+                     "pictures": [
+                         {"id": "pa1", "batch": "9", "letter": "A", "product": "Fairway", "name": "Camo", "base": False},
+                         {"id": "pa0", "batch": "9", "letter": "A", "product": "Driver", "name": "Camo", "base": True},
+                         {"id": "pa2", "batch": "9", "letter": "A", "product": "Mallet", "name": "Camo", "base": False},
+                         {"id": "pb0", "batch": "9", "letter": "B", "product": "Blade", "name": "Hole 7 art", "base": True},
+                     ]}]
+
+            def sessions(self):
+                return self.rows
+
+            def download(self, fid):
+                return b"\xff\xd8\xff " + fid.encode()
+
+        p.studio = FakeStudio()
+        m = self.founder_club(p, out)
+        d = p.designs(m)[0]
+        self.assertEqual([pg["letter"] for pg in d["pages"]], ["A", "B"])
+        a = d["pages"][0]
+        self.assertEqual((a["name"], a["baseProduct"]), ("Camo", "Driver"))
+        self.assertEqual([x["product"] for x in a["products"]], ["Driver", "Fairway", "Mallet"])   # sent product first
+        club = p.s.get("portal_clubs", id=m["club_id"])
+        url = a["products"][1]["url"]
+        kind = url.split("/design-file/")[1].split("?")[0].split("/")[2]
+        content, mime, _ = p.design_file(club["id"], "D2001", kind, url.split("t=")[1])
+        self.assertEqual((mime, content[-3:]), ("image/jpeg", b"pa1"))
+        # approving needs a quantity of at least 6 on what they keep
+        items = [{"letter": "A", "product": "Driver", "reaction": "love", "qty": 24},
+                 {"letter": "A", "product": "Fairway", "reaction": "change", "qty": 4, "note": "Darker green"},
+                 {"letter": "B", "product": "Blade", "reaction": "drop"}]
+        with self.assertRaises(P.PortalError):
+            p.review_design(m, "D2001", "approve", "", items, "2027-03-15", "Member-guest")
+        items[1]["qty"] = 12
+        ds = p.review_design(m, "D2001", "approve", "Ship to the shop", items, "2027-03-15", "Member-guest")
+        self.assertEqual(ds[0]["status"], "approved")
+        self.assertEqual(ds[0]["details"]["neededBy"], "2027-03-15")
+        mail = [x for x in out.sent if x["to"] == ADMIN and "approved D2001" in x["subject"]][-1]
+        self.assertIn("36 pieces", mail["subject"])                       # 24 + 12, the dropped blade not counted
+        for bit in ("Darker green", "Not for us", "Hole 7 art", "2027-03-15", "Member-guest"):
+            self.assertIn(bit, mail["html"])
+        with self.assertRaises(P.PortalError):   # nothing kept
+            p.review_design(m, "D2001", "approve", "", [{"letter": "A", "product": "Driver", "reaction": "drop"}])
+        # changes: a note on any product is enough
+        ds = p.review_design(m, "D2001", "changes", "", [{"letter": "A", "product": "Mallet", "reaction": "change", "note": "Bigger logo"}])
+        self.assertEqual(ds[0]["status"], "changes")
