@@ -121,3 +121,8 @@ alter table portal_clubs add column if not exists imported_at timestamptz;
 
 -- Round 5: what a club chose on a proof (per product: keep / change / not for us, quantity, note; needed-by date)
 alter table portal_design_reviews add column if not exists details jsonb;
+
+-- Round 6: customer pictures (3D renders) served from a public bucket under unguessable names
+create table if not exists portal_pictures (fid text primary key, url text not null, created_at timestamptz default now());
+alter table portal_pictures enable row level security;
+insert into storage.buckets (id, name, public) values ('portal-pictures', 'portal-pictures', true) on conflict (id) do update set public = true;

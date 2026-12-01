@@ -606,6 +606,8 @@ class OrderTests(unittest.TestCase):
         club_id = p.me(fresh(p, m["id"]))["club"]["id"]
         content, mime = p.order_image(club_id, "101", link.split("t=", 1)[1])
         self.assertIn(b"3Dfileid", content)
+        # after its first view the picture is served from the public picture network, not this server
+        self.assertTrue(p.orders(fresh(p, m["id"]))["past"][0]["imageUrl"].startswith("https://cdn.example/"))
         # a towel has no 3D, so it keeps its picture
         self.assertTrue(P.Portal.HEADCOVER.search("Quilted Driver Front"))
         self.assertFalse(P.Portal.HEADCOVER.search("Printed Towel"))

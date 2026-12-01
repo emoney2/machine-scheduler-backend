@@ -40,6 +40,7 @@ import base64
 import datetime as _dt
 import difflib
 import hashlib
+import hmac
 import html
 import logging
 import os
@@ -70,6 +71,7 @@ LOGO_LINK_HOURS = 24
 MAX_LOGO_BYTES = 8 * 1024 * 1024
 MAX_LOGOS = 12
 MAX_TAX_FILE_BYTES = int(4.5 * 1024 * 1024)
+PICTURE_BUCKET = "portal-pictures"
 LOGO_BUCKET = "portal-logos"
 LOGO_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/svg+xml": "svg", "image/webp": "webp",
               "application/pdf": "pdf"}
@@ -275,6 +277,20 @@ class MemoryStore:
     def get_file(self, path):
         return self.files.get(path, (None, None))
 
+    def upsert(self, table, row, key):
+        for r in self.t.get(table, []):
+            if r.get(key) == row.get(key):
+                r.update(row)
+                return dict(r)
+        return self.insert(table, row)
+
+    def all(self, table):
+        return self.find(table)
+
+    def put_public(self, path, data, mime):
+        self.files["public/" + path] = (data, mime)
+        return f"https://cdn.example/{path}"
+
 
 class SupabaseStore:
     def __init__(self, client):
@@ -300,6 +316,26 @@ class SupabaseStore:
 
     def put_file(self, path, data, mime):
         self.c.storage.from_(LOGO_BUCKET).upload(path, data, {"content-type": mime, "upsert": "true"})
+
+    def upsert(self, table, row, key):
+        data = self.c.table(table).upsert(row, on_conflict=key).execute().data
+        return data[0] if data else None
+
+    def all(self, table):
+        out, start = [], 0
+        while True:
+            rows = self.c.table(table).select("*").range(start, start + 999).execute().data or []
+            out += rows
+            if len(rows) < 1000:
+                return out
+            start += 1000
+
+    def put_public(self, path, data, mime):
+        """Customer-facing pictures (3D renders only) go in a public bucket under an unguessable name, so the
+        browser gets them straight from Supabase's image network instead of through this small server."""
+        self.c.storage.from_(PICTURE_BUCKET).upload(path, data, {"content-type": mime, "upsert": "true",
+                                                                 "cache-control": "86400"})
+        return self.c.storage.from_(PICTURE_BUCKET).get_public_url(path).rstrip("?")
 
     def get_file(self, path):
         try:
@@ -390,6 +426,7 @@ class Portal:
         self.file_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-design-file")
         # Pictures get links that stay the same from visit to visit, so the browser keeps them (fast pages).
         self.pic_ser = URLSafeSerializer(secret, salt="jrco-portal-picture")
+        self.secret = secret
         self.logo_url = f"{self.portal_url}/brand/jr-logo-white-128.png"
         self.session_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-session")
         self.link_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-decision")
@@ -949,7 +986,7 @@ class Portal:
                 "pages": self._design_pages(club, d),
                 "details": (last or {}).get("details") or None,
                 "ordered": bool(d.get("orders")),
-                "thumbUrl": self._file_link(club, d["number"], "thumb") if d.get("thumbId") else None,
+                "thumbUrl": self._pic_url(d["thumbId"], self._file_link(club, d["number"], "thumb")) if d.get("thumbId") else None,
                 "proofUrl": self._file_link(club, d["number"], "proof"),
                 "status": (last or {}).get("status") or ("ordered" if d.get("orders") else "updated" if mine else "waiting"),
                 "note": (last or {}).get("note") or "",
@@ -973,7 +1010,7 @@ class Portal:
                 pg["baseProduct"], pg["name"] = pic["product"], pic["name"] or pg["name"]
             pg["name"] = pg["name"] or pic["name"]
             pg["products"].append({"product": pic["product"], "base": pic["base"],
-                                   "url": self._file_link(club, d["number"], f"pic-{pic['id']}")})
+                                   "url": self._pic_url(pic["id"], self._file_link(club, d["number"], f"pic-{pic['id']}"))})
         order = {p: i for i, p in enumerate(STUDIO_PRODUCT_ORDER)}
         for pg in pages.values():
             pg["products"].sort(key=lambda x: (not x["base"], order.get(x["product"], 99), x["product"]))
@@ -990,6 +1027,33 @@ class Portal:
             raise PortalError("Link expired. Reopen the portal.", 403)
 
     PIC_DIR = "/tmp/jrco-portal-pictures"
+
+    def _public_map(self) -> dict:
+        """Drive file id -> its public picture URL (cached five minutes)."""
+        at, m = getattr(self, "_pub_cache", (0.0, None))
+        if m is None or time.time() - at > 300:
+            try:
+                m = {r["fid"]: r["url"] for r in self.s.all("portal_pictures")} if hasattr(self.s, "all") else {}
+            except Exception:
+                log.exception("[portal] picture list failed")
+                m = m or {}
+            self._pub_cache = (time.time(), m)
+        return m
+
+    def _publish(self, fid, got):
+        if not hasattr(self.s, "put_public") or fid in self._public_map():
+            return
+        try:
+            name = hmac.new(self.secret.encode(), fid.encode(), hashlib.sha256).hexdigest()[:40]
+            url = self.s.put_public(f"{name}.jpg" if "jpeg" in got[1] else f"{name}.png", got[0], got[1])
+            self.s.upsert("portal_pictures", {"fid": fid, "url": url}, "fid")
+            self._public_map()[fid] = url
+        except Exception:
+            log.exception("[portal] picture publish failed")
+
+    def _pic_url(self, fid, fallback):
+        """The fast public copy when there is one; otherwise this server's link (which makes the public copy)."""
+        return self._public_map().get(fid) or fallback
 
     def _picture_bytes(self, fid, fetch):
         """A Drive picture from memory, then this server's disk (a day), then Drive. Keeps pages quick."""
@@ -1021,6 +1085,7 @@ class Portal:
         cache[fid] = got
         while sum(len(b) for b, _ in cache.values()) > 30_000_000 and len(cache) > 1:
             cache.popitem(last=False)
+        self._publish(fid, got)
         return got
 
     def design_file(self, club_id, number, kind, token):
@@ -1241,7 +1306,7 @@ class Portal:
                 pics = [p for p in d.get("pictures") or [] if p["letter"] == letter]
                 pic = next((p for p in pics if p["base"]), pics[0] if pics else None)
                 if pic:
-                    found[str(order_no).strip()] = self._file_link(club, d["number"], f"pic-{pic['id']}")
+                    found[str(order_no).strip()] = self._pic_url(pic["id"], self._file_link(club, d["number"], f"pic-{pic['id']}"))
         return found
 
     HEADCOVER = re.compile(r"\b(driver|fairway|hybrid|utility|blade|mallet|putter|barrel)\b", re.I)
@@ -1276,7 +1341,7 @@ class Portal:
                 # Customers only ever see headcovers in 3D: the Studio design's picture, or the 3D picture made from
                 # the order's flat. Towels, belts and the like have no 3D, so they keep the sheet's picture.
                 "imageUrl": pictures.get(number) or (
-                    self._order_image_link(club, number) if number in made3d
+                    self._pic_url(made3d[number], self._order_image_link(club, number)) if number in made3d
                     else None if self.HEADCOVER.search(str(r["product"] or ""))
                     else self._order_image_link(club, number) if ref and ref[0] == "drive"
                     else ref[1] if ref else None),
