@@ -83,7 +83,7 @@ CLUB_TYPES = ["Private", "Public / daily fee", "Resort", "Semi-private", "Munici
 HOLES = ["9", "18", "27", "36+"]
 # The Studio's products in the order a club thinks about them (woods, then putters, then the rest).
 STUDIO_PRODUCT_ORDER = ["Driver", "Fairway", "Hybrid", "Utility", "Blade", "Long Neck Blade", "Mallet", "Mid Mallet",
-                        "Center Shafted Mallet", "Round Mallet", "DF3 Mallet", "Barrel", "Alignment Stick Cover",
+                        "Center Shaft Mallet", "Center Shafted Mallet", "Round Mallet", "DF3 Mallet", "Barrel", "Alignment Stick Cover",
                         "Zipper Pouch", "Valuables Pouch", "Range Finder Case", "Yardage Book Holder", "Scorecard Holder",
                         "Wine Tote"]
 PRODUCTS = ["Driver", "Fairway", "Hybrid", "Blade Putter", "Mallet Putter", "Mid Mallet", "Center Shaft Mallet",
