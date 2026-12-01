@@ -1245,7 +1245,10 @@ class Portal:
         if action == "approve":
             if not kept and pages:   # proofs sent before product pictures existed can still be approved as a whole
                 raise PortalError("Pick at least one product to order.")
-            short = [x for x in kept if x["qty"] < self.MIN_QTY]
+            # what they keep as is needs a quantity; a design they want changed can come with one or not
+            short = [x for x in kept if x["qty"] < self.MIN_QTY and (x["reaction"] == "love" or x["qty"] > 0)]
+            if kept and not any(x["reaction"] == "love" for x in kept) and pages:
+                raise PortalError("Pick at least one design you love as is to order it, or send your changes.")
             if short:
                 raise PortalError(f"Each product needs at least {self.MIN_QTY}. Check {short[0]['product']}.")
         elif not note and not any(x["note"] or x["reaction"] in ("change", "drop") for x in lines):
