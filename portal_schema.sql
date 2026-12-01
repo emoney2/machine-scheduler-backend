@@ -142,3 +142,7 @@ create table if not exists portal_design_views (
 );
 create index if not exists portal_design_views_club on portal_design_views(club_id);
 alter table portal_design_views enable row level security;
+
+-- Round 9: minimum per product per design, per club (empty = the new-customer minimum, 12)
+alter table portal_clubs add column if not exists min_qty int;
+update portal_clubs set min_qty = 6 where min_qty is null and (directory_company is not null or account_submitted_at is not null);
