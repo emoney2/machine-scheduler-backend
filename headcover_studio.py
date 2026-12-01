@@ -475,7 +475,17 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         if not re.fullmatch(r"[A-Za-z0-9_-]{10,80}", file_id or ""):
             return jsonify({"error": "Bad file id."}), 400
         try:
-            png = art_preview(_download(get_drive(), file_id))
+            drive = get_drive()
+            # Drive's own 1600px copy: no resizing here, so this server stays free for everyone else
+            meta = drive.files().get(fileId=file_id, fields="thumbnailLink,mimeType", supportsAllDrives=True).execute()
+            link = meta.get("thumbnailLink")
+            if link:
+                sized = re.sub(r"=s\d+$", "=s1600", link) if re.search(r"=s\d+$", link) else link + "=s1600"
+                resp, content = drive._http.request(sized)
+                if int(resp.status) == 200 and content:
+                    return app.response_class(content, mimetype=resp.get("content-type", "image/jpeg"),
+                                              headers={"Cache-Control": "private, max-age=3600"})
+            png = art_preview(_download(drive, file_id))
         except Exception:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] order flat get failed")
             return jsonify({"error": "That picture couldn't be loaded from Drive."}), 502
