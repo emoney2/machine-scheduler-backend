@@ -1299,6 +1299,7 @@ class Portal:
         """Past and open orders whose flat can become a 3D picture in the Studio: one club, or every club."""
         clubs = ([self.s.get("portal_clubs", id=club_id)] if club_id
                  else [c for c in self.s.find("portal_clubs") if c["status"] == "approved"])
+        clubs = [c for c in clubs if c and not c.get("show_flats")]   # they see their own flats
         made3d = self._order_3d_ids()
         out, seen = [], set()
         for club in filter(None, clubs):
@@ -1367,8 +1368,9 @@ class Portal:
 
     def _orders_for(self, club) -> dict:
         out = {"open": [], "past": []}
-        pictures = self._studio_3d_by_order(club)
-        made3d = self._order_3d_ids()
+        flats = bool(club.get("show_flats"))   # their own patterns: our 3D would be wrong, so their flats
+        pictures = {} if flats else self._studio_3d_by_order(club)
+        made3d = {} if flats else self._order_3d_ids()
         for r in self._club_orders(club):
             number = str(r["number"]).strip()
             if not number or self.is_back(r["product"]):
@@ -1389,8 +1391,8 @@ class Portal:
                 # the order's flat. Towels, belts and the like have no 3D, so they keep the sheet's picture.
                 "imageUrl": pictures.get(number) or (
                     self._pic_url(made3d[number], self._order_image_link(club, number)) if number in made3d
-                    else None if self.HEADCOVER.search(str(r["product"] or ""))
-                    else self._order_image_link(club, number) if ref and ref[0] == "drive"
+                    else None if not flats and self.HEADCOVER.search(str(r["product"] or ""))
+                    else self._pic_url(ref[1], self._order_image_link(club, number)) if ref and ref[0] == "drive"
                     else ref[1] if ref else None),
             }
             out["past" if done else "open"].append(item)
@@ -1410,10 +1412,11 @@ class Portal:
             raise PortalError("Not found.", 404)
         club = self.s.get("portal_clubs", id=club_id)
         row = next((r for r in self._club_orders(club) if str(r["number"]).strip() == number), None) if club else None
-        three_d = self._order_3d_ids().get(number) if row else None
+        flats = bool((club or {}).get("show_flats"))
+        three_d = self._order_3d_ids().get(number) if row and not flats else None
         ref = ("drive", three_d) if three_d else self._image_ref((row or {}).get("image"))
         if (not ref or ref[0] != "drive" or not self.studio
-                or (not three_d and self.HEADCOVER.search(str((row or {}).get("product") or "")))):   # never a headcover flat
+                or (not three_d and not flats and self.HEADCOVER.search(str((row or {}).get("product") or "")))):   # no headcover flats
             raise PortalError("Not found.", 404)
         got = self._picture_bytes(ref[1], lambda i: self.studio.image(i) if hasattr(self.studio, "image") else None)
         if not got:
@@ -1829,7 +1832,16 @@ class Portal:
     def _admin_club(self, c):
         out = self._public_club(c)
         out["ship_to"] = {"city": c.get("city"), "state": c.get("state")}
+        out["showFlats"] = bool(c.get("show_flats"))
         return out
+
+    def set_show_flats(self, club_id, on):
+        """Companies with their own patterns (Ow&Co) see their flat layouts; everyone else sees 3D."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Not found.", 404)
+        self.s.update("portal_clubs", club_id, {"show_flats": bool(on)})
+        return self._admin_club(self.s.get("portal_clubs", id=club_id))
 
     def decide(self, alert_id, action, by="justin") -> dict:
         a = self.s.get("portal_alerts", id=alert_id)
@@ -2146,6 +2158,13 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_import():
         return ok(portal.import_customers(body().get("companies") or []))
+
+    @bp.route("/api/portal/admin/club/show-flats", methods=["POST"])
+    @login_required
+    @handle
+    def admin_show_flats():
+        b = body()
+        return ok({"club": portal.set_show_flats(b.get("clubId"), b.get("on"))})
 
     @bp.route("/api/portal/admin/club/studio-name", methods=["POST"])
     @login_required

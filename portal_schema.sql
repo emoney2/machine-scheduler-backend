@@ -126,3 +126,7 @@ alter table portal_design_reviews add column if not exists details jsonb;
 create table if not exists portal_pictures (fid text primary key, url text not null, created_at timestamptz default now());
 alter table portal_pictures enable row level security;
 insert into storage.buckets (id, name, public) values ('portal-pictures', 'portal-pictures', true) on conflict (id) do update set public = true;
+
+-- Round 7: companies with their own patterns see their flat layouts instead of 3D
+alter table portal_clubs add column if not exists show_flats boolean default false;
+update portal_clubs set show_flats = true where name ilike 'Ow&Co%';
