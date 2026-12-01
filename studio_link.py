@@ -17,7 +17,7 @@ import time
 
 import headcover_studio as hs
 
-CACHE_SECONDS = 60
+CACHE_SECONDS = 300   # Drive listings; new proofs show up within five minutes
 
 
 class StudioLink:

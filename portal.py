@@ -56,7 +56,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 from flask import Blueprint, Response, jsonify, request
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from itsdangerous import BadSignature, SignatureExpired, URLSafeSerializer, URLSafeTimedSerializer
 
 log = logging.getLogger("portal")
 
@@ -388,6 +388,8 @@ class Portal:
         self.sync_customer = sync_customer
         self.studio = studio   # studio_link.StudioLink: the Headcover Studio sessions in Drive
         self.file_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-design-file")
+        # Pictures get links that stay the same from visit to visit, so the browser keeps them (fast pages).
+        self.pic_ser = URLSafeSerializer(secret, salt="jrco-portal-picture")
         self.logo_url = f"{self.portal_url}/brand/jr-logo-white-128.png"
         self.session_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-session")
         self.link_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-decision")
@@ -927,7 +929,8 @@ class Portal:
         return [r for r in self.studio.sessions() if any(names_match(r["club"], n) for n in names)]
 
     def _file_link(self, club, number, kind):
-        t = self.file_ser.dumps({"c": club["id"], "n": number, "k": kind})
+        ser = self.file_ser if kind == "proof" else self.pic_ser   # the PDF link expires; pictures stay put
+        t = ser.dumps({"c": club["id"], "n": number, "k": kind})
         return f"{self.api_url}/api/portal/design-file/{club['id']}/{number}/{kind}?t={t}"
 
     def designs(self, m) -> list:
@@ -976,11 +979,58 @@ class Portal:
             pg["products"].sort(key=lambda x: (not x["base"], order.get(x["product"], 99), x["product"]))
         return sorted(pages.values(), key=lambda pg: (len(pg["letter"]), pg["letter"]))
 
-    def design_file(self, club_id, number, kind, token):
+    def _read_link(self, token):
         try:
-            data = self.file_ser.loads(token or "", max_age=LOGO_LINK_HOURS * 3600)
+            return self.pic_ser.loads(token or "")
+        except BadSignature:
+            pass
+        try:
+            return self.file_ser.loads(token or "", max_age=LOGO_LINK_HOURS * 3600)
         except (BadSignature, SignatureExpired):
             raise PortalError("Link expired. Reopen the portal.", 403)
+
+    PIC_DIR = "/tmp/jrco-portal-pictures"
+
+    def _picture_bytes(self, fid, fetch):
+        """A Drive picture from memory, then this server's disk (a day), then Drive. Keeps pages quick."""
+        cache = getattr(self, "_img_cache", None)
+        if cache is None:
+            cache = self._img_cache = OrderedDict()
+        if fid in cache:
+            cache.move_to_end(fid)
+            return cache[fid]
+        path = os.path.join(self.PIC_DIR, re.sub(r"[^A-Za-z0-9_-]", "", fid))
+        got = None
+        try:
+            if os.path.exists(path) and time.time() - os.path.getmtime(path) < 86400:
+                with open(path, "rb") as fh:
+                    raw = fh.read()
+                got = (raw[1:], "image/jpeg" if raw[:1] == b"j" else "image/png")
+        except OSError:
+            got = None
+        if got is None:
+            got = fetch(fid)
+            if not got:
+                return None
+            try:
+                os.makedirs(self.PIC_DIR, exist_ok=True)
+                with open(path, "wb") as fh:
+                    fh.write((b"j" if "jpeg" in got[1] else b"p") + got[0])
+            except OSError:
+                pass
+        cache[fid] = got
+        while sum(len(b) for b, _ in cache.values()) > 30_000_000 and len(cache) > 1:
+            cache.popitem(last=False)
+        return got
+
+    def design_file(self, club_id, number, kind, token):
+        if kind == "proof":
+            try:
+                data = self.file_ser.loads(token or "", max_age=LOGO_LINK_HOURS * 3600)
+            except (BadSignature, SignatureExpired):
+                raise PortalError("Link expired. Reopen the portal.", 403)
+        else:
+            data = self._read_link(token)
         if data != {"c": club_id, "n": number, "k": kind} or not (kind in ("thumb", "proof") or kind.startswith("pic-")):
             raise PortalError("Not found.", 404)
         club = self.s.get("portal_clubs", id=club_id)
@@ -989,11 +1039,14 @@ class Portal:
             fid = kind[4:] if any(p["id"] == kind[4:] for p in (d or {}).get("pictures") or []) else None
             if not fid:
                 raise PortalError("Not found.", 404)
-            return self.studio.download(fid), "image/jpeg", club
+            got = self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))
+            return got[0], "image/jpeg", club
         fid = (d or {}).get("thumbId" if kind == "thumb" else "proofId")
         if not fid:
             raise PortalError("Not found.", 404)
-        return self.studio.download(fid), ("image/jpeg" if kind == "thumb" else "application/pdf"), club
+        if kind == "thumb":
+            return self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))[0], "image/jpeg", club
+        return self.studio.download(fid), "application/pdf", club
 
     def review_design(self, m, number, action, note, items=None, needed_by=None, reason=None) -> list:
         """The club's answer on a proof. items: one per design page and product they looked at:
@@ -1062,7 +1115,7 @@ class Portal:
         """Every order row as a dict, cached for two minutes. Images come from the formula view
         (=IMAGE(...) cells read as blank otherwise)."""
         at, rows = getattr(self, "_orders_cache", (0.0, None))
-        if rows is not None and time.time() - at < 120:
+        if rows is not None and time.time() - at < 300:
             return rows
         values = []
         if self.read_orders:
@@ -1235,15 +1288,12 @@ class Portal:
         return out
 
     def _order_image_link(self, club, number):
-        t = self.file_ser.dumps({"c": club["id"], "o": number})
+        t = self.pic_ser.dumps({"c": club["id"], "o": number})
         safe_no = urllib.parse.quote(number, safe="")
         return f"{self.api_url}/api/portal/order-image/{club['id']}/{safe_no}?t={t}"
 
     def order_image(self, club_id, number, token):
-        try:
-            data = self.file_ser.loads(token or "", max_age=LOGO_LINK_HOURS * 3600)
-        except (BadSignature, SignatureExpired):
-            raise PortalError("Link expired. Reopen the portal.", 403)
+        data = self._read_link(token)
         if data != {"c": club_id, "o": number}:
             raise PortalError("Not found.", 404)
         club = self.s.get("portal_clubs", id=club_id)
@@ -1253,18 +1303,9 @@ class Portal:
         if (not ref or ref[0] != "drive" or not self.studio
                 or (not three_d and self.HEADCOVER.search(str((row or {}).get("product") or "")))):   # never a headcover flat
             raise PortalError("Not found.", 404)
-        cache = getattr(self, "_img_cache", None)
-        if cache is None:
-            cache = self._img_cache = OrderedDict()
-        if ref[1] in cache:
-            cache.move_to_end(ref[1])
-            return cache[ref[1]]
-        got = self.studio.image(ref[1]) if hasattr(self.studio, "image") else None
+        got = self._picture_bytes(ref[1], lambda i: self.studio.image(i) if hasattr(self.studio, "image") else None)
         if not got:
             raise PortalError("Not found.", 404)
-        cache[ref[1]] = got
-        while sum(len(b) for b, _ in cache.values()) > 30_000_000 and len(cache) > 1:
-            cache.popitem(last=False)
         return got
 
     def reorder(self, m, number, quantity, note) -> dict:
@@ -1932,7 +1973,7 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
             log.exception("[portal] design file failed")
             return Response("Please try again in a minute.", status=503)
         resp = Response(content, mimetype=mime)
-        resp.headers["Cache-Control"] = "private, max-age=300"
+        resp.headers["Cache-Control"] = "private, max-age=300" if kind == "proof" else "private, max-age=86400"
         if kind == "proof":
             safe = re.sub(r"[^A-Za-z0-9 ]+", "", club.get("name") or "JR Co") or "JR Co"
             resp.headers["Content-Disposition"] = f'inline; filename="{safe} {number} proofs.pdf"'
