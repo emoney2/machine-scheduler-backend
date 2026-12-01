@@ -583,7 +583,8 @@ class OrderTests(unittest.TestCase):
             self.assertEqual(P.Portal.product_label(raw), label)
         self.assertTrue(P.Portal.is_back("Quilted Driver Back"))
         self.assertFalse(P.Portal.is_back("Blade"))
-        self.assertEqual(r["open"][0]["dueDate"], "2026-12-01")
+        self.assertEqual(r["open"][0]["status"], "production")     # Sewing
+        self.assertNotIn("dueDate", r["open"][0])                  # no promised ship dates
         self.assertEqual(r["open"][0]["imageUrl"], "https://cdn.shopify.com/s/files/gator.png")
         link = r["past"][0]["imageUrl"]
         self.assertIn("/api/portal/order-image/", link)

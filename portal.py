@@ -1108,12 +1108,13 @@ class Portal:
             qty = self._qty(r["qty"])
             done = stage in self.DONE_STAGES or (qty > 0 and self._qty(r["shipped"]) >= qty)
             ref = self._image_ref(r["image"])
+            # ORDERED (or blank) means it hasn't hit a machine yet; embroidery and every stage after is production.
+            status = "shipped" if done else ("ordered" if stage in ("", "ordered") else "production")
             item = {
                 "number": number, "date": _parse_date(r["date"]),
                 "design": self.PART_WORDS.sub("", str(r["design"] or "").strip()),
                 "product": self.product_label(r["product"]), "quantity": qty,
-                "status": "shipped" if done else "open",
-                "dueDate": None if done else _parse_date(r["due"]),
+                "status": status,
                 "shipDate": _parse_date(r["ship"]) if done else None,
                 "imageUrl": (self._order_image_link(club, number) if ref and ref[0] == "drive"
                              else ref[1] if ref else None),
