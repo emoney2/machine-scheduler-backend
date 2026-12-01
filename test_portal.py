@@ -604,7 +604,7 @@ class OrderTests(unittest.TestCase):
         r = p.orders(fresh(p, m["id"]))
         link = r["past"][0]["imageUrl"]
         club_id = p.me(fresh(p, m["id"]))["club"]["id"]
-        content, mime = p.order_image(club_id, "101", link.split("t=", 1)[1])
+        content, mime = p.order_image(club_id, "101", link.split("t=", 1)[1].split("&")[0])
         self.assertIn(b"3Dfileid", content)
         # after its first view the picture is served from the public picture network, not this server
         self.assertTrue(p.orders(fresh(p, m["id"]))["past"][0]["imageUrl"].startswith("https://cdn.example/"))
@@ -613,7 +613,7 @@ class OrderTests(unittest.TestCase):
         r = p.orders(fresh(p, m["id"]))
         link = r["past"][0]["imageUrl"]
         self.assertIn("/api/portal/order-image/", link)
-        content, _ = p.order_image(club_id, "101", link.split("t=", 1)[1])
+        content, _ = p.order_image(club_id, "101", link.split("t=", 1)[1].split("&")[0])
         self.assertIn(b"1AbCdEfGhIjKlMnOpQrStUvWxYz", content)      # the sheet's flat, not 3Dfileid
         self.assertEqual(p.admin_order_flats(), [])
         p.set_show_flats(club_id, False)
