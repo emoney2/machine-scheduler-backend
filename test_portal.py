@@ -585,16 +585,9 @@ class OrderTests(unittest.TestCase):
         self.assertFalse(P.Portal.is_back("Blade"))
         self.assertEqual(r["open"][0]["status"], "production")     # Sewing
         self.assertNotIn("dueDate", r["open"][0])                  # no promised ship dates
-        self.assertEqual(r["open"][0]["imageUrl"], "https://cdn.shopify.com/s/files/gator.png")
-        link = r["past"][0]["imageUrl"]
-        self.assertIn("/api/portal/order-image/", link)
-        club_id = p.me(fresh(p, m["id"]))["club"]["id"]
-        token = link.split("t=", 1)[1]
-        content, mime = p.order_image(club_id, "101", token)
-        self.assertEqual(mime, "image/png")
-        self.assertIn(b"1AbCdEfGhIjKlMnOpQrStUvWxYz", content)
-        with self.assertRaises(P.PortalError):
-            p.order_image(club_id, "141", token)          # another club's order, or a token for a different one
+        # the sheet's Image column is the flat cut layout: customers never get it
+        self.assertIsNone(r["open"][0]["imageUrl"])
+        self.assertIsNone(r["past"][0]["imageUrl"])
         # nobody sees another club's orders
         self.assertNotIn("141", [o["number"] for o in r["open"] + r["past"]])
         # reorder goes to Justin, nothing to the customer
@@ -679,6 +672,16 @@ class DesignPageTests(unittest.TestCase):
             self.assertIn(bit, mail["html"])
         with self.assertRaises(P.PortalError):   # nothing kept
             p.review_design(m, "D2001", "approve", "", [{"letter": "A", "product": "Driver", "reaction": "drop"}])
+        # an order made from design A shows design A's 3D picture
+        FakeStudio.rows[0]["orders"] = {"A": "555"}
+        p.read_orders = lambda render="UNFORMATTED_VALUE": [
+            ["Order #", "Date", "Company Name", "Design", "Product", "Quantity", "Stage", "Image"],
+            ["555", "12/1/2026", club["name"], "Camo", "Driver Full", 24, "Embroidery", "https://drive.google.com/file/d/FLATxxxxxxxxxxxxxxxxxxxxxx/view"],
+        ]
+        p._orders_cache = (0, None)
+        o = p.orders(m)["open"][0]
+        self.assertIn("pic-pa0", o["imageUrl"])
+        self.assertEqual((o["product"], o["status"]), ("Driver", "production"))
         # changes: a note on any product is enough
         ds = p.review_design(m, "D2001", "changes", "", [{"letter": "A", "product": "Mallet", "reaction": "change", "note": "Bigger logo"}])
         self.assertEqual(ds[0]["status"], "changes")

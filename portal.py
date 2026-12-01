@@ -1156,8 +1156,26 @@ class Portal:
         """Backs are sewn to a front and ordered with it, so the front's line is the customer's order."""
         return bool(re.search(r"\bback$", str(product or "").strip(), re.I))
 
+    def _studio_3d_by_order(self, club) -> dict:
+        """order number -> link to the 3D picture of the Studio design it was made from.
+        The sheet's Image column is the flat cut layout, which customers never see."""
+        found = {}
+        try:
+            sessions = self._club_sessions(club) if self.studio else []
+        except Exception:
+            log.exception("[portal] studio sessions for order pictures failed")
+            sessions = []
+        for d in sessions:
+            for letter, order_no in (d.get("orders") or {}).items():
+                pics = [p for p in d.get("pictures") or [] if p["letter"] == letter]
+                pic = next((p for p in pics if p["base"]), pics[0] if pics else None)
+                if pic:
+                    found[str(order_no).strip()] = self._file_link(club, d["number"], f"pic-{pic['id']}")
+        return found
+
     def _orders_for(self, club) -> dict:
         out = {"open": [], "past": []}
+        pictures = self._studio_3d_by_order(club)
         for r in self._club_orders(club):
             number = str(r["number"]).strip()
             if not number or self.is_back(r["product"]):
@@ -1165,7 +1183,6 @@ class Portal:
             stage = str(r["stage"] or "").strip().lower()
             qty = self._qty(r["qty"])
             done = stage in self.DONE_STAGES or (qty > 0 and self._qty(r["shipped"]) >= qty)
-            ref = self._image_ref(r["image"])
             # ORDERED (or blank) means it hasn't hit a machine yet; embroidery and every stage after is production.
             status = "shipped" if done else ("ordered" if stage in ("", "ordered") else "production")
             item = {
@@ -1174,8 +1191,7 @@ class Portal:
                 "product": self.product_label(r["product"]), "quantity": qty,
                 "status": status,
                 "shipDate": _parse_date(r["ship"]) if done else None,
-                "imageUrl": (self._order_image_link(club, number) if ref and ref[0] == "drive"
-                             else ref[1] if ref else None),
+                "imageUrl": pictures.get(number),   # 3D only; no picture rather than the flat layout
             }
             out["past" if done else "open"].append(item)
         key = lambda o: (o["date"] or "", o["number"])
