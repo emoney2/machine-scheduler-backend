@@ -1090,18 +1090,13 @@ class Portal:
             raise PortalError("Not found.", 404)
         return self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))[0]
 
-    # Standard minimums (new customers): at least 6 of each product and 12 of a design; custom art at least
-    # 12 of each product and 24 of the design. A club with its own number (existing customers) just needs that
-    # many of each product, with no design total.
+    # Minimums for every club: at least 6 of each product and 12 of a design; custom art at least 12 of each
+    # product and 24 of the design.
     MIN_QTY = 6
     RULES = {"product": 6, "design": 12, "customProduct": 12, "customDesign": 24}
 
     def flex_min(self, club):
-        try:
-            v = int((club or {}).get("min_qty") or 0)
-        except (TypeError, ValueError):
-            v = 0
-        return v if v > 0 else None
+        return None   # the same minimums for every club (Justin, Dec 1); the min_qty column is no longer used
 
     def min_qty(self, club) -> int:
         """The smallest quantity of one product this club can order (for messages)."""

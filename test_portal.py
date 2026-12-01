@@ -795,6 +795,3 @@ class MinimumTests(unittest.TestCase):
         self.assertIn("24 in total", short([L("B", "Driver", 12)]))
         self.assertIn("at least 12", short([L("B", "Driver", 18), L("B", "Fairway", 6)]))
         self.assertIsNone(short([L("A", "Driver", 0, "change")]))                         # changes without a count
-        club = p.set_min_qty(club["id"], 4) and p.s.get("portal_clubs", id=club["id"])   # an existing customer
-        self.assertIsNone(p.short_of_minimums(club, pages, [L("A", "Driver", 4), L("B", "Driver", 4)]))
-        self.assertEqual(p.set_min_qty(club["id"], "")["flexMin"], None)
