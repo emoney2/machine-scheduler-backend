@@ -295,11 +295,11 @@
    "line": "Classic Leather",
    "origin": "USA",
    "kind": "material",
-   "hex": "#1c3f37",
+   "hex": "#3e4f3c",
    "solid": true,
    "tile": "classic-leather-pine-green.jpg",
    "tileInches": 2.1,
-   "source": "added: Luscious Pine (LeatherWks)"
+   "source": "photo of Luscious Pine (LeatherWks), Dec 2026"
   },
   {
    "id": "classic-leather-robins-egg",
