@@ -1578,6 +1578,11 @@ class Portal:
                          f"{body_rows}</table>")
             if p.get("neededBy"):
                 rows += [("Needed by", p["neededBy"] + (f" ({p['reason']})" if p.get("reason") else ""))]
+            # straight into the Studio with this design open and their request beside it
+            base = re.sub(r"/portal-admin/?$", "", self.admin_url)
+            studio = (f"{base}/headcover-studio?design={urllib.parse.quote(str(p.get('designNo') or ''))}"
+                      f"&alert={urllib.parse.quote(str(alert['id']))}")
+            buttons = button(studio, "Open in the Studio")
         elif kind == "reorder":
             subj = f"Reorder from {club['name']}: {p.get('quantity')} x {p.get('design') or p.get('orderNo')}"
             line = (f"{html.escape(who)} at <b>{cname}</b> wants to reorder <b>{html.escape(p.get('design') or '')}</b> "

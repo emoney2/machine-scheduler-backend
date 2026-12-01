@@ -674,6 +674,7 @@ class DesignPageTests(unittest.TestCase):
         self.assertEqual(ds[0]["details"]["neededBy"], "2027-03-15")
         mail = [x for x in out.sent if x["to"] == ADMIN and "approved D2001" in x["subject"]][-1]
         self.assertIn("36 pieces", mail["subject"])                       # 24 + 12, the dropped blade not counted
+        self.assertIn("/headcover-studio?design=D2001&amp;alert=", mail["html"])
         for bit in ("Darker green", "Not for us", "Hole 7 art", "2027-03-15", "Member-guest"):
             self.assertIn(bit, mail["html"])
         with self.assertRaises(P.PortalError):   # nothing kept
