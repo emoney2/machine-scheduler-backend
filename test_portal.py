@@ -572,6 +572,15 @@ class OrderTests(unittest.TestCase):
         class Studio:
             def image(self, fid):
                 return (b"\x89PNG" + fid.encode(), "image/png")
+
+            def download(self, fid):
+                return b"\xff\xd8\xff" + fid.encode()
+
+            def sessions(self):
+                return []
+
+            def order_3d(self):
+                return {}
         p.studio = Studio()
         r = p.orders(fresh(p, m["id"]))
         self.assertEqual([o["number"] for o in r["open"]], ["140"])
@@ -585,9 +594,21 @@ class OrderTests(unittest.TestCase):
         self.assertFalse(P.Portal.is_back("Blade"))
         self.assertEqual(r["open"][0]["status"], "production")     # Sewing
         self.assertNotIn("dueDate", r["open"][0])                  # no promised ship dates
-        # no Studio design behind these orders: the picture from the sheet
-        self.assertEqual(r["open"][0]["imageUrl"], "https://cdn.shopify.com/s/files/gator.png")
-        self.assertIn("/api/portal/order-image/", r["past"][0]["imageUrl"])
+        # headcovers never show the sheet's flat; without a 3D picture there's no picture
+        self.assertIsNone(r["open"][0]["imageUrl"])
+        self.assertIsNone(r["past"][0]["imageUrl"])
+        flats = p.admin_order_flats()
+        self.assertEqual(sorted(f["number"] for f in flats), ["101"])        # the Drive flat; Shopify links can't be redrawn
+        # once the Studio has made the 3D picture from the flat, that's what the club sees
+        Studio.order_3d = lambda self: {"101": "3Dfileid"}
+        r = p.orders(fresh(p, m["id"]))
+        link = r["past"][0]["imageUrl"]
+        club_id = p.me(fresh(p, m["id"]))["club"]["id"]
+        content, mime = p.order_image(club_id, "101", link.split("t=", 1)[1])
+        self.assertIn(b"3Dfileid", content)
+        # a towel has no 3D, so it keeps its picture
+        self.assertTrue(P.Portal.HEADCOVER.search("Quilted Driver Front"))
+        self.assertFalse(P.Portal.HEADCOVER.search("Printed Towel"))
         # nobody sees another club's orders
         self.assertNotIn("141", [o["number"] for o in r["open"] + r["past"]])
         # reorder goes to Justin, nothing to the customer

@@ -1130,6 +1130,24 @@ class Portal:
         """{'open': [...], 'past': [...]} newest first. Customers see Ordered or Shipped, never our internal stages."""
         return self._orders_for(self._my_club(m))
 
+    def admin_order_flats(self, club_id=None) -> list:
+        """Past and open orders whose flat can become a 3D picture in the Studio: one club, or every club."""
+        clubs = ([self.s.get("portal_clubs", id=club_id)] if club_id
+                 else [c for c in self.s.find("portal_clubs") if c["status"] == "approved"])
+        made3d = self._order_3d_ids()
+        out, seen = [], set()
+        for club in filter(None, clubs):
+            for r in self._club_orders(club):
+                number = str(r["number"]).strip()
+                ref = self._image_ref(r["image"])
+                if (not number or number in seen or self.is_back(r["product"]) or not ref or ref[0] != "drive"
+                        or not self.HEADCOVER.search(str(r["product"] or ""))):
+                    continue
+                seen.add(number)
+                out.append({"number": number, "club": club["name"], "design": str(r["design"] or ""),
+                            "product": str(r["product"] or ""), "fileId": ref[1], "has3d": number in made3d})
+        return out
+
     def admin_club_orders(self, club_id) -> dict:
         """Exactly what the club sees on its orders screens, for Justin."""
         club = self.s.get("portal_clubs", id=club_id)
@@ -1173,9 +1191,19 @@ class Portal:
                     found[str(order_no).strip()] = self._file_link(club, d["number"], f"pic-{pic['id']}")
         return found
 
+    HEADCOVER = re.compile(r"\b(driver|fairway|hybrid|utility|blade|mallet|putter|barrel)\b", re.I)
+
+    def _order_3d_ids(self) -> dict:
+        try:
+            return self.studio.order_3d() if self.studio and hasattr(self.studio, "order_3d") else {}
+        except Exception:
+            log.exception("[portal] order 3D pictures failed")
+            return {}
+
     def _orders_for(self, club) -> dict:
         out = {"open": [], "past": []}
         pictures = self._studio_3d_by_order(club)
+        made3d = self._order_3d_ids()
         for r in self._club_orders(club):
             number = str(r["number"]).strip()
             if not number or self.is_back(r["product"]):
@@ -1192,10 +1220,13 @@ class Portal:
                 "product": self.product_label(r["product"]), "quantity": qty,
                 "status": status,
                 "shipDate": _parse_date(r["ship"]) if done else None,
-                # The Studio's 3D picture when the order came from a Studio design; otherwise the picture they
-                # were sent when they ordered (the sheet's Image column).
-                "imageUrl": pictures.get(number) or (self._order_image_link(club, number) if ref and ref[0] == "drive"
-                                                     else ref[1] if ref else None),
+                # Customers only ever see headcovers in 3D: the Studio design's picture, or the 3D picture made from
+                # the order's flat. Towels, belts and the like have no 3D, so they keep the sheet's picture.
+                "imageUrl": pictures.get(number) or (
+                    self._order_image_link(club, number) if number in made3d
+                    else None if self.HEADCOVER.search(str(r["product"] or ""))
+                    else self._order_image_link(club, number) if ref and ref[0] == "drive"
+                    else ref[1] if ref else None),
             }
             out["past" if done else "open"].append(item)
         key = lambda o: (o["date"] or "", o["number"])
@@ -1217,8 +1248,10 @@ class Portal:
             raise PortalError("Not found.", 404)
         club = self.s.get("portal_clubs", id=club_id)
         row = next((r for r in self._club_orders(club) if str(r["number"]).strip() == number), None) if club else None
-        ref = self._image_ref((row or {}).get("image"))
-        if not ref or ref[0] != "drive" or not self.studio:
+        three_d = self._order_3d_ids().get(number) if row else None
+        ref = ("drive", three_d) if three_d else self._image_ref((row or {}).get("image"))
+        if (not ref or ref[0] != "drive" or not self.studio
+                or (not three_d and self.HEADCOVER.search(str((row or {}).get("product") or "")))):   # never a headcover flat
             raise PortalError("Not found.", 404)
         cache = getattr(self, "_img_cache", None)
         if cache is None:
@@ -1934,6 +1967,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_club_preview(club_id):
         return ok({"url": portal.preview_link(club_id)})
+
+    @bp.route("/api/portal/admin/order-flats", methods=["GET"])
+    @login_required
+    @handle
+    def admin_order_flats():
+        return ok({"orders": portal.admin_order_flats(request.args.get("club") or None)})
 
     @bp.route("/api/portal/admin/club/<club_id>/orders", methods=["GET"])
     @login_required

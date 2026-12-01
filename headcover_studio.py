@@ -468,6 +468,46 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             logger.exception("[headcover-studio] design picture failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
 
+    @app.route("/api/headcover-studio/order-flat/<file_id>", methods=["GET"])
+    @login_required
+    def headcover_studio_order_flat(file_id):
+        """An order's picture from Production Orders (the flat layout), small, for turning into a 3D picture."""
+        if not re.fullmatch(r"[A-Za-z0-9_-]{10,80}", file_id or ""):
+            return jsonify({"error": "Bad file id."}), 400
+        try:
+            png = art_preview(_download(get_drive(), file_id))
+        except Exception:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] order flat get failed")
+            return jsonify({"error": "That picture couldn't be loaded from Drive."}), 502
+        return app.response_class(png, mimetype="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+    @app.route("/api/headcover-studio/order-picture", methods=["POST"])
+    @login_required
+    def headcover_studio_order_picture():
+        """The 3D picture of a past order (made in the Studio from its flat), for the Client Portal.
+        appProperties jrOrder3d = the order number; a redo replaces it in place."""
+        number = re.sub(r"[^0-9A-Za-z-]", "", request.form.get("number") or "")[:20]
+        f = request.files.get("file")
+        raw = f.read() if f else b""
+        if not number or raw[:3] != b"\xff\xd8\xff" or len(raw) > 1_500_000:
+            return jsonify({"error": "Bad picture."}), 400
+        try:
+            from googleapiclient.http import MediaIoBaseUpload
+            drive = get_drive()
+            q = f"appProperties has {{ key='jrOrder3d' and value='{number}' }} and trashed = false"
+            old = (drive.files().list(q=q, fields="files(id)", pageSize=1, supportsAllDrives=True,
+                                      includeItemsFromAllDrives=True).execute().get("files") or [])
+            if old:
+                drive.files().update(fileId=old[0]["id"], media_body=MediaIoBaseUpload(io.BytesIO(raw), mimetype="image/jpeg"),
+                                     supportsAllDrives=True).execute()
+            else:
+                res = upload_bytes(io.BytesIO(raw), f"Order {number} 3D.jpg", "image/jpeg", _folder_id(drive, PICTURES_FOLDER))
+                drive.files().update(fileId=res["id"], body={"appProperties": {"jrOrder3d": number}}, supportsAllDrives=True).execute()
+            return jsonify({"ok": True})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] order picture failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
     @app.route("/api/headcover-studio/studio-session", methods=["POST"])
     @login_required
     def headcover_studio_put_session():

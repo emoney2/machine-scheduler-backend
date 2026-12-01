@@ -26,6 +26,7 @@ class StudioLink:
         self.list_children = list_children
         self.log = logger
         self._cache = (0.0, None)
+        self._order3d = {}
         self._lock = threading.Lock()
 
     def _folder(self, drive, name):
@@ -61,14 +62,19 @@ class StudioLink:
                     shares[tok] = f
             pics = {}   # session key -> pictures from its newest save only
             pic_id = self._folder(drive, getattr(hs, "PICTURES_FOLDER", "StudioPictures"))
+            order3d = {}
             for f in self._files(drive, pic_id) if pic_id else []:
                 ap = f.get("appProperties") or {}
+                if ap.get("jrOrder3d"):
+                    order3d[ap["jrOrder3d"]] = f["id"]
+                    continue
                 k = ap.get("jrPicFor")
                 if not k:
                     continue
                 pics.setdefault(k, []).append({"id": f["id"], "batch": ap.get("jrBatch", ""), "letter": ap.get("jrLetter", ""),
                                                "product": ap.get("jrProduct", ""), "name": ap.get("jrName", ""),
                                                "base": ap.get("jrBase") == "1"})
+            self._order3d = order3d
             for k, lst in pics.items():
                 newest = max(p["batch"] for p in lst)
                 pics[k] = [p for p in lst if p["batch"] == newest]
@@ -94,6 +100,11 @@ class StudioLink:
             rows.sort(key=lambda r: r["updated"], reverse=True)
             self._cache = (time.time(), rows)
             return rows
+
+    def order_3d(self) -> dict:
+        """order number -> Drive id of its 3D picture (made in the Studio from the order's flat)."""
+        self.sessions()
+        return dict(self._order3d)
 
     def download(self, file_id) -> bytes:
         from googleapiclient.http import MediaIoBaseDownload
