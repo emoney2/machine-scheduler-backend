@@ -1033,6 +1033,46 @@ class Portal:
             })
         return {"designs": out}
 
+    def admin_open_designs(self) -> dict:
+        """Every design sent from the Studio that hasn't been ordered yet, newest first: which club it's
+        matched to in the portal (or none yet), where it stands, and how often they've opened it."""
+        if not self.studio:
+            return {"designs": []}
+        clubs = [c for c in self.s.find("portal_clubs") if c.get("status") == "approved"]
+        names = [(c, tuple(self._studio_names(c))) for c in clubs]
+        reviews, views = self.s.find("portal_design_reviews"), self.s.find("portal_design_views")
+        people = {m["id"]: m for m in self.s.find("portal_members")}
+        out = []
+        for d in self.studio.sessions():
+            if d.get("orders"):
+                continue
+            club = next((c for c, n in names if self._is_club(n, d["club"])), None)
+            cid = club["id"] if club else None
+            mine = sorted([r for r in reviews if r["design_no"] == d["number"] and r.get("club_id") == cid],
+                          key=lambda r: r.get("created_at") or "") if club else []
+            last = next((r for r in reversed(mine) if r.get("version") == d["updated"]), None)
+            opened = sorted([v for v in views if v["design_no"] == d["number"] and v.get("club_id") == cid],
+                            key=lambda v: v.get("created_at") or "") if club else []
+            by = people.get((opened[-1] if opened else {}).get("member_id")) or {}
+            status = (last or {}).get("status") or ("updated" if mine else "waiting")
+            out.append({
+                "number": d["number"], "company": d["club"], "count": d["count"], "sent": d["updated"],
+                "club": {"id": club["id"], "name": club["name"]} if club else None,
+                "status": "approved" if status == "approved" else status,
+                "note": (last or {}).get("note") or "",
+                "opens": len(opened),
+                "lastOpened": opened[-1].get("created_at") if opened else None,
+                "lastBy": f"{by.get('first_name') or ''} {by.get('last_name') or ''}".strip() or None,
+                "thumbUrl": (self._pic_url(d["thumbId"], f"{self.api_url}/api/portal/admin-thumb/{d['thumbId']}"
+                                           f"?t={self.pic_ser.dumps({'a': d['thumbId']})}") if d.get("thumbId") else None),
+            })
+        return {"designs": out}
+
+    def admin_thumb(self, fid, token):
+        if self._read_link(token) != {"a": fid}:
+            raise PortalError("Not found.", 404)
+        return self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))[0]
+
     MIN_QTY = 6
     REACTIONS = ("love", "change", "drop")
 
@@ -2129,6 +2169,25 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_club_designs(club_id):
         return ok(portal.admin_club_designs(club_id))
+
+    @bp.route("/api/portal/admin/open-designs", methods=["GET"])
+    @login_required
+    @handle
+    def admin_open_designs():
+        return ok(portal.admin_open_designs())
+
+    @bp.route("/api/portal/admin-thumb/<fid>", methods=["GET"])
+    def admin_thumb(fid):
+        try:
+            content = portal.admin_thumb(fid, request.args.get("t", ""))
+        except PortalError as e:
+            return Response(str(e), status=e.status)
+        except Exception:
+            log.exception("[portal] admin thumb failed")
+            return Response("Please try again in a minute.", status=503)
+        resp = Response(content, mimetype="image/jpeg")
+        resp.headers["Cache-Control"] = "private, max-age=86400"
+        return resp
 
     @bp.route("/api/portal/designs/<number>/review", methods=["POST"])
     @handle

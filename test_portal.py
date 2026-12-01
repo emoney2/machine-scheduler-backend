@@ -693,6 +693,19 @@ class DesignPageTests(unittest.TestCase):
         log = p.admin_club_designs(m["club_id"])["designs"][0]
         self.assertEqual((log["opens"], log["opensThisVersion"]), (2, 2))
         self.assertTrue(log["lastBy"])
+        # Justin's list of designs not ordered yet, with prospects that aren't in the portal
+        FakeStudio.rows = FakeStudio.rows + [{"number": "D2002", "club": "Brand New Club", "count": 1,
+                                              "updated": "2026-12-01T11:00:00Z", "thumbId": "t2", "orders": {}, "pictures": []},
+                                             {"number": "D1999", "club": "Succession GC", "count": 1,
+                                              "updated": "2026-11-01T11:00:00Z", "orders": {"A": "1700"}, "pictures": []}]
+        od = {x["number"]: x for x in p.admin_open_designs()["designs"]}
+        self.assertEqual(set(od), {"D2001", "D2002"})
+        self.assertEqual((od["D2001"]["opens"], od["D2002"]["club"]), (2, None))
+        t = od["D2002"]["thumbUrl"].split("t=")[1]
+        self.assertTrue(p.admin_thumb("t2", t).endswith(b"t2"))
+        with self.assertRaises(P.PortalError):
+            p.admin_thumb("t1", t)
+        FakeStudio.rows = FakeStudio.rows[:1]
         # approving needs a quantity of at least 6 on what they keep
         items = [{"letter": "A", "product": "Driver", "reaction": "love", "qty": 24},
                  {"letter": "A", "product": "Fairway", "reaction": "change", "qty": 4, "note": "Darker green"},
