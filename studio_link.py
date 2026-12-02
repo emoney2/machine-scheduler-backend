@@ -100,12 +100,16 @@ class StudioLink:
                     continue
                 pics.setdefault(k, []).append({"id": f["id"], "batch": ap.get("jrBatch", ""), "letter": ap.get("jrLetter", ""),
                                                "product": ap.get("jrProduct", ""), "name": ap.get("jrName", ""),
-                                               "base": ap.get("jrBase") == "1"})
+                                               "base": ap.get("jrBase") == "1", "designs": int(ap.get("jrDesigns") or 0)})
             self._order3d = order3d
             for k, lst in pics.items():
                 newest = max(p["batch"] for p in lst)
-                # the designs in the newest save; while its pictures are still going up, earlier designs stay too
-                letters = {p["letter"] for p in lst if p["batch"] == newest or not batch_settled(newest)}
+                mine = [p for p in lst if p["batch"] == newest]
+                got, want = {p["letter"] for p in mine}, max((p["designs"] for p in mine), default=0)
+                # the designs in the newest save, once all of them are up; while its pictures are still going up (or
+                # an upload stopped part way) the earlier designs stay too, so nothing drops out of the portal
+                done = bool(want) and len(got) >= want   # older saves (no count): keep every design
+                letters = got if done else {p["letter"] for p in lst}
                 # each design on each product: its newest picture (a save that skipped a product keeps the last one)
                 best = {}
                 for p in lst:

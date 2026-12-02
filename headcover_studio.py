@@ -445,7 +445,8 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         if not key or not product or not batch or raw[:3] != b"\xff\xd8\xff" or len(raw) > 1_500_000:
             return jsonify({"error": "Bad picture."}), 400
         props = {"jrPicFor": key, "jrBatch": batch, "jrLetter": letter, "jrProduct": product,
-                 "jrName": (request.form.get("name") or "").strip()[:80], "jrBase": "1" if request.form.get("base") == "1" else "0"}
+                 "jrName": (request.form.get("name") or "").strip()[:80], "jrBase": "1" if request.form.get("base") == "1" else "0",
+                 "jrDesigns": re.sub(r"[^0-9]", "", request.form.get("designs") or "")[:4]}   # designs in that save
         try:
             from googleapiclient.http import MediaIoBaseUpload
             drive = get_drive()
