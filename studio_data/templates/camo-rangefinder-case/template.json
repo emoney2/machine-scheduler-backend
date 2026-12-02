@@ -3,20 +3,6 @@
  "w": 920,
  "h": 591,
  "pxPerInch": 60,
- "frame": "frame.png",
- "fur": {
-  "name": "Light Grey Fur",
-  "mask": "fur.png"
- },
- "logo": {
-  "x": 777.02,
-  "y": 292.24,
-  "w": 54.96,
-  "h": 54.96,
-  "rot": 0
- },
- "logoFrom": "rangefinder-case",
- "name": "Camo",
  "slots": [
   {
    "name": "Camo Base Layer",
@@ -31,11 +17,25 @@
    "mask": "slot-2.png"
   }
  ],
- "notes": [
-  "Camo from order 1007 (TDGolfstudio valuables pouch), tiled onto the range finder case"
- ],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 777.02,
+  "y": 292.24,
+  "w": 54.96,
+  "h": 54.96,
+  "rot": 0
+ },
+ "logoFrom": "rangefinder-case",
+ "name": "Camo",
  "body": {
   "name": "White",
   "material": "Luscious|White"
- }
+ },
+ "notes": [
+  "house camo from camo-driver, each piece its own area of it (no tiling)"
+ ]
 }
