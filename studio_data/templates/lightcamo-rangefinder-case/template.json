@@ -1,7 +1,7 @@
 {
  "product": "Range Finder Case",
- "w": 920,
- "h": 591,
+ "w": 930,
+ "h": 971,
  "pxPerInch": 60,
  "frame": "frame.png",
  "fur": {
@@ -10,7 +10,7 @@
  },
  "logo": {
   "x": 777.02,
-  "y": 292.24,
+  "y": 482.24,
   "w": 54.96,
   "h": 54.96,
   "rot": 0
@@ -32,7 +32,8 @@
   }
  ],
  "notes": [
-  "Light Camo from lightcamo-zipper-pouch, tiled onto exotic-rangefinder-case"
+  "Light Camo from lightcamo-zipper-pouch, tiled onto exotic-rangefinder-case",
+  "canvas padded so the gusset runs its full length (15.75 in)"
  ],
  "design": "stockcamo",
  "printed": true,

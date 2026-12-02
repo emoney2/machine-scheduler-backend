@@ -21,6 +21,15 @@ pieces = sorted([lab == i for i in range(1, n + 1) if (lab == i).sum() > 300], k
 prefs = [tuple(map(float, p.split(','))) for p in PREF.split(';')]
 H, W = B['h'], B['w']
 outs = [np.zeros((H, W), np.uint8) for _ in masks]
+# a piece longer than the source panel (the range finder's gusset) is cut at its middle into two
+split = []
+for pm in pieces:
+    ys, xs = np.where(pm)
+    if ys.max() - ys.min() + 8 > inside_src.shape[0] * 0.9 and (ys.max() - ys.min()) > (xs.max() - xs.min()) * 4:
+        mid = (ys.min() + ys.max()) // 2; a = pm.copy(); a[mid:] = False; b = pm.copy(); b[:mid] = False; split += [a, b]
+    else:
+        split.append(pm)
+pieces = split
 for k, pm in enumerate(pieces):
     pm = ndimage.binary_dilation(pm, iterations=3)
     ys, xs = np.where(pm); y0, x0 = ys.min(), xs.min(); ph, pw = ys.max() - y0 + 1, xs.max() - x0 + 1
