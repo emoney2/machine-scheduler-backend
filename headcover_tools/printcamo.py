@@ -35,24 +35,8 @@ def extend_h(A, B, O=560):
     out = np.empty((H, 2 * W - O), A.dtype); out[:, :W - O] = A[:, :W - O]; out[:, W:] = B[:, O:]
     cols = np.arange(O)[None, :]; out[:, W - O:W] = np.where(cols < cut[:, None], a, b)
     return out
-def seam_cost(a, b, S=4):
-    cost = np.where(a != b, 1.0, np.where(a == 0, 0.0, 0.25)) + 0.002
-    H, O = cost.shape; acc = cost[0].copy()
-    for y in range(1, H):
-        prev = np.stack([np.r_[np.full(S - d, np.inf) if d < S else [], acc[max(0, d - S):O + min(0, d - S)], np.full(max(0, d - S), np.inf)] for d in range(2 * S + 1)])
-        acc = cost[y] + prev.min(0)
-    return acc.min() / H
-def best_roll(A, O=560):
-    """the vertical shift of the next copy whose cheapest join with A (along shared background) costs least"""
-    a = A[::4, -O::4]; best = None
-    for r in range(0, A.shape[0], 16):
-        b = np.roll(A, r, 0)[::4, :O:4]
-        c = seam_cost(a, b, 2)
-        if best is None or c < best[0]: best = (c, r)
-    return best[1]
-big = lab
-for _ in range(2): big = extend_h(big, np.roll(big, best_roll(big, 560), 0), 560)          # wider
-big = extend_h(big.T, np.roll(big.T, best_roll(big.T, 560), 0), 560).T                     # taller
+# the cohesive sheet grown from the original print (camo_quilt.py): one print, no joins
+big = np.load(f'{SRC}/{NAME}_sheet.npy')
 print('print area', big.shape)
 td = lambda t: os.path.join(OUT, 'templates', t)
 B = json.load(open(os.path.join(td(BASE), 'template.json'))); W, H = B['w'], B['h']
@@ -68,7 +52,7 @@ for c in range(1, nc + 1):
     cm = comp == c; yy, xx = np.where(cm); oy, ox = yy.min(), xx.min()
     pw, ph = (xx.max() - ox + 1) * k, (yy.max() - oy + 1) * k
     # the original print, either way round, when the piece fits in it (no joins at all); else the stitched-out print
-    src = next((L for L in (lab, lab.T) if L.shape[1] >= pw + 2 and L.shape[0] >= ph + 2), big)
+    src = big
     sx = (c * 311) % max(1, int(src.shape[1] - pw)); sy = (c * 523) % max(1, int(src.shape[0] - ph))   # each piece its own part
     m[cm] = src[((ys[cm] - oy) * k + sy).astype(int) % src.shape[0], ((xs[cm] - ox) * k + sx).astype(int) % src.shape[1]]
 os.makedirs(td(NEW), exist_ok=True)

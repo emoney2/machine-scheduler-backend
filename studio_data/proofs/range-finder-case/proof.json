@@ -180,6 +180,18 @@
    ],
    "base": "view-15.png",
    "uv": "view-15.uv.bin"
+  },
+  {
+   "name": "flap edges (from the overlay)",
+   "bbox": [
+    66,
+    471,
+    1407,
+    425
+   ],
+   "base": "view-edges.png",
+   "uv": "view-edges.uv.bin",
+   "exact": true
   }
  ],
  "fur": {

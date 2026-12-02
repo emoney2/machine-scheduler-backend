@@ -1,5 +1,4 @@
 {
- "name": "Light Camo",
  "product": "Mid Mallet",
  "w": 992,
  "h": 620,
@@ -15,7 +14,20 @@
   "h": 68.92,
   "rot": 0
  },
+ "frame": "frame.png",
+ "name": "Light Camo",
+ "design": "stockcamo",
  "printed": true,
+ "stock": [
+  "#ffffff",
+  "#f3f3f3",
+  "#e7e7e7"
+ ],
+ "stockNames": [
+  "White",
+  "Light grey",
+  "Grey"
+ ],
  "slots": [
   {
    "name": "White",
@@ -30,16 +42,7 @@
    "mask": "slot-2.png"
   }
  ],
- "design": "stockcamo",
- "stock": [
-  "#ffffff",
-  "#f3f3f3",
-  "#e7e7e7"
- ],
- "stockNames": [
-  "White",
-  "Light grey",
-  "Grey"
- ],
- "frame": "frame.png"
+ "notes": [
+  "Light Camo print, each piece its own part of the print (same scale as the driver)"
+ ]
 }
