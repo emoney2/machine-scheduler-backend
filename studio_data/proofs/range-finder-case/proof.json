@@ -1,0 +1,196 @@
+{
+ "name": "Range Finder Case",
+ "w": 1536,
+ "h": 1024,
+ "contentW": 1104,
+ "contentH": 709,
+ "views": [
+  {
+   "name": "RangeFinderMasterLayout copy 7",
+   "bbox": [
+    55,
+    460,
+    723,
+    372
+   ],
+   "base": "view-0.png",
+   "uv": "view-0.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 12",
+   "bbox": [
+    60,
+    517,
+    90,
+    437
+   ],
+   "base": "view-1.png",
+   "uv": "view-1.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 8",
+   "bbox": [
+    123,
+    514,
+    69,
+    374
+   ],
+   "base": "view-2.png",
+   "uv": "view-2.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 13",
+   "bbox": [
+    107,
+    458,
+    734,
+    435
+   ],
+   "base": "view-3.png",
+   "uv": "view-3.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 14",
+   "bbox": [
+    245,
+    572,
+    325,
+    322
+   ],
+   "base": "view-4.png",
+   "uv": "view-4.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 11",
+   "bbox": [
+    256,
+    511,
+    307,
+    373
+   ],
+   "base": "view-5.png",
+   "uv": "view-5.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 6",
+   "bbox": [
+    268,
+    488,
+    511,
+    373
+   ],
+   "base": "view-6.png",
+   "uv": "view-6.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 15",
+   "bbox": [
+    608,
+    470,
+    309,
+    422
+   ],
+   "base": "view-7.png",
+   "uv": "view-7.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 10",
+   "bbox": [
+    201,
+    503,
+    705,
+    376
+   ],
+   "base": "view-8.png",
+   "uv": "view-8.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 17",
+   "bbox": [
+    971,
+    649,
+    318,
+    243
+   ],
+   "base": "view-9.png",
+   "uv": "view-9.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 16",
+   "bbox": [
+    960,
+    422,
+    350,
+    489
+   ],
+   "base": "view-10.png",
+   "uv": "view-10.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 5",
+   "bbox": [
+    995,
+    492,
+    474,
+    172
+   ],
+   "base": "view-11.png",
+   "uv": "view-11.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 3",
+   "bbox": [
+    1352,
+    459,
+    132,
+    358
+   ],
+   "base": "view-12.png",
+   "uv": "view-12.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy 2",
+   "bbox": [
+    1397,
+    469,
+    61,
+    427
+   ],
+   "base": "view-13.png",
+   "uv": "view-13.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout copy",
+   "bbox": [
+    1344,
+    509,
+    36,
+    377
+   ],
+   "base": "view-14.png",
+   "uv": "view-14.uv.bin"
+  },
+  {
+   "name": "RangeFinderMasterLayout",
+   "bbox": [
+    1368,
+    678,
+    65,
+    215
+   ],
+   "base": "view-15.png",
+   "uv": "view-15.uv.bin"
+  }
+ ],
+ "fur": {
+  "bbox": [
+   64,
+   90,
+   1409,
+   792
+  ],
+  "png": "fur.png",
+  "order": 16
+ },
+ "overlay": "overlay.png"
+}
