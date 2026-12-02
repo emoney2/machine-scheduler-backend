@@ -1,0 +1,44 @@
+{
+ "name": "Logo Pattern",
+ "product": "Alignment Stick Cover",
+ "w": 966,
+ "h": 942,
+ "pxPerInch": 60.0,
+ "design": "pattern",
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 337.87,
+  "y": 233.33,
+  "w": 53.81,
+  "h": 53.81,
+  "rot": 0
+ },
+ "notes": [
+  "Old School layout built from exotic-alignment-stick-cover"
+ ],
+ "pattern": {
+  "all": "pattern-all.png",
+  "front": "pattern-front.png"
+ },
+ "numberOnly": true,
+ "oldSchool": {
+  "noNumber": true,
+  "band": {
+   "fx": 0.5,
+   "fy": 0.582,
+   "ang": -35,
+   "w": 0.8
+  },
+  "logo": {
+   "fx": 0.5,
+   "fy": 0.119,
+   "w": 1.4,
+   "maxW": 1.6
+  }
+ }
+}

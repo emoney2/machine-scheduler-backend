@@ -359,6 +359,14 @@
       "dir": "templates/pattern-zipper-pouch/"
     },
     {
+      "id": "pattern-barrel",
+      "dir": "templates/pattern-barrel/"
+    },
+    {
+      "id": "pattern-alignment-stick-cover",
+      "dir": "templates/pattern-alignment-stick-cover/"
+    },
+    {
       "id": "painted-driver",
       "dir": "templates/painted-driver/"
     },

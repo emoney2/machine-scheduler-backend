@@ -22,5 +22,25 @@
   "all": "pattern-all.png",
   "front": "pattern-front.png",
   "back": "back.png"
+ },
+ "oldSchool": {
+  "num": [
+   0.164,
+   0.265,
+   0.836,
+   0.563
+  ],
+  "band": {
+   "fx": 0.5,
+   "fy": 0.693,
+   "ang": -25,
+   "w": 1.0
+  },
+  "logo": {
+   "fx": 0.5,
+   "fy": 0.853,
+   "w": 1.6,
+   "maxW": 2.4
+  }
  }
 }

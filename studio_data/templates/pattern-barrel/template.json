@@ -1,0 +1,49 @@
+{
+ "name": "Logo Pattern",
+ "product": "Barrel",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "design": "pattern",
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 474.44,
+  "y": 273.48,
+  "w": 125.71,
+  "h": 125.71,
+  "rot": 0
+ },
+ "notes": [
+  "Old School layout built from exotic-barrel"
+ ],
+ "pattern": {
+  "all": "pattern-all.png",
+  "front": "pattern-front.png"
+ },
+ "numberOnly": true,
+ "oldSchool": {
+  "num": [
+   0.393,
+   0.056,
+   0.603,
+   0.241
+  ],
+  "band": {
+   "fx": 0.4994,
+   "fy": 0.763,
+   "ang": 0,
+   "w": 1.0
+  },
+  "logo": {
+   "fx": 0.4994,
+   "fy": 0.554,
+   "w": 3.2,
+   "maxW": 4.5
+  }
+ }
+}
