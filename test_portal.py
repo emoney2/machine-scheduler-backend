@@ -818,8 +818,10 @@ class ChangesReadyTests(unittest.TestCase):
         p.test_link(club["id"])
         a = p.s.insert("portal_alerts", {"kind": "design_changes", "club_id": club["id"], "status": "open",
                                          "payload": {"designNo": "D2001"}})
+        self.assertEqual(p.design_saved("D2001"), 1)   # saving clears it from the Inbox...
+        self.assertEqual(p.s.get("portal_alerts", id=a["id"])["status"], "done")
         before = len(out.sent)
-        p.decide(a["id"], "updated")
+        p.decide(a["id"], "updated")                     # ...and the email can still go after
         sent = out.sent[before:]
         self.assertEqual([x["to"] for x in sent], ["sam@lakeside.com"])
         self.assertIn("D2001", sent[0]["subject"])

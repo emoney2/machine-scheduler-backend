@@ -2091,7 +2091,8 @@ class Portal:
         a = self.s.get("portal_alerts", id=alert_id)
         if not a:
             raise PortalError("That alert doesn't exist.", 404)
-        if a["status"] != "open":
+        # a request the save already cleared can still get its "your changes are ready" email
+        if a["status"] != "open" and not (action == "updated" and a.get("action") == "saved"):
             return {"already": True, "status": a["status"], "kind": a["kind"]}
         club = self.s.get("portal_clubs", id=a["club_id"]) if a.get("club_id") else None
         m = self.s.get("portal_members", id=a["member_id"]) if a.get("member_id") else None
@@ -2145,6 +2146,15 @@ class Portal:
         except (BadSignature, SignatureExpired):
             raise PortalError("This link has expired. Open the portal inbox instead.", 400)
         return self.decide(data["a"], data["x"], by="justin-email")
+
+    def design_saved(self, design_no) -> int:
+        """Justin saved a new version of a design: its change requests are handled, so they leave the Inbox."""
+        n = 0
+        for a in self.s.find("portal_alerts", status="open"):
+            if a["kind"] == "design_changes" and str((a.get("payload") or {}).get("designNo") or "") == str(design_no):
+                self.s.update("portal_alerts", a["id"], {"status": "done", "action": "saved", "decided_at": iso()})
+                n += 1
+        return n
 
     def _changes_ready(self, club, design_no):
         """'Your updated designs are ready': to everyone at the club (not JR & Co. test logins)."""

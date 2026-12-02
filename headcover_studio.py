@@ -571,6 +571,12 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                 else:
                     r = upload_bytes(io.BytesIO(raw), f"{number} – thumb.jpg", "image/jpeg", _folder_id(drive, SESSIONS_FOLDER))
                     drive.files().update(fileId=r["id"], body={"appProperties": {"jrThumbFor": number}}, supportsAllDrives=True).execute()
+            portal = app.extensions.get("jrco_portal")
+            if portal:   # a new version is saved: its change requests leave the Client Portal inbox
+                try:
+                    portal.design_saved(number)
+                except Exception:
+                    logger.exception("[headcover-studio] clearing requests for %s failed", number)
             return jsonify({"ok": True, "number": number})
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] session save failed")
