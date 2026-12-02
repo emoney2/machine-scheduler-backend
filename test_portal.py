@@ -808,3 +808,18 @@ class TestLinkTests(unittest.TestCase):
         self.assertEqual((m["club_id"], m["status"]), (club["id"], "active"))
         self.assertFalse(m.get("preview"))
         self.assertEqual(p.member_from_session(p.test_link(club["id"]).split("#session=")[1])["id"], m["id"])   # same person
+
+
+class ChangesReadyTests(unittest.TestCase):
+    def test_updated_emails_the_club_but_not_test_logins(self):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+        p.admin_add_person(club["id"], "Sam", "Lake", "sam@lakeside.com")
+        p.test_link(club["id"])
+        a = p.s.insert("portal_alerts", {"kind": "design_changes", "club_id": club["id"], "status": "open",
+                                         "payload": {"designNo": "D2001"}})
+        before = len(out.sent)
+        p.decide(a["id"], "updated")
+        sent = out.sent[before:]
+        self.assertEqual([x["to"] for x in sent], ["sam@lakeside.com"])
+        self.assertIn("D2001", sent[0]["subject"])

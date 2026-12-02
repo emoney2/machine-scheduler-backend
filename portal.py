@@ -2091,7 +2091,7 @@ class Portal:
         club = self.s.get("portal_clubs", id=a["club_id"]) if a.get("club_id") else None
         m = self.s.get("portal_members", id=a["member_id"]) if a.get("member_id") else None
         kind = a["kind"]
-        if action not in ("approve", "decline", "dismiss", "remove"):
+        if action not in ("approve", "decline", "dismiss", "remove", "updated"):
             raise PortalError("Unknown action.")
         if kind == "new_club" and action in ("approve", "decline"):
             upd = {"status": "approved" if action == "approve" else "declined",
@@ -2128,6 +2128,8 @@ class Portal:
                     self._remove_member(m, by=by)
         elif action == "remove" and m:
             self._remove_member(m, by=by)
+        elif action == "updated" and club:   # Justin made their changes and saved: tell the club the new version is ready
+            self._changes_ready(club, (a.get("payload") or {}).get("designNo") or "")
         self.s.update("portal_alerts", a["id"], {"status": "done", "action": action, "decided_at": iso()})
         return {"ok": True, "kind": kind, "action": action,
                 "club": club["name"] if club else "", "member": (m or {}).get("email", "")}
@@ -2138,6 +2140,20 @@ class Portal:
         except (BadSignature, SignatureExpired):
             raise PortalError("This link has expired. Open the portal inbox instead.", 400)
         return self.decide(data["a"], data["x"], by="justin-email")
+
+    def _changes_ready(self, club, design_no):
+        """'Your updated designs are ready': to everyone at the club (not JR & Co. test logins)."""
+        people = [r for r in self.s.find("portal_members", club_id=club["id"])
+                  if r["status"] in ("active", "invited") and not str(r.get("email") or "").startswith("jrco-test+")]
+        label = f"design {design_no}" if design_no else "your designs"
+        inner = (para(f"We made the changes you asked for on {html.escape(label)}. Take a look, and when it's right, "
+                      "approve it and pick your quantities.") +
+                 button(self.portal_url, "See the new version"))
+        for r in people:
+            self.mail(r["email"], f"Your updated designs are ready ({design_no})" if design_no else "Your updated designs are ready",
+                      "Your changes are ready", inner,
+                      f"We made the changes you asked for on {label}. See the new version: {self.portal_url}")
+        return len(people)
 
     def _welcome(self, m, club):
         inner = (para(f"<b>{html.escape(club['name'])}</b> is set up on the JR &amp; Co. Client Portal. "
