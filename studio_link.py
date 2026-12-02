@@ -104,16 +104,16 @@ class StudioLink:
             self._order3d = order3d
             for k, lst in pics.items():
                 newest = max(p["batch"] for p in lst)
-                pics[k] = [p for p in lst if p["batch"] == newest]
-                if not batch_settled(newest):
-                    # a new save's pictures are still going up: the designs it hasn't reached yet keep their last
-                    # pictures instead of vanishing from the portal for a few minutes
-                    have = {p["letter"] for p in pics[k]}
-                    best = {}
-                    for p in lst:
-                        if p["letter"] not in have and p["batch"] > best.get(p["letter"], ""):
-                            best[p["letter"]] = p["batch"]
-                    pics[k] += [p for p in lst if p["letter"] not in have and p["batch"] == best.get(p["letter"])]
+                # the designs in the newest save; while its pictures are still going up, earlier designs stay too
+                letters = {p["letter"] for p in lst if p["batch"] == newest or not batch_settled(newest)}
+                # each design on each product: its newest picture (a save that skipped a product keeps the last one)
+                best = {}
+                for p in lst:
+                    if p["letter"] in letters:
+                        key = (p["letter"], p["product"])
+                        if key not in best or p["batch"] > best[key]["batch"]:
+                            best[key] = p
+                pics[k] = list(best.values())
             thumbs = {}
             for f in files:
                 t = (f.get("appProperties") or {}).get("jrThumbFor")
