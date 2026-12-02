@@ -1,0 +1,49 @@
+{
+ "product": "Range Finder Case",
+ "w": 920,
+ "h": 591,
+ "pxPerInch": 60,
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 777.02,
+  "y": 292.24,
+  "w": 54.96,
+  "h": 54.96,
+  "rot": 0
+ },
+ "logoFrom": "rangefinder-case",
+ "name": "Light Camo",
+ "slots": [
+  {
+   "name": "White",
+   "mask": "slot-0.png"
+  },
+  {
+   "name": "Light grey",
+   "mask": "slot-1.png"
+  },
+  {
+   "name": "Grey",
+   "mask": "slot-2.png"
+  }
+ ],
+ "notes": [
+  "Light Camo from lightcamo-zipper-pouch, tiled onto exotic-rangefinder-case"
+ ],
+ "design": "stockcamo",
+ "printed": true,
+ "stock": [
+  "#ffffff",
+  "#f3f3f3",
+  "#e7e7e7"
+ ],
+ "stockNames": [
+  "White",
+  "Light grey",
+  "Grey"
+ ]
+}
