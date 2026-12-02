@@ -100,8 +100,10 @@ class StudioLink:
                     continue
                 pics.setdefault(k, []).append({"id": f["id"], "batch": ap.get("jrBatch", ""), "letter": ap.get("jrLetter", ""),
                                                "product": ap.get("jrProduct", ""), "name": ap.get("jrName", ""),
-                                               "base": ap.get("jrBase") == "1", "designs": int(ap.get("jrDesigns") or 0)})
+                                               "base": ap.get("jrBase") == "1", "designs": int(ap.get("jrDesigns") or 0),
+                                               "ver": ap.get("jrVer", "")})
             self._order3d = order3d
+            pic_ver = {}
             for k, lst in pics.items():
                 newest = max(p["batch"] for p in lst)
                 mine = [p for p in lst if p["batch"] == newest]
@@ -118,6 +120,7 @@ class StudioLink:
                         if key not in best or p["batch"] > best[key]["batch"]:
                             best[key] = p
                 pics[k] = list(best.values())
+                pic_ver[k] = mine[0]["ver"] if mine else ""   # the Studio version the newest save was drawn with
             thumbs = {}
             for f in files:
                 t = (f.get("appProperties") or {}).get("jrThumbFor")
@@ -137,6 +140,7 @@ class StudioLink:
                              "sessionId": f["id"], "thumbId": thumbs.get(number), "proofId": share["id"],
                              "share": ap.get("jrSessionKey") or "",   # the QR code's token
                              "pictures": pics.get(ap.get("jrSessionKey") or "", []),
+                             "picVer": pic_ver.get(ap.get("jrSessionKey") or "", ""),
                              "orders": {k[4:]: v for k, v in ap.items() if k.startswith("ord_")}})
             rows.sort(key=lambda r: r["updated"], reverse=True)
             self._cache = (time.time(), rows)

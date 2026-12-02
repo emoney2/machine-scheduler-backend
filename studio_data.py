@@ -46,14 +46,32 @@ def key_ok(secret: str, key: str) -> bool:
     return hmac.compare_digest(make_key(secret, week), str(key))
 
 
+_VER = {}
+
+
+def data_version() -> str:
+    """A short hash of everything in studio_data: changes whenever a pattern, proof or swatch changes."""
+    if "v" not in _VER:
+        h = hashlib.sha1()
+        for root, dirs, files in sorted(os.walk(STUDIO_DATA_DIR)):
+            dirs.sort()
+            for f in sorted(files):
+                path = os.path.join(root, f)
+                h.update(os.path.relpath(path, STUDIO_DATA_DIR).encode())
+                with open(path, "rb") as fh:
+                    h.update(fh.read())
+        _VER["v"] = h.hexdigest()[:10]
+    return _VER["v"]
+
+
 def register_routes(app, *, login_required):
     @app.route("/api/headcover-studio/data-key", methods=["GET"])
     @login_required
     def headcover_studio_data_key():
-        # the deploy's version is part of the address, so a browser never keeps last deploy's pictures
-        ver = re.sub(r"[^A-Za-z0-9]", "", os.environ.get("RENDER_GIT_COMMIT", ""))[:10] or "dev"
+        # the data's version is part of the address, so a browser never keeps pictures from before a change
+        ver = data_version()
         base = request.url_root.rstrip("/") + f"/api/headcover-studio/data/{make_key(app.secret_key)}/v{ver}/"
-        resp = jsonify({"base": base})
+        resp = jsonify({"base": base, "ver": ver})
         resp.headers["Cache-Control"] = "no-store"
         return resp
 

@@ -1118,6 +1118,22 @@ class Portal:
             })
         return {"designs": out}
 
+    STALE_DAYS = 365
+
+    def stale_pictures(self, ver) -> list:
+        """Sent designs (not ordered yet) whose portal pictures were drawn by an older Studio than `ver`: the Studio
+        redraws them in the background, so a change to the patterns shows on everyone's link."""
+        if not self.studio or not ver:
+            return []
+        cutoff = now() - _dt.timedelta(days=self.STALE_DAYS)
+        out = []
+        for d in self.studio.sessions():
+            at = parse_iso(d.get("updated"))
+            if d.get("orders") or (at and at < cutoff) or d.get("picVer") == ver:
+                continue
+            out.append({"number": d["number"], "club": d.get("club", ""), "updated": d.get("updated")})
+        return out
+
     def admin_open_designs(self) -> dict:
         """Every design sent from the Studio that hasn't been ordered yet, newest first: which club it's
         matched to in the portal (or none yet), where it stands, and how often they've opened it."""
@@ -2475,6 +2491,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_open_designs():
         return ok(portal.admin_open_designs())
+
+    @bp.route("/api/portal/admin/stale-pictures", methods=["GET"])
+    @login_required
+    @handle
+    def admin_stale_pictures():
+        return ok({"designs": portal.stale_pictures(request.args.get("ver", ""))})
 
     @bp.route("/api/portal/admin-thumb/<fid>", methods=["GET"])
     def admin_thumb(fid):
