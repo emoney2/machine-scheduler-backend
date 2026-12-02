@@ -511,6 +511,10 @@
       "dir": "templates/duckcamo-wine-tote/"
     },
     {
+      "id": "camo-valuables-pouch",
+      "dir": "templates/camo-valuables-pouch/"
+    },
+    {
       "id": "rangefinder-case",
       "dir": "templates/rangefinder-case/"
     },
@@ -525,10 +529,6 @@
     {
       "id": "stripes-rangefinder-case",
       "dir": "templates/stripes-rangefinder-case/"
-    },
-    {
-      "id": "camo-valuables-pouch",
-      "dir": "templates/camo-valuables-pouch/"
     }
   ],
   "proofs": [
