@@ -1124,6 +1124,9 @@ class Portal:
             low = next((x for x in xs if x["qty"] < each), None)
             if low:
                 return f"{names.get(letter, letter)} {low['product']}: at least {each} of each product."
+            odd = next((x for x in xs if x["qty"] % each), None)   # 6, 12, 18... (12, 24, 36... for custom art)
+            if odd:
+                return f"{names.get(letter, letter)} {odd['product']}: order in steps of {each}."
             if sum(x["qty"] for x in xs) < total:
                 return f"{names.get(letter, letter)}: at least {total} in total for this design."
         return None

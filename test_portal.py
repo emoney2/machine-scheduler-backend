@@ -795,3 +795,5 @@ class MinimumTests(unittest.TestCase):
         self.assertIn("24 in total", short([L("B", "Driver", 12)]))
         self.assertIn("at least 12", short([L("B", "Driver", 18), L("B", "Fairway", 6)]))
         self.assertIsNone(short([L("A", "Driver", 0, "change")]))                         # changes without a count
+        self.assertIn("steps of 6", short([L("A", "Driver", 7), L("A", "Fairway", 6)]))
+        self.assertIn("steps of 12", short([L("B", "Driver", 18), L("B", "Fairway", 12)]))
