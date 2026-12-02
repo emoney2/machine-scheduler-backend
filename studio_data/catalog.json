@@ -521,6 +521,10 @@
     {
       "id": "quilted-rangefinder-case",
       "dir": "templates/quilted-rangefinder-case/"
+    },
+    {
+      "id": "stripes-rangefinder-case",
+      "dir": "templates/stripes-rangefinder-case/"
     }
   ],
   "proofs": [
