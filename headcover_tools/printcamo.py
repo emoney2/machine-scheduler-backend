@@ -45,7 +45,10 @@ for key in ('fur', 'handles'):
     m = (B.get(key) or {}).get('mask')
     if m: region &= ~(np.asarray(Image.open(os.path.join(td(BASE), m)).convert('RGBA'))[..., 3] > 40)
 region = nd.binary_dilation(region, iterations=2) & ~(np.asarray(Image.open(os.path.join(td(BASE), B.get('frame', 'frame.png'))).convert('RGBA'))[..., 3] > 250) | region
-k = (1158 / 466) * 60 / B['pxPerInch']   # print px per template px: the same real size as the driver
+import os as _os
+_meta = f'{SRC}/{NAME}_sheet.json'
+_dpi = json.load(open(_meta)).get('dpi', 149.1) if _os.path.exists(_meta) else 149.1   # the sheet's print resolution
+k = _dpi / B['pxPerInch']   # sheet px per template px: the print at its true size
 ys, xs = np.mgrid[0:H, 0:W]; m = np.zeros((H, W), int)
 comp, nc = nd.label(region)
 for c in range(1, nc + 1):

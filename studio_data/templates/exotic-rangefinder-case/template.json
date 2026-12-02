@@ -1,8 +1,8 @@
 {
  "name": "Exotic",
  "product": "Range Finder Case",
- "w": 930,
- "h": 971,
+ "w": 920,
+ "h": 591,
  "pxPerInch": 60,
  "slots": [],
  "frame": "frame.png",
@@ -12,7 +12,7 @@
  },
  "logo": {
   "x": 777.02,
-  "y": 482.24,
+  "y": 292.24,
   "w": 54.96,
   "h": 54.96,
   "rot": 0
@@ -20,7 +20,6 @@
  "design": "exotic",
  "logoFrom": "rangefinder-case",
  "notes": [
-  "every piece in one leather",
-  "canvas padded so the gusset runs its full length (15.75 in)"
+  "every piece in one leather"
  ]
 }

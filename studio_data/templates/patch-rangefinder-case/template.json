@@ -1,8 +1,8 @@
 {
  "name": "Circle Patch",
  "product": "Range Finder Case",
- "w": 930,
- "h": 971,
+ "w": 920,
+ "h": 591,
  "pxPerInch": 60,
  "fur": {
   "name": "Light Grey Fur",
@@ -10,7 +10,7 @@
  },
  "logo": {
   "x": 762.45,
-  "y": 467.65,
+  "y": 277.65,
   "w": 84.1,
   "h": 84.1,
   "rot": 0
@@ -19,11 +19,9 @@
  "design": "patch",
  "patch": {
   "cx": 804.5,
-  "cy": 509.7,
+  "cy": 319.7,
   "r": 58
  },
  "frame": "frame.png",
- "notes": [
-  "canvas padded so the gusset runs its full length (15.75 in)"
- ]
+ "notes": []
 }

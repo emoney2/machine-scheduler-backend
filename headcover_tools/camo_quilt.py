@@ -17,8 +17,13 @@ for j in range(len(PAL[NAME])):
 idx = nd.distance_transform_edt(small, return_distances=False, return_indices=True)
 lab = nd.median_filter(lab[idx[0], idx[1]], size=7).astype(np.int8)
 lab = lab[20:-20, 20:-20]   # the scan's edges
-srcs = [lab, lab[:, ::-1], lab[::-1], lab[::-1, ::-1], lab.T, lab.T[::-1], lab.T[:, ::-1], lab.T[::-1, ::-1]]   # camo reads the same any way round
-B, OV = 360, 110; STEP = B - OV
+import os
+valid = np.ones(lab.shape, bool)
+if os.environ.get('SRC_LAB'):   # a print read from an order file: its own label map and where the print is clean
+    lab = np.load(os.environ['SRC_LAB']).astype(np.int8); valid = np.load(os.environ['SRC_VALID'])
+orient = lambda x: [x, x[:, ::-1], x[::-1], x[::-1, ::-1], x.T, x.T[::-1], x.T[:, ::-1], x.T[::-1, ::-1]]   # camo reads the same any way round
+srcs = list(zip(orient(lab), orient(valid)))
+B, OV = int(os.environ.get('B', 360)), int(os.environ.get('OV', 110)); STEP = B - OV
 rng = np.random.default_rng(7)
 out = np.full((OH + B, OW + B), -1, np.int8)
 def cut_cost(x, y): return np.where(x != y, 1.0, np.where(x == 0, 0.0, 0.2)) + 0.001
@@ -30,18 +35,25 @@ def min_cut(cost):   # cost: rows x OV, returns per row the column where the new
     c = np.zeros(H, int); c[-1] = acc[-1].argmin()
     for r in range(H - 1, 0, -1): c[r - 1] = np.clip(c[r] + back[r, c[r]], 0, O - 1)
     return c
+NC = len(PAL[NAME]); target = np.bincount(lab[valid].ravel(), minlength=NC) / valid.sum(); hist = np.zeros(NC)
 for y in range(0, OH, STEP):
     for x in range(0, OW, STEP):
         tgt = out[y:y + B, x:x + B]; known = tgt >= 0
         best = []
-        for _ in range(1500):
-            s = srcs[rng.integers(len(srcs))]
+        tries = 0
+        while len(best) < 700 and tries < 40000:
+            tries += 1
+            s, sv = srcs[rng.integers(len(srcs))]
             sy, sx = rng.integers(0, s.shape[0] - B), rng.integers(0, s.shape[1] - B)
+            if not sv[sy:sy + B:12, sx:sx + B:12].all(): continue   # only clean print
             blk = s[sy:sy + B, sx:sx + B]
-            err = ((blk[::3, ::3] != tgt[::3, ::3]) & known[::3, ::3]).sum() if known.any() else 0
-            best.append((err, blk))
-        best.sort(key=lambda t: t[0]); tol = best[0][0] * 1.1 + 1
+            err = ((blk[::3, ::3] != tgt[::3, ::3]) & known[::3, ::3]).mean() if known.any() else 0
+            hb = np.bincount(blk[::6, ::6].ravel(), minlength=NC).astype(float)
+            mix = (hist + hb) / max(1, (hist + hb).sum())
+            best.append((err + 1.5 * np.abs(mix - target).sum(), blk))   # keep the colours in the print's proportions
+        best.sort(key=lambda t: t[0]); tol = best[0][0] * 1.08 + 1e-3
         pool = [b for e, b in best if e <= tol][:8]; blk = pool[rng.integers(len(pool))].copy()
+        hist += np.bincount(blk[::6, ::6].ravel(), minlength=NC)
         mask = np.ones((B, B), bool)
         if x > 0:   # join on the left along the cheapest path
             c = min_cut(cut_cost(tgt[:, :OV], blk[:, :OV]))
@@ -63,4 +75,11 @@ big = big[idx[0], idx[1]]
 # round off the edges where pieces met: each colour's shape softened, the strongest wins
 soft = np.stack([nd.gaussian_filter((big == j).astype(np.float32), 5) for j in range(len(PAL[NAME]))])
 big = soft.argmax(0)
+if NAME == 'duck':   # as in the original print, two shapes never touch: a thin line of the tan always runs between
+    gap = 7
+    dist = [nd.distance_transform_edt(big != j) for j in range(len(PAL[NAME]))]
+    for j in range(1, len(PAL[NAME])):
+        near_other = np.min([dist[i] for i in range(1, len(PAL[NAME])) if i != j], axis=0) < gap
+        big[(big == j) & near_other] = 0
+    soft = np.stack([nd.gaussian_filter((big == j).astype(np.float32), 2) for j in range(len(PAL[NAME]))]); big = soft.argmax(0)
 np.save(OUT, big.astype(np.int8)); print('saved', big.shape)
