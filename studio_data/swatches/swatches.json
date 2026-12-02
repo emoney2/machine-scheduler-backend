@@ -1288,6 +1288,18 @@
    "source": "p26@1449,1776"
   },
   {
+   "id": "fur-interior-lining-burgundy",
+   "name": "Burgundy",
+   "line": "Fur Interior Lining",
+   "origin": "",
+   "kind": "fur",
+   "hex": "#50141b",
+   "solid": true,
+   "tile": "fur-interior-lining-burgundy.jpg",
+   "tileInches": 2.1,
+   "source": "added: Burgundy Fur (from a photo of the fabric)"
+  },
+  {
    "id": "fur-interior-lining-red",
    "name": "Red",
    "line": "Fur Interior Lining",
