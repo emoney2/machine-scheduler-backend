@@ -797,3 +797,14 @@ class MinimumTests(unittest.TestCase):
         self.assertIsNone(short([L("A", "Driver", 0, "change")]))                         # changes without a count
         self.assertIn("steps of 6", short([L("A", "Driver", 7), L("A", "Fairway", 6)]))
         self.assertIn("steps of 12", short([L("B", "Driver", 18), L("B", "Fairway", 12)]))
+
+
+class TestLinkTests(unittest.TestCase):
+    def test_test_as_customer_signs_in_for_real(self):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+        url = p.test_link(club["id"])
+        m = p.member_from_session(url.split("#session=")[1])
+        self.assertEqual((m["club_id"], m["status"]), (club["id"], "active"))
+        self.assertFalse(m.get("preview"))
+        self.assertEqual(p.member_from_session(p.test_link(club["id"]).split("#session=")[1])["id"], m["id"])   # same person

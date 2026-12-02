@@ -554,6 +554,24 @@ class Portal:
         # In the #fragment so it never lands in server logs.
         return f"{self.portal_url}/#preview={token}"
 
+    TEST_EMAIL = "jrco-test+{}@jrcogolf.com"   # never emailed: the link below signs it in
+
+    def test_link(self, club_id) -> str:
+        """'Test as this customer': a real sign-in on the club as a JR & Co. test person, so whatever Justin
+        submits goes through for real (Inbox, emails). Unlike a preview, it saves."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club or club["status"] != "approved":
+            raise PortalError("Only approved clubs can be tested.", 404)
+        email = self.TEST_EMAIL.format(club["id"][:8])
+        m = next((r for r in self.s.find("portal_members", email=email) if r["status"] != "removed"), None)
+        fields = {"club_id": club["id"], "status": "active", "first_name": "JR & Co.", "last_name": "test",
+                  "role": "Other", "terms_accepted_at": iso()}
+        if m:
+            m = self.s.update("portal_members", m["id"], fields) or m
+        else:
+            m = self.s.insert("portal_members", {"email": email, "session_version": 1, "joined_via": "admin", **fields})
+        return f"{self.portal_url}/#session={self.session_for(m)}"
+
     def _preview_member(self, data) -> dict:
         if time.time() - int(data.get("t") or 0) > self.PREVIEW_MINUTES * 60:
             raise PortalError("This preview has ended. Open it again from the Client Portal page.", 401)
@@ -2408,6 +2426,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         resp = Response(content, mimetype=mime)
         resp.headers["Cache-Control"] = "private, max-age=86400"
         return resp
+
+    @bp.route("/api/portal/admin/club/<club_id>/test", methods=["POST"])
+    @login_required
+    @handle
+    def admin_club_test(club_id):
+        return ok({"url": portal.test_link(club_id)})
 
     @bp.route("/api/portal/admin/club/<club_id>/preview", methods=["POST"])
     @login_required
