@@ -609,6 +609,10 @@
     {
       "id": "patch-alignment-stick-cover",
       "dir": "templates/patch-alignment-stick-cover/"
+    },
+    {
+      "id": "pattern-wine-tote",
+      "dir": "templates/pattern-wine-tote/"
     }
   ],
   "proofs": [

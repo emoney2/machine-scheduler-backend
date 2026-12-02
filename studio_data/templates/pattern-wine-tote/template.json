@@ -1,0 +1,48 @@
+{
+ "product": "Wine Tote",
+ "w": 1095,
+ "h": 1236,
+ "pxPerInch": 60.0,
+ "slots": [],
+ "logo": {
+  "x": 516.0,
+  "y": 831.0,
+  "w": 68,
+  "h": 68,
+  "rot": 0
+ },
+ "frame": "frame.png",
+ "handles": {
+  "mask": "handles.png"
+ },
+ "name": "Logo Pattern",
+ "design": "pattern",
+ "pattern": {
+  "all": "pattern-all.png",
+  "front": "pattern-front.png"
+ },
+ "numberOnly": true,
+ "oldSchool": {
+  "num": [
+   0.377,
+   0.066,
+   0.621,
+   0.384
+  ],
+  "band": {
+   "fx": 0.499,
+   "fy": 0.471,
+   "ang": 0,
+   "w": 1.0
+  },
+  "logo": {
+   "fx": 0.499,
+   "fy": 0.666,
+   "w": 2.0,
+   "maxW": 3.0
+  }
+ },
+ "notes": [
+  "Old School: number high on the front, stripe round the tote, logo under it"
+ ]
+}

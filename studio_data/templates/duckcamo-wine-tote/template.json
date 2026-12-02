@@ -1,5 +1,4 @@
 {
- "name": "Duck Camo",
  "product": "Wine Tote",
  "w": 1095,
  "h": 1236,
@@ -12,7 +11,24 @@
   "rot": 0
  },
  "frame": "frame.png",
+ "handles": {
+  "mask": "handles.png"
+ },
+ "name": "Duck Camo",
+ "design": "stockcamo",
  "printed": true,
+ "stock": [
+  "#d4bc94",
+  "#6c7454",
+  "#735a3a",
+  "#4b483e"
+ ],
+ "stockNames": [
+  "Tan",
+  "Green",
+  "Brown",
+  "Dark"
+ ],
  "slots": [
   {
    "name": "Tan",
@@ -31,20 +47,7 @@
    "mask": "slot-3.png"
   }
  ],
- "design": "stockcamo",
- "stock": [
-  "#d4bc94",
-  "#6c7454",
-  "#735a3a",
-  "#4b483e"
- ],
- "stockNames": [
-  "Tan",
-  "Green",
-  "Brown",
-  "Dark"
- ],
- "handles": {
-  "mask": "handles.png"
- }
+ "notes": [
+  "Duck Camo print, each piece its own part of the print (same scale as the driver)"
+ ]
 }

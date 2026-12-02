@@ -1,5 +1,4 @@
 {
- "name": "Light Camo",
  "product": "Wine Tote",
  "w": 1095,
  "h": 1236,
@@ -12,7 +11,22 @@
   "rot": 0
  },
  "frame": "frame.png",
+ "handles": {
+  "mask": "handles.png"
+ },
+ "name": "Light Camo",
+ "design": "stockcamo",
  "printed": true,
+ "stock": [
+  "#ffffff",
+  "#f3f3f3",
+  "#e7e7e7"
+ ],
+ "stockNames": [
+  "White",
+  "Light grey",
+  "Grey"
+ ],
  "slots": [
   {
    "name": "White",
@@ -27,18 +41,7 @@
    "mask": "slot-2.png"
   }
  ],
- "design": "stockcamo",
- "stock": [
-  "#ffffff",
-  "#f3f3f3",
-  "#e7e7e7"
- ],
- "stockNames": [
-  "White",
-  "Light grey",
-  "Grey"
- ],
- "handles": {
-  "mask": "handles.png"
- }
+ "notes": [
+  "Light Camo print, each piece its own part of the print (same scale as the driver)"
+ ]
 }

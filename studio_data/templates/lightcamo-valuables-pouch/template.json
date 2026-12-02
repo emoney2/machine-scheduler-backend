@@ -11,7 +11,24 @@
   "h": 68.92,
   "rot": 0
  },
+ "patch": {
+  "cx": 283,
+  "cy": 311,
+  "r": 71
+ },
  "name": "Light Camo",
+ "design": "stockcamo",
+ "printed": true,
+ "stock": [
+  "#ffffff",
+  "#f3f3f3",
+  "#e7e7e7"
+ ],
+ "stockNames": [
+  "White",
+  "Light grey",
+  "Grey"
+ ],
  "slots": [
   {
    "name": "White",
@@ -26,20 +43,7 @@
    "mask": "slot-2.png"
   }
  ],
- "logoFrom": "patch-valuables-pouch",
  "notes": [
-  "Light Camo from lightcamo-zipper-pouch, tiled onto patch-valuables-pouch"
- ],
- "design": "stockcamo",
- "printed": true,
- "stock": [
-  "#ffffff",
-  "#f3f3f3",
-  "#e7e7e7"
- ],
- "stockNames": [
-  "White",
-  "Light grey",
-  "Grey"
+  "Light Camo print, each piece its own part of the print (same scale as the driver)"
  ]
 }

@@ -1,5 +1,4 @@
 {
- "name": "Duck Camo",
  "product": "Barrel",
  "w": 1071,
  "h": 1235,
@@ -9,13 +8,28 @@
   "mask": "fur.png"
  },
  "logo": {
-  "x": 485.75,
-  "y": 284.79,
-  "w": 103.08,
-  "h": 103.08,
+  "x": 501.2,
+  "y": 300.2,
+  "w": 72.2,
+  "h": 72.2,
   "rot": 0
  },
+ "frame": "frame.png",
+ "name": "Duck Camo",
+ "design": "stockcamo",
  "printed": true,
+ "stock": [
+  "#d4bc94",
+  "#6c7454",
+  "#735a3a",
+  "#4b483e"
+ ],
+ "stockNames": [
+  "Tan",
+  "Green",
+  "Brown",
+  "Dark"
+ ],
  "slots": [
   {
    "name": "Tan",
@@ -34,18 +48,7 @@
    "mask": "slot-3.png"
   }
  ],
- "design": "stockcamo",
- "stock": [
-  "#d4bc94",
-  "#6c7454",
-  "#735a3a",
-  "#4b483e"
- ],
- "stockNames": [
-  "Tan",
-  "Green",
-  "Brown",
-  "Dark"
- ],
- "frame": "frame.png"
+ "notes": [
+  "Duck Camo print, each piece its own part of the print (same scale as the driver)"
+ ]
 }

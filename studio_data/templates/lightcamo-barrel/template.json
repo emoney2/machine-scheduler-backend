@@ -1,5 +1,4 @@
 {
- "name": "Light Camo",
  "product": "Barrel",
  "w": 1071,
  "h": 1235,
@@ -9,13 +8,26 @@
   "mask": "fur.png"
  },
  "logo": {
-  "x": 485.75,
-  "y": 284.79,
-  "w": 103.08,
-  "h": 103.08,
+  "x": 501.2,
+  "y": 300.2,
+  "w": 72.2,
+  "h": 72.2,
   "rot": 0
  },
+ "frame": "frame.png",
+ "name": "Light Camo",
+ "design": "stockcamo",
  "printed": true,
+ "stock": [
+  "#ffffff",
+  "#f3f3f3",
+  "#e7e7e7"
+ ],
+ "stockNames": [
+  "White",
+  "Light grey",
+  "Grey"
+ ],
  "slots": [
   {
    "name": "White",
@@ -30,16 +42,7 @@
    "mask": "slot-2.png"
   }
  ],
- "design": "stockcamo",
- "stock": [
-  "#ffffff",
-  "#f3f3f3",
-  "#e7e7e7"
- ],
- "stockNames": [
-  "White",
-  "Light grey",
-  "Grey"
- ],
- "frame": "frame.png"
+ "notes": [
+  "Light Camo print, each piece its own part of the print (same scale as the driver)"
+ ]
 }

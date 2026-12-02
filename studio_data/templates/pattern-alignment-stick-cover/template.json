@@ -23,7 +23,8 @@
  ],
  "pattern": {
   "all": "pattern-all.png",
-  "front": "pattern-front.png"
+  "front": "pattern-front.png",
+  "upright": true
  },
  "oldSchool": {
   "noNumber": true,

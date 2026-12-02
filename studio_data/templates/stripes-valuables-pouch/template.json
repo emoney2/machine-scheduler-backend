@@ -16,16 +16,16 @@
  "design": "stripes",
  "stripes": {
   "cx": 282.5,
-  "cy": 590,
-  "angle": 0,
+  "cy": 308.1,
+  "angle": 90,
   "widths": [
-   36,
-   36,
-   36
+   67.2,
+   67.2,
+   67.2
   ],
   "mask": "stripe-mask.png"
  },
  "notes": [
-  "three stripes down the centre, front and back (over the bottom fold), logo on the front between them"
+  "three stripes across the front through the logo (like the zipper pouch), the driver's stripe widths"
  ]
 }

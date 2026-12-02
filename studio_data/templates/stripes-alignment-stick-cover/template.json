@@ -12,16 +12,15 @@
  },
  "logo": {
   "x": 337.87,
-  "y": 233.33,
+  "y": 173.33,
   "w": 53.81,
   "h": 53.81,
   "rot": 0
  },
- "logoFrom": "alignment-stick-cover",
  "design": "stripes",
  "stripes": {
   "cx": 363.5,
-  "cy": 550,
+  "cy": 200.2,
   "angle": 0,
   "widths": [
    21,
@@ -30,6 +29,6 @@
   "mask": "stripe-mask.png"
  },
  "notes": [
-  "two stripes down the front, logo at the top above them"
+  "two stripes the full length of the front, logo near the top on them"
  ]
 }
