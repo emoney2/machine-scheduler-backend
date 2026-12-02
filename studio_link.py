@@ -20,6 +20,14 @@ import headcover_studio as hs
 CACHE_SECONDS = 300   # Drive listings; new proofs show up within five minutes
 
 
+def batch_settled(batch, minutes=45):
+    """A save's picture batch (its Date.now() in ms) is done uploading once it's this old."""
+    try:
+        return time.time() - int(batch) / 1000 > minutes * 60
+    except (TypeError, ValueError):
+        return True
+
+
 class StudioLink:
     def __init__(self, get_drive, list_children, logger=None):
         self.get_drive = get_drive
@@ -97,6 +105,15 @@ class StudioLink:
             for k, lst in pics.items():
                 newest = max(p["batch"] for p in lst)
                 pics[k] = [p for p in lst if p["batch"] == newest]
+                if not batch_settled(newest):
+                    # a new save's pictures are still going up: the designs it hasn't reached yet keep their last
+                    # pictures instead of vanishing from the portal for a few minutes
+                    have = {p["letter"] for p in pics[k]}
+                    best = {}
+                    for p in lst:
+                        if p["letter"] not in have and p["batch"] > best.get(p["letter"], ""):
+                            best[p["letter"]] = p["batch"]
+                    pics[k] += [p for p in lst if p["letter"] not in have and p["batch"] == best.get(p["letter"])]
             thumbs = {}
             for f in files:
                 t = (f.get("appProperties") or {}).get("jrThumbFor")
