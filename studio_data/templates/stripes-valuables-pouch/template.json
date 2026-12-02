@@ -1,0 +1,31 @@
+{
+ "name": "Striped",
+ "product": "Valuables Pouch",
+ "w": 578,
+ "h": 1189,
+ "pxPerInch": 60,
+ "slots": [],
+ "frame": "frame.png",
+ "logo": {
+  "x": 248.84,
+  "y": 273.65,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "design": "stripes",
+ "stripes": {
+  "cx": 282.5,
+  "cy": 590,
+  "angle": 0,
+  "widths": [
+   36,
+   36,
+   36
+  ],
+  "mask": "stripe-mask.png"
+ },
+ "notes": [
+  "three stripes down the centre, front and back (over the bottom fold), logo on the front between them"
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "name": "Circle Patch",
+ "product": "Range Finder Case",
+ "w": 920,
+ "h": 591,
+ "pxPerInch": 60,
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 762.45,
+  "y": 277.65,
+  "w": 84.1,
+  "h": 84.1,
+  "rot": 0
+ },
+ "slots": [],
+ "design": "patch",
+ "patch": {
+  "cx": 804.5,
+  "cy": 319.7,
+  "r": 58
+ },
+ "frame": "frame.png"
+}

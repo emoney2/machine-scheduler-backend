@@ -1,0 +1,35 @@
+{
+ "name": "Striped",
+ "product": "Alignment Stick Cover",
+ "w": 966,
+ "h": 942,
+ "pxPerInch": 60,
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 337.87,
+  "y": 233.33,
+  "w": 53.81,
+  "h": 53.81,
+  "rot": 0
+ },
+ "logoFrom": "alignment-stick-cover",
+ "design": "stripes",
+ "stripes": {
+  "cx": 363.5,
+  "cy": 550,
+  "angle": 0,
+  "widths": [
+   21,
+   21
+  ],
+  "mask": "stripe-mask.png"
+ },
+ "notes": [
+  "two stripes down the front, logo at the top above them"
+ ]
+}

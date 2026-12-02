@@ -1,0 +1,28 @@
+{
+ "name": "Logo Pattern",
+ "product": "Range Finder Case",
+ "w": 920,
+ "h": 591,
+ "pxPerInch": 60,
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 777.02,
+  "y": 292.24,
+  "w": 54.96,
+  "h": 54.96,
+  "rot": 0
+ },
+ "design": "pattern",
+ "pattern": {
+  "all": "pattern-all.png",
+  "front": "pattern-front.png"
+ },
+ "notes": [
+  "logo pattern on every outside piece"
+ ]
+}

@@ -25,7 +25,6 @@
   "all": "pattern-all.png",
   "front": "pattern-front.png"
  },
- "numberOnly": true,
  "oldSchool": {
   "noNumber": true,
   "band": {

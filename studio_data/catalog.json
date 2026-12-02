@@ -585,6 +585,30 @@
     {
       "id": "exotic-yardage-book-holder",
       "dir": "templates/exotic-yardage-book-holder/"
+    },
+    {
+      "id": "stripes-barrel",
+      "dir": "templates/stripes-barrel/"
+    },
+    {
+      "id": "stripes-alignment-stick-cover",
+      "dir": "templates/stripes-alignment-stick-cover/"
+    },
+    {
+      "id": "stripes-valuables-pouch",
+      "dir": "templates/stripes-valuables-pouch/"
+    },
+    {
+      "id": "pattern-rangefinder-case",
+      "dir": "templates/pattern-rangefinder-case/"
+    },
+    {
+      "id": "patch-rangefinder-case",
+      "dir": "templates/patch-rangefinder-case/"
+    },
+    {
+      "id": "patch-alignment-stick-cover",
+      "dir": "templates/patch-alignment-stick-cover/"
     }
   ],
   "proofs": [

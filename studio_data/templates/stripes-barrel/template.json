@@ -1,0 +1,36 @@
+{
+ "name": "Striped",
+ "product": "Barrel",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60,
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 474.44,
+  "y": 273.48,
+  "w": 125.71,
+  "h": 125.71,
+  "rot": 0
+ },
+ "logoFrom": "barrel",
+ "design": "stripes",
+ "stripes": {
+  "cx": 536.5,
+  "cy": 858.5,
+  "angle": 0,
+  "widths": [
+   50.4,
+   50.4,
+   50.4
+  ],
+  "mask": "stripe-mask.png"
+ },
+ "notes": [
+  "three stripes down the front of the body, logo on the top"
+ ]
+}
