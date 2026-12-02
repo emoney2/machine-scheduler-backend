@@ -1007,11 +1007,15 @@ class Portal:
             mine = sorted([r for r in reviews if r["design_no"] == d["number"]], key=lambda r: r.get("created_at") or "")
             current = [r for r in mine if r.get("version") == d["updated"]]
             last = current[-1] if current else None
+            # their answers on the version before this one: kept, so after Justin's changes they only look at those
+            before = mine[-1] if mine and not current else None
             by = people.get((last or {}).get("member_id")) or {}
             out.append({
                 "number": d["number"], "updated": d["updated"], "count": d["count"],
                 "pages": self._design_pages(club, d),
                 "details": (last or {}).get("details") or None,
+                "previous": {**((before or {}).get("details") or {}), "note": (before or {}).get("note") or "",
+                             "status": (before or {}).get("status")} if before else None,
                 "ordered": bool(d.get("orders")),
                 "thumbUrl": self._pic_url(d["thumbId"], self._file_link(club, d["number"], "thumb")) if d.get("thumbId") else None,
                 "proofUrl": self._file_link(club, d["number"], "proof"),
@@ -1289,7 +1293,7 @@ class Portal:
             return self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))[0], "image/jpeg", club
         return self.studio.download(fid), "application/pdf", club
 
-    def review_design(self, m, number, action, note, items=None, needed_by=None, reason=None) -> list:
+    def review_design(self, m, number, action, note, items=None, needed_by=None, reason=None, maybes=None) -> list:
         """The club's answer on a proof. items: one per design page and product they looked at:
         {letter, product, reaction: love|change|drop, qty, note}. 'Approve and order' needs a quantity
         (at least MIN_QTY) on everything they kept; 'Send changes' needs at least one note."""
@@ -1327,7 +1331,8 @@ class Portal:
                 raise PortalError(short)
         elif not note and not any(x["note"] or x["reaction"] in ("change", "drop") for x in lines):
             raise PortalError("Tell us what you'd like changed.")
-        details = {"items": lines, "neededBy": needed, "reason": clean(reason, 200)}
+        details = {"items": lines, "neededBy": needed, "reason": clean(reason, 200),
+                   "maybe": [clean(x, 8) for x in (maybes or []) if isinstance(x, str)][:200]}
         hold = action == "approve" and self.needs_account(club)   # they fill in shipping, billing and tax next
         if hold:
             details["waitingOnAccount"] = True
@@ -2401,7 +2406,7 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     def design_review(number):
         b = body()
         return ok({"designs": portal.review_design(current_member(), number, b.get("action"), b.get("note"),
-                                                    b.get("items"), b.get("neededBy"), b.get("reason"))})
+                                                    b.get("items"), b.get("neededBy"), b.get("reason"), b.get("maybes"))})
 
     @bp.route("/api/portal/design-file/<club_id>/<number>/<kind>", methods=["GET"])
     def design_file(club_id, number, kind):

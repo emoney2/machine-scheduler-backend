@@ -823,3 +823,32 @@ class ChangesReadyTests(unittest.TestCase):
         sent = out.sent[before:]
         self.assertEqual([x["to"] for x in sent], ["sam@lakeside.com"])
         self.assertIn("D2001", sent[0]["subject"])
+
+
+class SecondRoundTests(unittest.TestCase):
+    def test_answers_carry_to_the_new_version(self):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+
+        class FakeStudio:
+            rows = [{"number": "D4001", "club": "Lakeside Golf Club", "count": 2, "updated": "2026-12-02T10:00:00Z",
+                     "orders": {}, "pictures": [
+                         {"id": "a", "batch": "1", "letter": "A", "product": "Driver", "name": "Camo", "base": True},
+                         {"id": "b", "batch": "1", "letter": "B", "product": "Driver", "name": "Stripe", "base": True}]}]
+
+            def sessions(self):
+                return self.rows
+
+            def download(self, fid):
+                return b"x"
+
+        p.studio = FakeStudio()
+        m = p.member_from_session(p.test_link(club["id"]).split("#session=")[1])
+        p.review_design(m, "D4001", "changes", "", [
+            {"letter": "A", "product": "Driver", "reaction": "love", "qty": 12},
+            {"letter": "B", "product": "Driver", "reaction": "change", "qty": 0, "note": "Darker"}], maybes=[])
+        FakeStudio.rows[0]["updated"] = "2026-12-02T12:00:00Z"   # Justin saved the new version
+        d = p.designs(m)[0]
+        self.assertIsNone(d["details"])
+        prev = {x["letter"]: x for x in d["previous"]["items"]}
+        self.assertEqual((prev["A"]["reaction"], prev["A"]["qty"], prev["B"]["note"]), ("love", 12, "Darker"))
