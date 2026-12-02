@@ -1,0 +1,20 @@
+{
+ "name": "Exotic",
+ "product": "Scorecard Holder",
+ "w": 1260,
+ "h": 870,
+ "pxPerInch": 60,
+ "design": "exotic",
+ "slots": [],
+ "frame": "frame.png",
+ "logo": {
+  "x": 499.0,
+  "y": 592.0,
+  "w": 70,
+  "h": 70,
+  "rot": 0
+ },
+ "notes": [
+  "outside in the leather (logo on the front cover), inside pockets as drawn; from ScorecardHolder.psd"
+ ]
+}

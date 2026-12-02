@@ -1,0 +1,20 @@
+{
+ "name": "Exotic",
+ "product": "Yardage Book Holder",
+ "w": 1260,
+ "h": 1050,
+ "pxPerInch": 60,
+ "design": "exotic",
+ "slots": [],
+ "frame": "frame.png",
+ "logo": {
+  "x": 410.0,
+  "y": 738.7,
+  "w": 80,
+  "h": 80,
+  "rot": 0
+ },
+ "notes": [
+  "outside in the leather (logo on the front cover), black inside; from Yardagebook Holder Template.psd"
+ ]
+}

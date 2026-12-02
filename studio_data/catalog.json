@@ -577,6 +577,14 @@
     {
       "id": "camo-rangefinder-case",
       "dir": "templates/camo-rangefinder-case/"
+    },
+    {
+      "id": "exotic-scorecard-holder",
+      "dir": "templates/exotic-scorecard-holder/"
+    },
+    {
+      "id": "exotic-yardage-book-holder",
+      "dir": "templates/exotic-yardage-book-holder/"
     }
   ],
   "proofs": [
