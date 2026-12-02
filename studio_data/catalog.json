@@ -359,6 +359,10 @@
       "dir": "templates/pattern-zipper-pouch/"
     },
     {
+      "id": "pattern-valuables-pouch",
+      "dir": "templates/pattern-valuables-pouch/"
+    },
+    {
       "id": "pattern-barrel",
       "dir": "templates/pattern-barrel/"
     },

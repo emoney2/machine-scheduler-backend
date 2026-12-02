@@ -1,0 +1,25 @@
+{
+ "name": "Logo Pattern",
+ "product": "Valuables Pouch",
+ "w": 578,
+ "h": 1189,
+ "pxPerInch": 60,
+ "frame": "frame.png",
+ "logo": {
+  "x": 248.84,
+  "y": 300,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "slots": [],
+ "design": "pattern",
+ "pattern": {
+  "all": "pattern-all.png",
+  "front": "pattern-front.png",
+  "whole": true
+ },
+ "notes": [
+  "Logo pattern front and back like the River Club pouch, stopping 1.5in short of the drawstring channel"
+ ]
+}
