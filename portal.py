@@ -1028,6 +1028,60 @@ class Portal:
             })
         return out
 
+    # ── the Studio's QR code: opens the new design here; signing in from it joins that company ──
+    QR_DAYS = 14
+    SHARE_PAGE = os.environ.get("STUDIO_SHARE_PAGE", "https://headcoverstudio.jrcogolf.com/designs")
+
+    def _qr_find(self, token):
+        """(studio session, its portal company) for the QR code's token. Either can be None while it's still sending."""
+        if not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", token or ""):
+            raise PortalError("That link isn't right. Ask JR & Co. for a new one.", 404)
+        row = next((r for r in (self.studio.sessions() if self.studio else []) if r.get("share") == token), None)
+        if not row:
+            return None, None
+        club = next((c for c in self.s.find("portal_clubs")
+                     if c["status"] == "approved" and self._is_club(tuple(self._studio_names(c)), row["club"])), None)
+        return row, club
+
+    def _qr_expired(self, row):
+        at = parse_iso(row.get("updated"))
+        return bool(at and at + _dt.timedelta(days=self.QR_DAYS) < now())
+
+    def qr_view(self, token) -> dict:
+        """What the scan shows before anyone signs in: the company, the designs' pictures and the PDF."""
+        row, club = self._qr_find(token)
+        pdf = f"{self.SHARE_PAGE}/{token}"
+        if not row:
+            return {"ready": False, "pdf": pdf}
+        if not club or self._qr_expired(row):
+            return {"ready": True, "pdfOnly": True, "expired": self._qr_expired(row), "pdf": pdf}
+        pages = []
+        for pg in self._design_pages(club, row):
+            base = next((x for x in pg["products"] if x["base"]), pg["products"][0] if pg["products"] else None)
+            if base:
+                pages.append({"letter": pg["letter"], "name": pg["name"], "product": base["product"], "url": base["url"]})
+        return {"ready": True, "club": club["name"], "number": row["number"], "count": row["count"], "pages": pages, "pdf": pdf}
+
+    def qr_join(self, m, token) -> dict:
+        """Signed in from the QR code: they're on that company's account (JR & Co. handed them the code)."""
+        if m.get("preview"):
+            raise PortalError("This is a preview, so nothing here is saved.", 403)
+        row, club = self._qr_find(token)
+        if not row or not club:
+            raise PortalError("That design isn't ready yet. Try again in a minute.", 404)
+        if self._qr_expired(row):
+            raise PortalError("This QR code has expired. Sign in with your email, or ask JR & Co. for a new one.", 410)
+        if m.get("club_id") == club["id"]:
+            if m["status"] in ("pending", "invited"):
+                m = self.s.update("portal_members", m["id"], {"status": "active"}) or {**m, "status": "active"}
+        elif m.get("club_id") and m["status"] in ("active", "pending", "invited"):
+            raise PortalError("You're signed in to another company's portal. Sign out, then scan the code again.", 409)
+        else:
+            m = self.s.update("portal_members", m["id"], {"club_id": club["id"], "status": "active", "joined_via": "qr"}) \
+                or {**m, "club_id": club["id"], "status": "active"}
+            self._alert("new_member", club, m, {"how": f"scanned the QR code for design {row['number']}"})
+        return {"me": self.me(m), "number": row["number"]}
+
     def design_opened(self, m, number) -> None:
         """Log each time someone at the club opens a design (Justin's previews don't count)."""
         if m.get("preview"):
@@ -2365,6 +2419,16 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def designs():
         return ok({"designs": portal.designs(current_member())})
+
+    @bp.route("/api/portal/qr/<token>", methods=["GET"])
+    @handle
+    def qr_view(token):
+        return ok(portal.qr_view(token))
+
+    @bp.route("/api/portal/qr/<token>/join", methods=["POST"])
+    @handle
+    def qr_join(token):
+        return ok(portal.qr_join(current_member(), token))
 
     @bp.route("/api/portal/designs/<number>/opened", methods=["POST"])
     @handle

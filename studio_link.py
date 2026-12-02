@@ -114,6 +114,7 @@ class StudioLink:
                 rows.append({"number": number, "club": ap.get("club", ""), "count": int(ap.get("count") or 0),
                              "updated": max(f.get("modifiedTime") or "", share.get("modifiedTime") or ""),
                              "sessionId": f["id"], "thumbId": thumbs.get(number), "proofId": share["id"],
+                             "share": ap.get("jrSessionKey") or "",   # the QR code's token
                              "pictures": pics.get(ap.get("jrSessionKey") or "", []),
                              "orders": {k[4:]: v for k, v in ap.items() if k.startswith("ord_")}})
             rows.sort(key=lambda r: r["updated"], reverse=True)

@@ -868,3 +868,43 @@ class SecondRoundTests(unittest.TestCase):
         self.assertIsNone(d["details"])
         prev = {x["letter"]: x for x in d["previous"]["items"]}
         self.assertEqual((prev["A"]["reaction"], prev["A"]["qty"], prev["B"]["note"]), ("love", 12, "Darker"))
+
+
+class QrCodeTests(unittest.TestCase):
+    def _setup(self, updated=None):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+        stamp = updated or P.iso()
+
+        class FakeStudio:
+            rows = [{"number": "D5001", "club": "Lakeside Golf Club", "count": 1, "updated": stamp, "orders": {},
+                     "share": "tok_abcdefgh123", "pictures": [
+                         {"id": "a", "batch": "1", "letter": "A", "product": "Driver", "name": "Camo", "base": True},
+                         {"id": "b", "batch": "1", "letter": "A", "product": "Fairway", "name": "Camo", "base": False}]}]
+
+            def sessions(self):
+                return self.rows
+
+            def download(self, fid):
+                return b"x"
+
+        p.studio = FakeStudio()
+        return p, out, club
+
+    def test_scan_shows_the_design_and_signing_in_joins_the_company(self):
+        p, out, club = self._setup()
+        v = p.qr_view("tok_abcdefgh123")
+        self.assertEqual((v["club"], v["number"], len(v["pages"]), v["pages"][0]["product"]), ("Lakeside Golf Club", "D5001", 1, "Driver"))
+        self.assertFalse(p.qr_view("tok_notsentyet99")["ready"])
+        m, _ = signin(p, out, "new.person@gmail.com")
+        j = p.qr_join(m, "tok_abcdefgh123")
+        self.assertEqual(j["number"], "D5001")
+        m = fresh(p, m["id"])
+        self.assertEqual((m["club_id"], m["status"], m["joined_via"]), (club["id"], "active", "qr"))
+
+    def test_expired_code_shows_only_the_pdf_and_cannot_join(self):
+        p, out, club = self._setup(updated="2026-01-01T00:00:00Z")
+        self.assertTrue(p.qr_view("tok_abcdefgh123")["pdfOnly"])
+        m, _ = signin(p, out, "late@gmail.com")
+        with self.assertRaises(P.PortalError):
+            p.qr_join(m, "tok_abcdefgh123")
