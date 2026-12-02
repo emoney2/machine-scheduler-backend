@@ -1,0 +1,46 @@
+{
+ "product": "Alignment Stick Cover",
+ "w": 966,
+ "h": 942,
+ "pxPerInch": 60.0,
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 337.87,
+  "y": 233.33,
+  "w": 53.81,
+  "h": 53.81,
+  "rot": 0
+ },
+ "logoFrom": "alignment-stick-cover",
+ "name": "Camo Text",
+ "design": "camotext",
+ "slots": [],
+ "camotext": {
+  "cx": 364,
+  "cy": 610,
+  "len": 520,
+  "thick": 92,
+  "rot": 90,
+  "camo": [
+   305,
+   72,
+   118,
+   838
+  ],
+  "camoRot": false,
+  "mask": "text-area.png"
+ },
+ "logos": [
+  {
+   "x": 337.87,
+   "y": 233.33,
+   "w": 53.81,
+   "h": 53.81,
+   "rot": 0
+  }
+ ]
+}

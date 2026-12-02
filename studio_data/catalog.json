@@ -561,6 +561,18 @@
     {
       "id": "lightcamo-rangefinder-case",
       "dir": "templates/lightcamo-rangefinder-case/"
+    },
+    {
+      "id": "camotext-alignment-stick-cover",
+      "dir": "templates/camotext-alignment-stick-cover/"
+    },
+    {
+      "id": "camotext-valuables-pouch",
+      "dir": "templates/camotext-valuables-pouch/"
+    },
+    {
+      "id": "camotext-rangefinder-case",
+      "dir": "templates/camotext-rangefinder-case/"
     }
   ],
   "proofs": [

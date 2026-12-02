@@ -1,0 +1,42 @@
+{
+ "product": "Valuables Pouch",
+ "w": 578,
+ "h": 1189,
+ "pxPerInch": 60,
+ "frame": "frame.png",
+ "logo": {
+  "x": 248.84,
+  "y": 273.65,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "name": "Camo Text",
+ "design": "camotext",
+ "slots": [],
+ "camotext": {
+  "cx": 283,
+  "cy": 330,
+  "len": 360,
+  "thick": 115,
+  "rot": 0,
+  "camo": [
+   19,
+   26,
+   527,
+   564
+  ],
+  "camoRot": true,
+  "mask": "text-area.png"
+ },
+ "logos": [
+  {
+   "x": 248.8,
+   "y": 837.5,
+   "w": 69,
+   "h": 69,
+   "rot": 180
+  }
+ ],
+ "logoFrom": "patch-valuables-pouch"
+}
