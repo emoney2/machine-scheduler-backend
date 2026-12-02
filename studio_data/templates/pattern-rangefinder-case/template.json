@@ -26,26 +26,5 @@
  "notes": [
   "logo pattern on every outside piece",
   "canvas padded so the gusset runs its full length (15.75 in)"
- ],
- "oldSchool": {
-  "num": [
-   0.815,
-   0.314,
-   0.935,
-   0.576
-  ],
-  "band": {
-   "fx": 0.875,
-   "fy": 0.654,
-   "ang": -25,
-   "w": 0.6
-  },
-  "logo": {
-   "fx": 0.875,
-   "fy": 0.822,
-   "w": 0.9,
-   "maxW": 1.8
-  },
-  "mask": "oldschool-mask.png"
- }
+ ]
 }

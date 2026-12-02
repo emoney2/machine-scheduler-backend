@@ -13,6 +13,13 @@ d = ((a[..., None, :] - P[None, None]) ** 2).sum(-1); lab = d.argmin(-1); far = 
 if NAME == 'duck': far |= a.mean(-1) > 240
 idx = nd.distance_transform_edt(far, return_distances=False, return_indices=True)
 lab = nd.median_filter(lab[idx[0], idx[1]], size=5)
+# clean the scan: specks and the striped weave left in a few spots become the colour around them
+small = np.zeros(lab.shape, bool)
+for j in range(len(PAL[NAME])):
+    cc, n_ = nd.label(lab == j); sz = nd.sum(np.ones_like(cc), cc, range(1, n_ + 1))
+    small |= np.isin(cc, 1 + np.where(sz < 900)[0])
+idx = nd.distance_transform_edt(small, return_distances=False, return_indices=True)
+lab = nd.median_filter(lab[idx[0], idx[1]], size=7)
 def extend_h(A, B, O=560):
     """A then B side by side, overlapping O columns, joined along the path where the two prints agree most (image
     quilting), so the join follows the camo's own edges instead of a straight cut or a mirror."""
@@ -28,14 +35,20 @@ def extend_h(A, B, O=560):
     out = np.empty((H, 2 * W - O), A.dtype); out[:, :W - O] = A[:, :W - O]; out[:, W:] = B[:, O:]
     cols = np.arange(O)[None, :]; out[:, W - O:W] = np.where(cols < cut[:, None], a, b)
     return out
-def best_roll(A, O=360):
-    """the vertical shift of the next copy that lines its left edge up best with A's right edge"""
-    a = A[:, -O:]; best = None
-    for r in range(0, A.shape[0], 9):
-        b = np.roll(A, r, 0)[:, :O]
-        # a seam can only go where they agree: score by how many rows have an agreeing column run
-        agree = (a == b).mean()
-        if best is None or agree > best[0]: best = (agree, r)
+def seam_cost(a, b, S=4):
+    cost = np.where(a != b, 1.0, np.where(a == 0, 0.0, 0.25)) + 0.002
+    H, O = cost.shape; acc = cost[0].copy()
+    for y in range(1, H):
+        prev = np.stack([np.r_[np.full(S - d, np.inf) if d < S else [], acc[max(0, d - S):O + min(0, d - S)], np.full(max(0, d - S), np.inf)] for d in range(2 * S + 1)])
+        acc = cost[y] + prev.min(0)
+    return acc.min() / H
+def best_roll(A, O=560):
+    """the vertical shift of the next copy whose cheapest join with A (along shared background) costs least"""
+    a = A[::4, -O::4]; best = None
+    for r in range(0, A.shape[0], 16):
+        b = np.roll(A, r, 0)[::4, :O:4]
+        c = seam_cost(a, b, 2)
+        if best is None or c < best[0]: best = (c, r)
     return best[1]
 big = lab
 for _ in range(2): big = extend_h(big, np.roll(big, best_roll(big, 560), 0), 560)          # wider
