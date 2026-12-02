@@ -1,0 +1,36 @@
+{
+ "name": "Camo",
+ "product": "Valuables Pouch",
+ "w": 578,
+ "h": 1189,
+ "pxPerInch": 60,
+ "slots": [
+  {
+   "name": "Camo Base Layer",
+   "mask": "slot-0.png"
+  },
+  {
+   "name": "Camo Mid Layer",
+   "mask": "slot-1.png"
+  },
+  {
+   "name": "Camo Top Layer",
+   "mask": "slot-2.png"
+  }
+ ],
+ "frame": "frame.png",
+ "body": {
+  "name": "White",
+  "material": "Luscious|White"
+ },
+ "logo": {
+  "x": 248.84,
+  "y": 273.65,
+  "w": 68.92,
+  "h": 68.92,
+  "rot": 0
+ },
+ "notes": [
+  "camo laid out like order 1007 (TDGolfstudio): one piece, front and back"
+ ]
+}

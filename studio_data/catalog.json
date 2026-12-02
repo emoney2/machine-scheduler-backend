@@ -525,6 +525,10 @@
     {
       "id": "stripes-rangefinder-case",
       "dir": "templates/stripes-rangefinder-case/"
+    },
+    {
+      "id": "camo-valuables-pouch",
+      "dir": "templates/camo-valuables-pouch/"
     }
   ],
   "proofs": [
