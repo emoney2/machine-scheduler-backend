@@ -1124,11 +1124,25 @@ class Portal:
         """The smallest quantity of one product this club can order (for messages)."""
         return self.flex_min(club) or self.RULES["product"]
 
+    # Companies with their own deal on top of the standard minimums, by any of their names (club_key, "golf" dropped)
+    RULE_OVERRIDES = {
+        "owandco": {"customDesign": 12},   # Ow&Co: custom designs need 12 in total, not 24 (Justin, Dec 2)
+    }
+
+    def _rule_override(self, club) -> dict:
+        for n in (club or {}).get("name"), (club or {}).get("studio_name"), (club or {}).get("directory_company"):
+            k = club_key(n or "")
+            if k.endswith("golf"):
+                k = k[:-4]
+            if k and k in self.RULE_OVERRIDES:
+                return self.RULE_OVERRIDES[k]
+        return {}
+
     def rules_for(self, club) -> dict:
         n = self.flex_min(club)
         if n:
             return {"product": n, "design": 0, "customProduct": n, "customDesign": 0, "flexible": True}
-        return {**self.RULES, "flexible": False}
+        return {**self.RULES, **self._rule_override(club), "flexible": False}
 
     def short_of_minimums(self, club, pages, lines):
         """The first quantity rule an order breaks, as a sentence, or None. Only lines with a quantity count."""
