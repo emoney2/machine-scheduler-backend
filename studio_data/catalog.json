@@ -531,20 +531,8 @@
       "dir": "templates/stripes-rangefinder-case/"
     },
     {
-      "id": "camo-barrel",
-      "dir": "templates/camo-barrel/"
-    },
-    {
       "id": "camo-alignment-stick-cover",
       "dir": "templates/camo-alignment-stick-cover/"
-    },
-    {
-      "id": "camo-wine-tote",
-      "dir": "templates/camo-wine-tote/"
-    },
-    {
-      "id": "camo-rangefinder-case",
-      "dir": "templates/camo-rangefinder-case/"
     },
     {
       "id": "duckcamo-valuables-pouch",
@@ -573,6 +561,10 @@
     {
       "id": "camotext-rangefinder-case",
       "dir": "templates/camotext-rangefinder-case/"
+    },
+    {
+      "id": "camo-rangefinder-case",
+      "dir": "templates/camo-rangefinder-case/"
     }
   ],
   "proofs": [
