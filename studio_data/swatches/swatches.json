@@ -86,6 +86,18 @@
    "source": "p23@2660,340"
   },
   {
+   "id": "classic-leather-burgundy",
+   "name": "Burgundy",
+   "line": "Classic Leather",
+   "origin": "USA",
+   "kind": "material",
+   "hex": "#7a4046",
+   "solid": true,
+   "tile": "classic-leather-burgundy.jpg",
+   "tileInches": 2.1,
+   "source": "added: Gaucholin Vermillion (photo of the real swatch)"
+  },
+  {
    "id": "classic-leather-burnt-orange",
    "name": "Burnt Orange",
    "line": "Classic Leather",
