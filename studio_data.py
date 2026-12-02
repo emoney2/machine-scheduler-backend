@@ -19,6 +19,7 @@ import datetime as _dt
 import hashlib
 import hmac
 import os
+import re
 
 from flask import abort, jsonify, request, send_from_directory
 
@@ -49,7 +50,9 @@ def register_routes(app, *, login_required):
     @app.route("/api/headcover-studio/data-key", methods=["GET"])
     @login_required
     def headcover_studio_data_key():
-        base = request.url_root.rstrip("/") + f"/api/headcover-studio/data/{make_key(app.secret_key)}/"
+        # the deploy's version is part of the address, so a browser never keeps last deploy's pictures
+        ver = re.sub(r"[^A-Za-z0-9]", "", os.environ.get("RENDER_GIT_COMMIT", ""))[:10] or "dev"
+        base = request.url_root.rstrip("/") + f"/api/headcover-studio/data/{make_key(app.secret_key)}/v{ver}/"
         resp = jsonify({"base": base})
         resp.headers["Cache-Control"] = "no-store"
         return resp
@@ -58,6 +61,7 @@ def register_routes(app, *, login_required):
     def headcover_studio_data_file(key, sub):
         if not key_ok(app.secret_key, key):
             abort(404)
+        sub = re.sub(r"^v[A-Za-z0-9]{1,10}/", "", sub)   # the version folder only busts the cache
         resp = send_from_directory(STUDIO_DATA_DIR, sub, max_age=CACHE_SECONDS)
         resp.headers["Cache-Control"] = f"private, max-age={CACHE_SECONDS}"
         return resp
