@@ -795,8 +795,8 @@ class MinimumTests(unittest.TestCase):
         self.assertIn("24 in total", short([L("B", "Driver", 12)]))
         self.assertIn("at least 12", short([L("B", "Driver", 18), L("B", "Fairway", 6)]))
         self.assertIsNone(short([L("A", "Driver", 0, "change")]))                         # changes without a count
-        self.assertIn("steps of 6", short([L("A", "Driver", 7), L("A", "Fairway", 6)]))
-        self.assertIn("steps of 12", short([L("B", "Driver", 18), L("B", "Fairway", 12)]))
+        self.assertIsNone(short([L("A", "Driver", 7), L("A", "Fairway", 6)]))              # past the minimum: by 1s
+        self.assertIsNone(short([L("B", "Driver", 13), L("B", "Fairway", 12)]))
 
     def test_owandco_minimums_are_2(self):
         p, out = make()
@@ -806,9 +806,10 @@ class MinimumTests(unittest.TestCase):
         L = lambda letter, product, q: {"letter": letter, "product": product, "qty": q, "reaction": "love"}
         short = lambda lines: p.short_of_minimums(club, pages, lines)
         self.assertIsNone(short([L("B", "Driver", 2)]))                                    # custom: 2 is enough
-        self.assertIsNotNone(short([L("B", "Driver", 3)]))                                 # in 2s
+        self.assertIsNotNone(short([L("B", "Driver", 1)]))                                 # below 2
+        self.assertIsNone(short([L("B", "Driver", 3)]))                                    # then by 1s
         self.assertIsNone(short([L("A", "Driver", 2)]))                                    # stock designs: 2 of each product
-        self.assertIsNotNone(short([L("A", "Driver", 3)]))                                 # in 2s
+        self.assertIsNone(short([L("A", "Driver", 3)]))                                    # then by 1s
         self.assertIsNone(short([L("A", "Driver", 2), L("A", "Fairway", 4)]))
         self.assertEqual(p.rules_for(club)["customDesign"], 2)
         other = p.studio_company_sent("Lakeside Golf Club")

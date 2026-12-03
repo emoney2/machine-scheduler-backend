@@ -1219,7 +1219,7 @@ class Portal:
         return self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))[0]
 
     # Minimums for every club: at least 6 of each product and 12 of a design; custom art at least 12 of each
-    # product and 24 of the design.
+    # product and 24 of the design. Past a product's minimum, any number (by 1s).
     MIN_QTY = 6
     RULES = {"product": 6, "design": 12, "customProduct": 12, "customDesign": 24}
 
@@ -1232,7 +1232,7 @@ class Portal:
 
     # Companies with their own deal on top of the standard minimums, by any of their names (club_key, "golf" dropped)
     RULE_OVERRIDES = {
-        # Ow&Co: 2 of each product, in 2s, for every design, custom too; no total per design (Justin, Dec 3)
+        # Ow&Co: 2 of each product for every design, custom too, then by 1s; no total per design (Justin, Dec 3)
         "owandco": {"product": 2, "design": 2, "customProduct": 2, "customDesign": 2},
     }
 
@@ -1267,9 +1267,7 @@ class Portal:
             low = next((x for x in xs if x["qty"] < each), None)
             if low:
                 return f"{names.get(letter, letter)} {low['product']}: at least {each} of each product."
-            odd = next((x for x in xs if x["qty"] % each), None)   # 6, 12, 18... (12, 24, 36... for custom art)
-            if odd:
-                return f"{names.get(letter, letter)} {odd['product']}: order in steps of {each}."
+            # past the minimum, any number (by 1s) is fine (Justin, Dec 3)
             if sum(x["qty"] for x in xs) < total:
                 return f"{names.get(letter, letter)}: at least {total} in total for this design."
         return None
