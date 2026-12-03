@@ -17,7 +17,8 @@
  "pattern": {
   "all": "pattern-all.png",
   "front": "pattern-front.png",
-  "whole": true
+  "whole": true,
+  "shiftY": -0.5
  },
  "notes": [
   "Logo pattern front and back like the River Club pouch, stopping 1.5in short of the drawstring channel"

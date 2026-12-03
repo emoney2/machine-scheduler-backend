@@ -15,6 +15,16 @@
   "rot": 0
  },
  "notes": [
-  "outside in the leather (logo on the front cover), black inside; from Yardagebook Holder Template.psd"
- ]
+  "outside in the leather (logo on the front cover), black inside; from Yardagebook Holder Template.psd",
+  "stitching drawn by the Studio a shade darker than the leather it is on (outside: the leather, inside: the black lining); pencil holder black"
+ ],
+ "stitches": {
+  "out": "stitch-out.png",
+  "in": "stitch-in.png",
+  "inRgb": [
+   18,
+   18,
+   18
+  ]
+ }
 }
