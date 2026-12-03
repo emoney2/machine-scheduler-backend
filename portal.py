@@ -1148,8 +1148,9 @@ class Portal:
         return seen if seen.split(".")[0] == data else ""
 
     def _pic_stale(self, d, pic, cur) -> bool:
-        """A picture drawn before the latest fix, on a design not ordered yet: never shown to a customer."""
-        return bool(cur) and (pic.get("ver") or "") != cur and (pic.get("letter") or "A") not in (d.get("orders") or {})
+        """Off (Justin, Dec 3): an older picture keeps showing until the design is saved again, rather than an
+        'Updating' card, since the Studio no longer redraws every sent design on its own."""
+        return False
 
     def updating_url(self):
         return f"{self.api_url}/api/portal/updating.jpg"
