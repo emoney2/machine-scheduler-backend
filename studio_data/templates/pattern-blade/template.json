@@ -24,11 +24,11 @@
  },
  "oldSchool": {
   "logo": {
-   "fx": 0.25,
-   "fy": 0.269,
+   "fx": 0.202,
+   "fy": 0.298,
    "w": 2.24,
    "maxW": 3.08,
-   "rot": 90
+   "rot": 100
   },
   "noNumber": true
  }
