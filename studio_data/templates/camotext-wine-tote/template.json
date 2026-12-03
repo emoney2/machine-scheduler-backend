@@ -29,15 +29,7 @@
   "camoRot": false,
   "mask": "text-area.png"
  },
- "logos": [
-  {
-   "x": 521.06,
-   "y": 303.56,
-   "w": 51.88,
-   "h": 51.88,
-   "rot": 0
-  }
- ],
+ "logos": [],
  "handles": {
   "mask": "handles.png"
  }
