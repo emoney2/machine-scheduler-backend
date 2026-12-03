@@ -798,19 +798,19 @@ class MinimumTests(unittest.TestCase):
         self.assertIn("steps of 6", short([L("A", "Driver", 7), L("A", "Fairway", 6)]))
         self.assertIn("steps of 12", short([L("B", "Driver", 18), L("B", "Fairway", 12)]))
 
-    def test_owandco_custom_designs_need_12(self):
+    def test_owandco_minimums_are_2(self):
         p, out = make()
         club = p.studio_company_sent("Ow&Co. Golf")
         pages = [{"letter": "A", "name": "Camo", "products": [{"product": "Driver"}, {"product": "Fairway"}]},
                  {"letter": "B", "name": "Map", "products": [{"product": "Driver"}]}]
         L = lambda letter, product, q: {"letter": letter, "product": product, "qty": q, "reaction": "love"}
         short = lambda lines: p.short_of_minimums(club, pages, lines)
-        self.assertIsNone(short([L("B", "Driver", 12)]))                                   # custom: 12 is enough
-        self.assertIn("at least 12", short([L("B", "Driver", 6)]))
+        self.assertIsNone(short([L("B", "Driver", 2)]))                                    # custom: 2 is enough
+        self.assertIsNotNone(short([L("B", "Driver", 3)]))                                 # in 2s
         self.assertIsNone(short([L("A", "Driver", 2)]))                                    # stock designs: 2 of each product
         self.assertIsNotNone(short([L("A", "Driver", 3)]))                                 # in 2s
         self.assertIsNone(short([L("A", "Driver", 2), L("A", "Fairway", 4)]))
-        self.assertEqual(p.rules_for(club)["customDesign"], 12)
+        self.assertEqual(p.rules_for(club)["customDesign"], 2)
         other = p.studio_company_sent("Lakeside Golf Club")
         self.assertEqual(p.rules_for(other)["customDesign"], 24)
 
