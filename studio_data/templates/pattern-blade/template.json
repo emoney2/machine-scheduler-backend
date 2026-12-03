@@ -21,5 +21,14 @@
  "pattern": {
   "all": "pattern-all.png",
   "front": "pattern-front.png"
+ },
+ "oldSchool": {
+  "logo": {
+   "fx": 0.314,
+   "fy": 0.269,
+   "w": 1.6,
+   "maxW": 2.2,
+   "rot": 90
+  }
  }
 }

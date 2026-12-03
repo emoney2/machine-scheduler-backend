@@ -21,5 +21,14 @@
   "all": "pattern-all.png",
   "front": "pattern-front.png"
  },
- "frame": "frame.png"
+ "frame": "frame.png",
+ "oldSchool": {
+  "logo": {
+   "fx": 0.292,
+   "fy": 0.372,
+   "w": 1.6,
+   "maxW": 2.2,
+   "rot": 90
+  }
+ }
 }

@@ -543,10 +543,6 @@
       "dir": "templates/stripes-rangefinder-case/"
     },
     {
-      "id": "camo-alignment-stick-cover",
-      "dir": "templates/camo-alignment-stick-cover/"
-    },
-    {
       "id": "duckcamo-valuables-pouch",
       "dir": "templates/duckcamo-valuables-pouch/"
     },
@@ -569,10 +565,6 @@
     {
       "id": "camotext-valuables-pouch",
       "dir": "templates/camotext-valuables-pouch/"
-    },
-    {
-      "id": "camotext-rangefinder-case",
-      "dir": "templates/camotext-rangefinder-case/"
     },
     {
       "id": "camo-rangefinder-case",
