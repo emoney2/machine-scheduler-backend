@@ -115,7 +115,12 @@ class StudioLink:
                 letters = got if done else {p["letter"] for p in lst}
                 # each design on each product: its newest picture (a save that skipped a product keeps the last one)
                 best = {}
+                nv = mine[0]["ver"] if mine else ""
                 for p in lst:
+                    # a picture left over from an older save that was drawn by an older Studio (a product since dropped
+                    # from the design, e.g. Camo Text on the range finder): gone, never shown as the current design
+                    if done and nv and p["batch"] != newest and p["ver"] != nv:
+                        continue
                     if p["letter"] in letters:
                         key = (p["letter"], p["product"])
                         if key not in best or p["batch"] > best[key]["batch"]:

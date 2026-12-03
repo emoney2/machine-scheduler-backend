@@ -1017,7 +1017,7 @@ class Portal:
                 "previous": {**((before or {}).get("details") or {}), "note": (before or {}).get("note") or "",
                              "status": (before or {}).get("status")} if before else None,
                 "ordered": bool(d.get("orders")),
-                "thumbUrl": self._pic_url(d["thumbId"], self._file_link(club, d["number"], "thumb")) if d.get("thumbId") else None,
+                "thumbUrl": self._thumb_url(club, d),
                 "proofUrl": self._file_link(club, d["number"], "proof"),
                 "status": (last or {}).get("status") or ("ordered" if d.get("orders") else "updated" if mine else "waiting"),
                 "note": (last or {}).get("note") or "",
@@ -1109,7 +1109,7 @@ class Portal:
                           f"{(people.get(v['member_id']) or {}).get('last_name') or ''}".strip() for v in mine} - {""})
             out.append({
                 "number": d["number"], "updated": d["updated"], "count": d["count"],
-                "thumbUrl": self._pic_url(d["thumbId"], self._file_link(club, d["number"], "thumb")) if d.get("thumbId") else None,
+                "thumbUrl": self._thumb_url(club, d),
                 "opens": len(mine),
                 "opensThisVersion": len([v for v in mine if v.get("version") == d["updated"]]),
                 "lastOpened": (last or {}).get("created_at"),
@@ -1286,6 +1286,14 @@ class Portal:
         self.s.update("portal_clubs", club_id, {"min_qty": n})
         return self._admin_club(self.s.get("portal_clubs", id=club_id))
     REACTIONS = ("love", "change", "drop")
+
+    def _thumb_url(self, club, d):
+        """The design's list picture: its first design on the product it was sent on, as drawn now (so a redraw shows
+        here too; the 'updating' card while it's out of date). The save's own thumbnail only if there are no pictures."""
+        pages = self._design_pages(club, d)
+        if pages and pages[0]["products"]:
+            return pages[0]["products"][0]["url"]
+        return self._pic_url(d["thumbId"], self._file_link(club, d["number"], "thumb")) if d.get("thumbId") else None
 
     def _design_pages(self, club, d):
         """One page per design in the proof (A, B, C...), each with its picture on every product the Studio drew.
