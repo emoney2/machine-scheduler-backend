@@ -448,6 +448,8 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                  "jrName": (request.form.get("name") or "").strip()[:80], "jrBase": "1" if request.form.get("base") == "1" else "0",
                  "jrDesigns": re.sub(r"[^0-9]", "", request.form.get("designs") or "")[:4],   # designs in that save
                  "jrVer": re.sub(r"[^A-Za-z0-9.]", "", request.form.get("ver") or "")[:40]}   # Studio version that drew it
+        if request.form.get("custom") in ("0", "1"):   # custom art goes on any product; a studio design only where it was drawn
+            props["jrCustom"] = request.form.get("custom")
         try:
             from googleapiclient.http import MediaIoBaseUpload
             drive = get_drive()

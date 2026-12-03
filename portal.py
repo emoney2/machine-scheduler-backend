@@ -1253,7 +1253,7 @@ class Portal:
     def short_of_minimums(self, club, pages, lines):
         """The first quantity rule an order breaks, as a sentence, or None. Only lines with a quantity count."""
         r = self.rules_for(club)
-        custom = {pg["letter"]: len(pg.get("products") or []) <= 1 for pg in pages}
+        custom = {pg["letter"]: pg["custom"] if pg.get("custom") is not None else len(pg.get("products") or []) <= 1 for pg in pages}
         names = {pg["letter"]: pg.get("name") or f"Design {pg['letter']}" for pg in pages}
         by = {}
         for x in lines:
@@ -1297,6 +1297,8 @@ class Portal:
             if pic["base"]:
                 pg["baseProduct"], pg["name"] = pic["product"], pic["name"] or pg["name"]
             pg["name"] = pg["name"] or pic["name"]
+            if pic.get("custom") is not None:   # the Studio says whether it's custom art (older pictures don't)
+                pg["custom"] = bool(pic["custom"])
             pg["products"].append({"product": pic["product"], "base": pic["base"],
                                    # out of date: an 'updating' card until the Studio redraws it, never the old design
                                    "url": self.updating_url() if self._pic_stale(d, pic, cur) else self._pic_url(f"{pic['id']}.{pic['mt']}" if pic.get("mt") else pic["id"],

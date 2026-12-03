@@ -22,7 +22,8 @@
   "all": "pattern-all.png",
   "front": "pattern-front.png",
   "scale": 1.2,
-  "marks": "pattern-marks.png"
+  "marks": "pattern-marks.png",
+  "upright": true
  },
  "notes": [
   "logo pattern on every outside piece"

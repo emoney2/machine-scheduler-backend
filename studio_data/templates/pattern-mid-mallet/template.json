@@ -24,11 +24,12 @@
  "frame": "frame.png",
  "oldSchool": {
   "logo": {
-   "fx": 0.292,
-   "fy": 0.372,
-   "w": 1.6,
-   "maxW": 2.2,
+   "fx": 0.23,
+   "fy": 0.29,
+   "w": 2.24,
+   "maxW": 3.08,
    "rot": 90
-  }
+  },
+  "noNumber": true
  }
 }
