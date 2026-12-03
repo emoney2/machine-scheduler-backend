@@ -2305,9 +2305,9 @@ class Portal:
         if a and a.get("member_id") and any(r["id"] == a["member_id"] for r in people):
             pick.add(a["member_id"])
         if not pick and people:
-            seen = lambda r: r.get("last_seen_at") or r.get("last_login_at") or ""
-            best = max(people, key=seen)
-            pick.add(best["id"] if seen(best) else people[0]["id"])
+            # whoever was in the portal last; if nobody has been, whoever was added most recently (the current contact)
+            seen = lambda r: (r.get("last_seen_at") or r.get("last_login_at") or "", r.get("created_at") or "")
+            pick.add(max(people, key=seen)["id"])
         return {"club": {"id": club["id"], "name": club["name"]},
                 "people": [{"id": r["id"], "email": r["email"], "checked": r["id"] in pick,
                             "name": f"{r.get('first_name') or ''} {r.get('last_name') or ''}".strip(),
