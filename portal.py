@@ -1010,9 +1010,11 @@ class Portal:
             # their answers on the version before this one: kept, so after Justin's changes they only look at those
             before = mine[-1] if mine and not current else None
             by = people.get((last or {}).get("member_id")) or {}
+            pages = self._design_pages(club, d)
             out.append({
-                "number": d["number"], "updated": d["updated"], "count": d["count"],
-                "pages": self._design_pages(club, d),
+                # the count they see is the designs they can actually review, not every design in Justin's session
+                "number": d["number"], "updated": d["updated"], "count": len(pages) if pages else d["count"],
+                "pages": pages,
                 "details": (last or {}).get("details") or None,
                 "previous": {**((before or {}).get("details") or {}), "note": (before or {}).get("note") or "",
                              "status": (before or {}).get("status")} if before else None,
