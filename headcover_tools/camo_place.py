@@ -15,6 +15,10 @@ sfr = np.asarray(Image.open(os.path.join(sd, S.get('frame', 'frame.png'))).conve
 slab, _ = ndimage.label(sfr)
 ids, cnt = np.unique(slab[(np.max(masks, 0) > 128) & (slab > 0)], return_counts=True)
 inside_src = ndimage.binary_erosion(slab == ids[cnt.argmax()], iterations=6)
+SCALE = float(os.environ.get('SCALE', '1'))   # bigger camo shapes on small products (the range finder's own camo is ~2x)
+if SCALE != 1:
+    masks = [np.clip(ndimage.zoom(m.astype(np.float32), SCALE, order=1), 0, 255).astype(np.uint8) for m in masks]
+    inside_src = ndimage.zoom(inside_src.astype(np.uint8), SCALE, order=0) > 0
 fr = np.asarray(Image.open(os.path.join(bd, B.get('frame', 'frame.png'))).convert('RGBA'))[..., 3] < 40
 lab, n = ndimage.label(fr)
 pieces = sorted([lab == i for i in range(1, n + 1) if (lab == i).sum() > 300], key=lambda m: -m.sum())
@@ -34,11 +38,22 @@ for k, pm in enumerate(pieces):
     pm = ndimage.binary_dilation(pm, iterations=3)
     ys, xs = np.where(pm); y0, x0 = ys.min(), xs.min(); ph, pw = ys.max() - y0 + 1, xs.max() - x0 + 1
     crop = pm[y0:y0 + ph, x0:x0 + pw]
+    if str(k) in os.environ.get('SOLID', '').split(','):   # e.g. the gusset: plain leather, no camo
+        print('piece', k, (pw, ph), 'solid'); continue
+    busy = str(k) in os.environ.get('BUSY', '').split(',')   # e.g. the flap: the spot showing the most camo pieces
     want = prefs[k % len(prefs)]; best = None
     for sy in range(0, inside_src.shape[0] - ph, 6):
         for sx in range(0, inside_src.shape[1] - pw, 6):
             if inside_src[sy:sy + ph, sx:sx + pw][crop].all():
-                d = (sx + pw / 2 - want[0]) ** 2 + (sy + ph / 2 - want[1]) ** 2
+                if busy:
+                    n = 0
+                    for m in masks:
+                        sub = (m[sy:sy + ph, sx:sx + pw] > 128) & crop
+                        lab_, nn = ndimage.label(sub); sz = ndimage.sum(sub, lab_, range(1, nn + 1)) if nn else []
+                        n += int((np.asarray(sz) > crop.sum() * 0.02).sum())
+                    d = -n + ((sx + pw / 2 - want[0]) ** 2 + (sy + ph / 2 - want[1]) ** 2) * 1e-7
+                else:
+                    d = (sx + pw / 2 - want[0]) ** 2 + (sy + ph / 2 - want[1]) ** 2
                 if best is None or d < best[0]: best = (d, sx, sy)
     if best is None: raise SystemExit(f'piece {k} ({pw}x{ph}) does not fit in the source camo')
     _, sx, sy = best; print('piece', k, (pw, ph), '<- source', (sx, sy))
