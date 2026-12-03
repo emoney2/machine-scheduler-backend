@@ -807,7 +807,9 @@ class MinimumTests(unittest.TestCase):
         short = lambda lines: p.short_of_minimums(club, pages, lines)
         self.assertIsNone(short([L("B", "Driver", 12)]))                                   # custom: 12 is enough
         self.assertIn("at least 12", short([L("B", "Driver", 6)]))
-        self.assertIn("12 in total", short([L("A", "Driver", 6)]))                         # stock designs unchanged
+        self.assertIsNone(short([L("A", "Driver", 2)]))                                    # stock designs: 2 of each product
+        self.assertIsNotNone(short([L("A", "Driver", 3)]))                                 # in 2s
+        self.assertIsNone(short([L("A", "Driver", 2), L("A", "Fairway", 4)]))
         self.assertEqual(p.rules_for(club)["customDesign"], 12)
         other = p.studio_company_sent("Lakeside Golf Club")
         self.assertEqual(p.rules_for(other)["customDesign"], 24)

@@ -1232,7 +1232,8 @@ class Portal:
 
     # Companies with their own deal on top of the standard minimums, by any of their names (club_key, "golf" dropped)
     RULE_OVERRIDES = {
-        "owandco": {"customDesign": 12},   # Ow&Co: custom designs need 12 in total, not 24 (Justin, Dec 2)
+        # Ow&Co: 2 of each product, in 2s, for every design; custom designs still 12 in total (Justin, Dec 2 and 3)
+        "owandco": {"product": 2, "design": 2, "customProduct": 2, "customDesign": 12},
     }
 
     def _rule_override(self, club) -> dict:
