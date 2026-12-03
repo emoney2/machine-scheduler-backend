@@ -101,7 +101,8 @@ class StudioLink:
                 pics.setdefault(k, []).append({"id": f["id"], "batch": ap.get("jrBatch", ""), "letter": ap.get("jrLetter", ""),
                                                "product": ap.get("jrProduct", ""), "name": ap.get("jrName", ""),
                                                "base": ap.get("jrBase") == "1", "designs": int(ap.get("jrDesigns") or 0),
-                                               "ver": ap.get("jrVer", "")})
+                                               "ver": ap.get("jrVer", ""),
+                                               "mt": re.sub(r"[^0-9]", "", f.get("modifiedTime") or "")[:14]})
             self._order3d = order3d
             pic_ver = {}
             for k, lst in pics.items():

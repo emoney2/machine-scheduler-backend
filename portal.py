@@ -1262,7 +1262,9 @@ class Portal:
                 pg["baseProduct"], pg["name"] = pic["product"], pic["name"] or pg["name"]
             pg["name"] = pg["name"] or pic["name"]
             pg["products"].append({"product": pic["product"], "base": pic["base"],
-                                   "url": self._pic_url(pic["id"], self._file_link(club, d["number"], f"pic-{pic['id']}"))})
+                                   # keyed by the picture's version too, so a redrawn picture is never served from an old copy
+                                   "url": self._pic_url(f"{pic['id']}.{pic['mt']}" if pic.get("mt") else pic["id"],
+                                                        self._file_link(club, d["number"], f"pic-{pic['id']}") + (f"&v={pic['mt']}" if pic.get("mt") else ""))})
         order = {p: i for i, p in enumerate(STUDIO_PRODUCT_ORDER)}
         for pg in pages.values():
             pg["products"].sort(key=lambda x: (not x["base"], order.get(x["product"], 99), x["product"]))
@@ -1319,15 +1321,17 @@ class Portal:
         """The fast public copy when there is one; otherwise this server's link (which makes the public copy)."""
         return self._public_map().get(fid) or fallback
 
-    def _picture_bytes(self, fid, fetch):
-        """A Drive picture from memory, then this server's disk (a day), then Drive. Keeps pages quick."""
+    def _picture_bytes(self, fid, fetch, ver=""):
+        """A Drive picture from memory, then this server's disk (a day), then Drive. Keeps pages quick.
+        ver (the Drive file's modified time): a redrawn picture keeps its Drive id, so every cache is keyed by both."""
+        key = f"{fid}.{ver}" if ver else fid
         cache = getattr(self, "_img_cache", None)
         if cache is None:
             cache = self._img_cache = OrderedDict()
-        if fid in cache:
-            cache.move_to_end(fid)
-            return cache[fid]
-        path = os.path.join(self.PIC_DIR, re.sub(r"[^A-Za-z0-9_-]", "", fid))
+        if key in cache:
+            cache.move_to_end(key)
+            return cache[key]
+        path = os.path.join(self.PIC_DIR, re.sub(r"[^A-Za-z0-9_.-]", "", key))
         got = None
         try:
             if os.path.exists(path) and time.time() - os.path.getmtime(path) < 86400:
@@ -1346,10 +1350,10 @@ class Portal:
                     fh.write((b"j" if "jpeg" in got[1] else b"p") + got[0])
             except OSError:
                 pass
-        cache[fid] = got
+        cache[key] = got
         while sum(len(b) for b, _ in cache.values()) > 30_000_000 and len(cache) > 1:
             cache.popitem(last=False)
-        self._publish(fid, got)
+        self._publish(key, got)
         return got
 
     def design_file(self, club_id, number, kind, token):
@@ -1365,10 +1369,11 @@ class Portal:
         club = self.s.get("portal_clubs", id=club_id)
         d = next((x for x in self._club_sessions(club or {}) if x["number"] == number), None) if club else None
         if kind.startswith("pic-"):
-            fid = kind[4:] if any(p["id"] == kind[4:] for p in (d or {}).get("pictures") or []) else None
-            if not fid:
+            pic = next((p for p in (d or {}).get("pictures") or [] if p["id"] == kind[4:]), None)
+            if not pic:
                 raise PortalError("Not found.", 404)
-            got = self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"))
+            fid = pic["id"]
+            got = self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"), pic.get("mt", ""))
             return got[0], "image/jpeg", club
         fid = (d or {}).get("thumbId" if kind == "thumb" else "proofId")
         if not fid:
@@ -1638,7 +1643,8 @@ class Portal:
                 pics = [p for p in d.get("pictures") or [] if p["letter"] == letter]
                 pic = next((p for p in pics if p["base"]), pics[0] if pics else None)
                 if pic:
-                    found[str(order_no).strip()] = self._pic_url(pic["id"], self._file_link(club, d["number"], f"pic-{pic['id']}"))
+                    found[str(order_no).strip()] = self._pic_url(f"{pic['id']}.{pic['mt']}" if pic.get("mt") else pic["id"],
+                                                                 self._file_link(club, d["number"], f"pic-{pic['id']}") + (f"&v={pic['mt']}" if pic.get("mt") else ""))
         return found
 
     HEADCOVER = re.compile(r"\b(driver|fairway|hybrid|utility|blade|mallet|putter|barrel)\b", re.I)
