@@ -2281,10 +2281,65 @@ class Portal:
                 n += 1
         return n
 
-    def _changes_ready(self, club, design_no):
-        """'Your updated designs are ready': to everyone at the club (not JR & Co. test logins)."""
-        people = [r for r in self.s.find("portal_members", club_id=club["id"])
-                  if r["status"] in ("active", "invited") and not str(r.get("email") or "").startswith("jrco-test+")]
+    def _club_people(self, club):
+        """Everyone with a login on the club who could get an email (not JR & Co. test logins)."""
+        return [r for r in self.s.find("portal_members", club_id=club["id"])
+                if r["status"] in ("active", "invited") and not str(r.get("email") or "").startswith("jrco-test+")]
+
+    def club_for_studio(self, name):
+        name = clean(name, 120)
+        for c in self.s.find("portal_clubs"):
+            if name and c["status"] == "approved" and self._is_club(tuple(self._studio_names(c)), name):
+                return c
+        return None
+
+    def design_recipients(self, club_name, alert_id=None) -> dict:
+        """Who 'Save and email' would write to, with the one or two most likely ticked: whoever sent the request,
+        or else whoever was in the portal last."""
+        club = self.club_for_studio(club_name)
+        if not club:
+            return {"club": None, "people": []}
+        people = self._club_people(club)
+        pick = set()
+        a = self.s.get("portal_alerts", id=alert_id) if alert_id else None
+        if a and a.get("member_id") and any(r["id"] == a["member_id"] for r in people):
+            pick.add(a["member_id"])
+        if not pick and people:
+            seen = lambda r: r.get("last_seen_at") or r.get("last_login_at") or ""
+            best = max(people, key=seen)
+            pick.add(best["id"] if seen(best) else people[0]["id"])
+        return {"club": {"id": club["id"], "name": club["name"]},
+                "people": [{"id": r["id"], "email": r["email"], "checked": r["id"] in pick,
+                            "name": f"{r.get('first_name') or ''} {r.get('last_name') or ''}".strip(),
+                            "signedIn": bool(r.get("last_login_at"))} for r in people]}
+
+    def notify_designs(self, club_id, design_no, kind, member_ids, alert_id=None) -> dict:
+        """Email the people Justin ticked that their new (or updated) designs are in the portal."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        people = [r for r in self._club_people(club) if r["id"] in set(member_ids or [])]
+        if not people:
+            raise PortalError("Tick at least one person to email.")
+        design_no = clean(design_no, 20)
+        if kind == "changes":
+            self._changes_ready(club, design_no, people)
+            a = self.s.get("portal_alerts", id=alert_id) if alert_id else None
+            if a and a.get("status") == "open":
+                self.s.update("portal_alerts", a["id"], {"status": "done", "action": "updated", "decided_at": iso()})
+        else:
+            label = f"design {design_no}" if design_no else "new designs"
+            inner = (para(f"Your new designs from JR &amp; Co. are ready in your portal ({html.escape(label)}). "
+                          "Look through them, tell us what you love or want changed, and pick your quantities.") +
+                     button(self.portal_url, "See your designs"))
+            for r in people:
+                self.mail(r["email"], f"Your new designs are ready ({design_no})" if design_no else "Your new designs are ready",
+                          "Your designs are ready", inner, f"Your new designs are ready: {self.portal_url}")
+        return {"sent": [r["email"] for r in people]}
+
+    def _changes_ready(self, club, design_no, people=None):
+        """'Your updated designs are ready': to the people given, or everyone at the club."""
+        people = self._club_people(club) if people is None else people
         label = f"design {design_no}" if design_no else "your designs"
         inner = (para(f"We made the changes you asked for on {html.escape(label)}. Take a look, and when it's right, "
                       "approve it and pick your quantities.") +
@@ -2606,6 +2661,19 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         resp = Response(content, mimetype=mime)
         resp.headers["Cache-Control"] = "private, max-age=86400"
         return resp
+
+    @bp.route("/api/portal/admin/design-recipients", methods=["GET"])
+    @login_required
+    @handle
+    def admin_design_recipients():
+        return ok(portal.design_recipients(request.args.get("club", ""), request.args.get("alert") or None))
+
+    @bp.route("/api/portal/admin/notify-designs", methods=["POST"])
+    @login_required
+    @handle
+    def admin_notify_designs():
+        b = body()
+        return ok(portal.notify_designs(b.get("clubId"), b.get("designNo"), b.get("kind"), b.get("memberIds"), b.get("alertId")))
 
     @bp.route("/api/portal/admin/club/<club_id>/test", methods=["POST"])
     @login_required

@@ -908,3 +908,22 @@ class QrCodeTests(unittest.TestCase):
         m, _ = signin(p, out, "late@gmail.com")
         with self.assertRaises(P.PortalError):
             p.qr_join(m, "tok_abcdefgh123")
+
+
+class RecipientTests(unittest.TestCase):
+    def test_pick_who_to_email(self):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+        p.admin_add_person(club["id"], "Sam", "Lake", "sam@lakeside.com")
+        p.admin_add_person(club["id"], "Pat", "Shore", "pat@lakeside.com")
+        p.test_link(club["id"])
+        r = p.design_recipients("Lakeside Golf Club")
+        self.assertEqual(sorted(x["email"] for x in r["people"]), ["pat@lakeside.com", "sam@lakeside.com"])   # no test login
+        self.assertEqual(sum(x["checked"] for x in r["people"]), 1)
+        pat = next(x for x in r["people"] if x["email"] == "pat@lakeside.com")
+        before = len(out.sent)
+        p.notify_designs(club["id"], "D5001", "new", [pat["id"]])
+        self.assertEqual([x["to"] for x in out.sent[before:]], ["pat@lakeside.com"])
+        self.assertIn("new designs", out.sent[-1]["subject"])
+        with self.assertRaises(P.PortalError):
+            p.notify_designs(club["id"], "D5001", "new", [])
