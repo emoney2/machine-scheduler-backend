@@ -60,7 +60,7 @@ def design_no(value):
 
 def _safe_name(name):
     return re.sub(r'[\\/:*?"<>|]+', " ", name or "").strip() or "Untitled"
-MAX_SESSION_BYTES = 40 * 1024 * 1024
+MAX_SESSION_BYTES = 80 * 1024 * 1024
 SHARES_FOLDER = "CustomerShares"
 # Each sent design drawn on every product, for the Client Portal's product buttons. appProperties:
 # jrPicFor (the session key), jrBatch (save time: only the newest batch counts), jrLetter, jrProduct, jrName, jrBase.
