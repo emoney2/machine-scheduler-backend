@@ -31,6 +31,7 @@ import io
 import json
 import os
 import re
+import time
 
 from flask import jsonify, request
 
@@ -342,9 +343,21 @@ def share_wait_page(token):
     return _WAIT_PAGE.format(logo=JR_LOGO_WHITE, token=escape(token))
 
 
+SAVED_AT = [0.0]   # when the Studio last sent something the Client Portal shows (studio_link reads it)
+
+
 def register_routes(app, *, login_required, get_drive, send_cached_json, material_rows,
                     list_children, create_folder, upload_bytes, logger):
     """Wire the Headcover Studio routes into the Flask app (called once from server.py)."""
+
+    @app.after_request
+    def _note_studio_save(resp):
+        # a save, its customer copy or a portal picture just went up: the Client Portal reads Drive again on its next
+        # visit instead of serving its five-minute-old listing, so the customer sees the change right away
+        if request.method == "POST" and resp.status_code < 300 and request.path in (
+                "/api/headcover-studio/design-picture", "/api/headcover-studio/studio-session", "/api/headcover-studio/share"):
+            SAVED_AT[0] = time.time()
+        return resp
 
     def _customer_folders(drive):
         return [{"id": f["id"], "name": f["name"]}

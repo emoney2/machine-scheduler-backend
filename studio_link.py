@@ -58,6 +58,8 @@ class StudioLink:
         """Every saved session that has a customer copy: [{number, club, updated, count, sessionId, thumbId, proofId}].
         Once read, the last copy is served while a fresh one loads in the background."""
         at, rows = self._cache
+        if rows is not None and hs.SAVED_AT[0] > at and time.time() - at > 3:
+            return self._load(force=True)   # something was saved since this listing: read it fresh, now
         if rows is not None:
             if time.time() - at >= CACHE_SECONDS and not getattr(self, "_refreshing", False):
                 self._refreshing = True
@@ -74,11 +76,12 @@ class StudioLink:
             return rows
         return self._load()
 
-    def _load(self) -> list:
+    def _load(self, force=False) -> list:
         with self._lock:
             at, rows = self._cache
-            if rows is not None and time.time() - at < CACHE_SECONDS:
+            if rows is not None and time.time() - at < CACHE_SECONDS and not (force and hs.SAVED_AT[0] > at):
                 return rows
+            t0 = time.time()   # anything saved while this reads counts as newer than this listing
             drive = self.get_drive()
             sess_id, share_id = self._folder(drive, hs.SESSIONS_FOLDER), self._folder(drive, hs.SHARES_FOLDER)
             files = self._files(drive, sess_id) if sess_id else []
@@ -149,7 +152,7 @@ class StudioLink:
                              "picVer": pic_ver.get(ap.get("jrSessionKey") or "", ""),
                              "orders": {k[4:]: v for k, v in ap.items() if k.startswith("ord_")}})
             rows.sort(key=lambda r: r["updated"], reverse=True)
-            self._cache = (time.time(), rows)
+            self._cache = (t0, rows)
             return rows
 
     def order_3d(self) -> dict:
