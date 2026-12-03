@@ -1120,11 +1120,46 @@ class Portal:
 
     STALE_DAYS = 365
 
+    ENGINE_VER_URL = os.environ.get("STUDIO_ENGINE_VER_URL", "https://machineschedule.netlify.app/engine-ver.json")
+
+    def current_pic_ver(self) -> str:
+        """The version a portal picture must be drawn with to be current: the Studio's data (this server) and its
+        drawing code (the live Studio build, read from its engine-ver.json; a minute's cache). '' if unknown."""
+        try:
+            from studio_data import data_version
+            data = data_version()
+        except Exception:
+            return ""
+        c = getattr(self, "_eng", None)
+        if not c or time.time() - c[1] > 60:
+            eng = ""
+            try:
+                with urllib.request.urlopen(urllib.request.Request(self.ENGINE_VER_URL, headers={"Cache-Control": "no-cache"}), timeout=4) as r:
+                    import json as _json
+                    eng = str(_json.loads(r.read().decode() or "{}").get("ver") or "")
+            except Exception:
+                log.warning("[portal] couldn't read the Studio's engine version")
+            if not eng and c:
+                eng = c[0]
+            self._eng = c = (eng, time.time())
+        if c[0]:
+            return f"{data}.{c[0]}"
+        seen = getattr(self, "_seen_ver", "")   # what the Studio last reported, if the build file can't be read
+        return seen if seen.split(".")[0] == data else ""
+
+    def _pic_stale(self, d, pic, cur) -> bool:
+        """A picture drawn before the latest fix, on a design not ordered yet: never shown to a customer."""
+        return bool(cur) and (pic.get("ver") or "") != cur and (pic.get("letter") or "A") not in (d.get("orders") or {})
+
+    def updating_url(self):
+        return f"{self.api_url}/api/portal/updating.jpg"
+
     def stale_pictures(self, ver) -> list:
         """Sent designs (not ordered yet) whose portal pictures were drawn by an older Studio than `ver`: the Studio
         redraws them in the background, so a change to the patterns shows on everyone's link."""
         if not self.studio or not ver:
             return []
+        self._seen_ver = ver
         cutoff = now() - _dt.timedelta(days=self.STALE_DAYS)
         out = []
         for d in self.studio.sessions():
@@ -1255,15 +1290,15 @@ class Portal:
     def _design_pages(self, club, d):
         """One page per design in the proof (A, B, C...), each with its picture on every product the Studio drew.
         The product it was sent on comes first. Custom art only has its own product (others can be asked for)."""
-        pages = {}
+        pages, cur = {}, self.current_pic_ver()
         for pic in d.get("pictures") or []:
             pg = pages.setdefault(pic["letter"] or "A", {"letter": pic["letter"] or "A", "name": "", "baseProduct": "", "products": []})
             if pic["base"]:
                 pg["baseProduct"], pg["name"] = pic["product"], pic["name"] or pg["name"]
             pg["name"] = pg["name"] or pic["name"]
             pg["products"].append({"product": pic["product"], "base": pic["base"],
-                                   # keyed by the picture's version too, so a redrawn picture is never served from an old copy
-                                   "url": self._pic_url(f"{pic['id']}.{pic['mt']}" if pic.get("mt") else pic["id"],
+                                   # out of date: an 'updating' card until the Studio redraws it, never the old design
+                                   "url": self.updating_url() if self._pic_stale(d, pic, cur) else self._pic_url(f"{pic['id']}.{pic['mt']}" if pic.get("mt") else pic["id"],
                                                         self._file_link(club, d["number"], f"pic-{pic['id']}") + (f"&v={pic['mt']}" if pic.get("mt") else ""))})
         order = {p: i for i, p in enumerate(STUDIO_PRODUCT_ORDER)}
         for pg in pages.values():
@@ -2503,6 +2538,14 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_stale_pictures():
         return ok({"designs": portal.stale_pictures(request.args.get("ver", ""))})
+
+    @bp.route("/api/portal/updating.jpg", methods=["GET"])
+    def updating_picture():
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "portal-updating.jpg")
+        with open(path, "rb") as fh:
+            resp = Response(fh.read(), mimetype="image/jpeg")
+        resp.headers["Cache-Control"] = "public, max-age=3600"
+        return resp
 
     @bp.route("/api/portal/admin-thumb/<fid>", methods=["GET"])
     def admin_thumb(fid):
