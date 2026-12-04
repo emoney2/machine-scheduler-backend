@@ -10,7 +10,9 @@ from collections import OrderedDict
 from flask import jsonify, request
 
 MAX_BYTES = 25 * 1024 * 1024
-MAX_FRAMES = 80            # per TV code, oldest dropped first
+MAX_FRAMES = 400           # pictures per TV code, oldest dropped first
+MAX_CODE_BYTES = 150 * 1024 * 1024
+MAX_HTML = 8 * 1024 * 1024
 CODE = re.compile(r"^\d{4}$")
 KEY = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 _TV = {}
@@ -21,11 +23,12 @@ def _tv(code):
     with _LOCK:
         t = _TV.get(code)
         if not t:
-            t = _TV[code] = {"seq": 0, "key": None, "meta": {}, "near": [], "frames": OrderedDict()}
+            t = _TV[code] = {"seq": 0, "key": None, "meta": {}, "near": [], "frames": OrderedDict(), "bytes": 0, "dom": None}
         return t
 
 
 def _show(t, key, meta, near):
+    t["dom"] = None   # a design picture replaces the whole-Studio copy
     t["key"], t["meta"], t["near"] = key, meta or {}, [k for k in (near or []) if k in t["frames"]][:8]
     t["seq"] = time.time_ns() // 1000   # microseconds: exact in JavaScript too
 
@@ -46,10 +49,15 @@ def register_routes(app, *, login_required):
             return None, (jsonify({"error": "image too big"}), 413)
         t = _tv(code)
         with _LOCK:
+            old = t["frames"].get(key)
+            if old:
+                t["bytes"] -= len(old[0])
             t["frames"][key] = (data, f.mimetype or "image/jpeg")
             t["frames"].move_to_end(key)
-            while len(t["frames"]) > MAX_FRAMES:
-                t["frames"].popitem(last=False)
+            t["bytes"] += len(data)
+            while len(t["frames"]) > 1 and (len(t["frames"]) > MAX_FRAMES or t["bytes"] > MAX_CODE_BYTES):
+                _, gone = t["frames"].popitem(last=False)
+                t["bytes"] -= len(gone[0])
         return t, None
 
     def _meta():
@@ -100,6 +108,25 @@ def register_routes(app, *, login_required):
         _show(t, key, _meta(), [])
         return jsonify({"seq": t["seq"]})
 
+    # the whole Studio screen: its layout as HTML (pictures sent separately, once), drawn again by the TV
+    @app.route("/api/studio-tv/<code>/dom", methods=["POST"], endpoint="studio_tv_dom")
+    @login_required
+    def studio_tv_dom(code):
+        if not CODE.match(code):
+            return jsonify({"error": "bad code"}), 400
+        if (request.content_length or 0) > MAX_HTML:
+            return jsonify({"error": "too big"}), 413
+        body = request.get_json(silent=True) or {}
+        html = body.get("html")
+        if not isinstance(html, str):
+            return jsonify({"error": "no screen"}), 400
+        t = _tv(code)
+        t["dom"] = {"html": html, "w": int(body.get("w") or 1280), "h": int(body.get("h") or 800),
+                    "bodyClass": str(body.get("bodyClass") or "")[:500], "htmlClass": str(body.get("htmlClass") or "")[:500],
+                    "pointer": body.get("pointer")}
+        t["seq"] = time.time_ns() // 1000
+        return jsonify({"ok": True, "seq": t["seq"]})
+
     @app.route("/api/studio-tv/<code>/state", methods=["GET"], endpoint="studio_tv_state")
     @login_required
     def studio_tv_state(code):
@@ -114,7 +141,9 @@ def register_routes(app, *, login_required):
         end = time.time() + wait
         while t["seq"] == since and time.time() < end:   # answered the moment the Studio shows something new
             time.sleep(0.04)
-        return _no_store(jsonify({"seq": t["seq"], "key": t["key"], "meta": t["meta"], "near": t["near"]}))
+        if t.get("dom"):
+            return _no_store(jsonify({"seq": t["seq"], "mode": "dom", **t["dom"]}))
+        return _no_store(jsonify({"seq": t["seq"], "mode": "frame", "key": t["key"], "meta": t["meta"], "near": t["near"]}))
 
     @app.route("/api/studio-tv/<code>/frame/<key>", methods=["GET"], endpoint="studio_tv_frame_key")
     @login_required
