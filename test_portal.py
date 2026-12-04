@@ -702,6 +702,7 @@ class DesignPageTests(unittest.TestCase):
         od = {x["number"]: x for x in p.admin_open_designs()["designs"]}
         self.assertEqual(set(od), {"D2001", "D2002"})
         self.assertEqual(od["D2001"]["opens"], 2)
+        self.assertEqual(od["D2001"]["opensSinceSaved"], 2)
         self.assertEqual(od["D2002"]["club"]["name"], "Brand New Club")   # added on its own
         self.assertIsNone(p.studio_company_sent("Test"))
         t = od["D2002"]["thumbUrl"].split("t=")[1]

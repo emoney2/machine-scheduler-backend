@@ -1244,6 +1244,8 @@ class Portal:
                 "note": (last or {}).get("note") or "",
                 "opens": len(opened),
                 "lastOpened": opened[-1].get("created_at") if opened else None,
+                # opened since Justin last saved it (the version they're looking at now)
+                "opensSinceSaved": len([v for v in opened if v.get("version") == d["updated"]]),
                 "lastBy": f"{by.get('first_name') or ''} {by.get('last_name') or ''}".strip() or None,
                 "thumbUrl": (self._pic_url(d["thumbId"], f"{self.api_url}/api/portal/admin-thumb/{d['thumbId']}"
                                            f"?t={self.pic_ser.dumps({'a': d['thumbId']})}") if d.get("thumbId") else None),
