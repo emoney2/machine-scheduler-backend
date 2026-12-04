@@ -43,6 +43,7 @@ CUSTOMER_PARENT_ID = (
 # folders in Design that are not customers
 NOT_CUSTOMERS = {"designtemplates", "presentationexports", "customershares", "studiosessions", "customart"}
 CUSTOM_ART_FOLDER = "CustomArt"
+NEEDLEPOINT_FOLDER = "StudioNeedlepoint"   # saved Needlepoint Studio packages (.jrneedlepoint.json)
 MAX_ART_BYTES = 250 * 1024 * 1024   # a layered 300 dpi PSD can be big
 MAX_ART_SIDE = 14000                # px; ~46 in at 300 dpi, bigger than any flat
 ART_PREVIEW_SIDE = 2400
@@ -833,6 +834,58 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         art_im = None
         return jsonify({"ok": True, "fileId": res["id"], "width": w, "height": h, "dpi": dpi, "name": src,
                         "preview": "data:image/png;base64," + base64.b64encode(prev).decode("ascii")})
+
+    @app.route("/api/headcover-studio/needlepoint-package", methods=["POST"])
+    @login_required
+    def headcover_studio_np_package():
+        """A Needlepoint Studio save (.jrneedlepoint.json) kept whole in Drive, so the design can be reopened and its
+        vendor chart (order.gridViewPdf) sent with the order."""
+        up = request.files.get("file")
+        raw = up.read() if up else b""
+        try:
+            pkg = json.loads(raw.decode("utf-8"))
+        except Exception:
+            return jsonify({"error": "That isn't a Needlepoint Studio file."}), 400
+        if pkg.get("kind") != "jr-needlepoint-studio-package":
+            return jsonify({"error": "That isn't a Needlepoint Studio file (kind should be jr-needlepoint-studio-package)."}), 400
+        if not (pkg.get("order") or {}).get("customerViewPng"):
+            return jsonify({"error": "That file has no order in it yet. Use File → Save in Needlepoint Studio, then upload it."}), 400
+        name = _safe_name((up.filename or "needlepoint.jrneedlepoint.json").strip())[:120]
+        try:
+            drive = get_drive()
+            res = upload_bytes(io.BytesIO(raw), name, "application/json", _folder_id(drive, NEEDLEPOINT_FOLDER), resumable=len(raw) > 5 * 1024 * 1024)
+            drive.files().update(fileId=res["id"], body={"appProperties": {"jrNeedlepoint": "1"}}, supportsAllDrives=True).execute()
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] needlepoint package upload failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+        return jsonify({"ok": True, "fileId": res["id"]})
+
+    @app.route("/api/headcover-studio/needlepoint-package/<file_id>/<what>", methods=["GET"])
+    @login_required
+    def headcover_studio_np_package_get(file_id, what):
+        """what = chart (the vendor grid PDF) or package (the whole .jrneedlepoint.json, to reopen it)."""
+        if not re.fullmatch(r"[A-Za-z0-9_-]{10,80}", file_id or "") or what not in ("chart", "package"):
+            return jsonify({"error": "Bad request."}), 400
+        try:
+            drive = get_drive()
+            meta = drive.files().get(fileId=file_id, fields="id,name,appProperties", supportsAllDrives=True).execute()
+            if (meta.get("appProperties") or {}).get("jrNeedlepoint") != "1":
+                return jsonify({"error": "Not a needlepoint package."}), 404
+            raw = _download(drive, file_id)
+        except Exception:   # pragma: no cover
+            logger.exception("[headcover-studio] needlepoint package get failed")
+            return jsonify({"error": "That file couldn't be loaded from Drive."}), 502
+        if what == "package":
+            return app.response_class(raw, mimetype="application/json",
+                                      headers={"Content-Disposition": f'attachment; filename="{meta.get("name") or "design.jrneedlepoint.json"}"'})
+        import base64
+        url = ((json.loads(raw.decode("utf-8")).get("order") or {}).get("gridViewPdf") or "")
+        if "," not in url:
+            return jsonify({"error": "That design has no vendor chart."}), 404
+        pdf = base64.b64decode(url.split(",", 1)[1])
+        base = re.sub(r"\.jrneedlepoint\.json$|\.json$", "", meta.get("name") or "design")
+        return app.response_class(pdf, mimetype="application/pdf",
+                                  headers={"Content-Disposition": f'attachment; filename="{base} grid.pdf"'})
 
     @app.route("/api/headcover-studio/pdf-pages", methods=["POST"])
     @login_required
