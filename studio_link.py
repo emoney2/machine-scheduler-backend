@@ -104,6 +104,7 @@ class StudioLink:
                 pics.setdefault(k, []).append({"id": f["id"], "batch": ap.get("jrBatch", ""), "letter": ap.get("jrLetter", ""),
                                                "product": ap.get("jrProduct", ""), "name": ap.get("jrName", ""),
                                                "base": ap.get("jrBase") == "1", "custom": {"1": True, "0": False}.get(ap.get("jrCustom") or ""), "designs": int(ap.get("jrDesigns") or 0),
+                                               "all": [x for x in (ap.get("jrAll") or "").split(",") if x],
                                                "ver": ap.get("jrVer", ""),
                                                "mt": re.sub(r"[^0-9]", "", f.get("modifiedTime") or "")[:14]})
             self._order3d = order3d
@@ -116,13 +117,16 @@ class StudioLink:
                 # an upload stopped part way) the earlier designs stay too, so nothing drops out of the portal
                 done = bool(want) and len(got) >= want   # older saves (no count): keep every design
                 letters = got if done else {p["letter"] for p in lst}
+                listed = next((p["all"] for p in mine if p.get("all")), None)
+                if listed:   # the Studio says which designs the save has: those, unchanged ones keep their pictures
+                    letters, done = set(listed) & {p["letter"] for p in lst}, True
                 # each design on each product: its newest picture (a save that skipped a product keeps the last one)
                 best = {}
                 nv = mine[0]["ver"] if mine else ""
                 for p in lst:
                     # a picture left over from an older save that was drawn by an older Studio (a product since dropped
                     # from the design, e.g. Camo Text on the range finder): gone, never shown as the current design
-                    if done and nv and p["batch"] != newest and p["ver"] != nv:
+                    if done and nv and p["batch"] != newest and p["ver"] != nv and (not listed or p["letter"] in got):
                         continue
                     if p["letter"] in letters:
                         key = (p["letter"], p["product"])

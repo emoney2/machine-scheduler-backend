@@ -463,6 +463,9 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                  "jrName": (request.form.get("name") or "").strip()[:80], "jrBase": "1" if request.form.get("base") == "1" else "0",
                  "jrDesigns": re.sub(r"[^0-9]", "", request.form.get("designs") or "")[:4],   # designs in that save
                  "jrVer": re.sub(r"[^A-Za-z0-9.]", "", request.form.get("ver") or "")[:40]}   # Studio version that drew it
+        all_ = re.sub(r"[^A-Z,]", "", request.form.get("all") or "")
+        if all_ and len(all_) <= 110:   # every design in that save, drawn now or unchanged (Drive caps a property at 124 bytes)
+            props["jrAll"] = all_
         if request.form.get("custom") in ("0", "1"):   # custom art goes on any product; a studio design only where it was drawn
             props["jrCustom"] = request.form.get("custom")
         try:
