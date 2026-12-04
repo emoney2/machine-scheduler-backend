@@ -1246,6 +1246,9 @@ class Portal:
     RULE_OVERRIDES = {
         # Ow&Co: 2 of each product for every design, custom too, then by 1s; no total per design (Justin, Dec 3)
         "owandco": {"product": 2, "design": 2, "customProduct": 2, "customDesign": 2},
+        # The Country Club of Farmington (Hedberg Golf): 3 of a design in total, any mix of products, custom too (Justin, Dec 4)
+        "countrycluboffarmington": {"product": 1, "design": 3, "customProduct": 1, "customDesign": 3},
+        "countryclubfarmington": {"product": 1, "design": 3, "customProduct": 1, "customDesign": 3},
     }
 
     def _rule_override(self, club) -> dict:
@@ -1255,6 +1258,9 @@ class Portal:
                 k = k[:-4]
             if k and k in self.RULE_OVERRIDES:
                 return self.RULE_OVERRIDES[k]
+            for name, rule in self.RULE_OVERRIDES.items():   # "Hedberg Golf LLC (Country Club of Farmington)"
+                if k and len(name) >= 15 and name in k:
+                    return rule
         return {}
 
     def rules_for(self, club) -> dict:
