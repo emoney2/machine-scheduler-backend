@@ -1,63 +1,131 @@
-"""Studio on the TV: the Headcover Studio sends the design on screen (a full-quality picture) to a 4-digit TV code,
-and a TV signed in to the scheduler shows it full screen at /headcover-studio/tv, following along within a second.
-Kept in /tmp: a TV picks up the next design sent after a restart."""
+"""Studio on the TV: the Headcover Studio sends pictures of its designs to a 4-digit TV code ahead of time, then
+"show this one" as you swipe, so a TV signed in at /headcover-studio/tv flips instantly. The TV waits on /state
+(answered the moment something changes), so there's no polling delay. Kept in memory: one worker (eventlet)."""
 import json
-import os
 import re
+import threading
 import time
+from collections import OrderedDict
 
-from flask import jsonify, request, send_file
+from flask import jsonify, request
 
-DIR = "/tmp/studio-tv"
 MAX_BYTES = 25 * 1024 * 1024
+MAX_FRAMES = 80            # per TV code, oldest dropped first
 CODE = re.compile(r"^\d{4}$")
+KEY = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
+_TV = {}
+_LOCK = threading.Lock()
 
 
-def _paths(code):
-    return os.path.join(DIR, f"{code}.img"), os.path.join(DIR, f"{code}.json")
+def _tv(code):
+    with _LOCK:
+        t = _TV.get(code)
+        if not t:
+            t = _TV[code] = {"seq": 0, "key": None, "meta": {}, "near": [], "frames": OrderedDict()}
+        return t
+
+
+def _show(t, key, meta, near):
+    t["key"], t["meta"], t["near"] = key, meta or {}, [k for k in (near or []) if k in t["frames"]][:8]
+    t["seq"] = time.time_ns() // 1000   # microseconds: exact in JavaScript too
+
+
+def _no_store(r):
+    r.headers["Cache-Control"] = "no-store"
+    return r
 
 
 def register_routes(app, *, login_required):
-    os.makedirs(DIR, exist_ok=True)
 
+    def _put_frame(code, key):
+        f = request.files.get("image")
+        if not f:
+            return None, (jsonify({"error": "no image"}), 400)
+        data = f.read(MAX_BYTES + 1)
+        if not data or len(data) > MAX_BYTES:
+            return None, (jsonify({"error": "image too big"}), 413)
+        t = _tv(code)
+        with _LOCK:
+            t["frames"][key] = (data, f.mimetype or "image/jpeg")
+            t["frames"].move_to_end(key)
+            while len(t["frames"]) > MAX_FRAMES:
+                t["frames"].popitem(last=False)
+        return t, None
+
+    def _meta():
+        try:
+            return json.loads(request.form.get("meta") or "{}")
+        except ValueError:
+            return {}
+
+    @app.route("/api/studio-tv/<code>/frame/<key>", methods=["POST"], endpoint="studio_tv_put_key")
+    @login_required
+    def studio_tv_put_key(code, key):
+        if not CODE.match(code) or not KEY.match(key):
+            return jsonify({"error": "bad code"}), 400
+        t, err = _put_frame(code, key)
+        if err:
+            return err
+        if request.form.get("show") == "1":
+            try:
+                near = json.loads(request.form.get("near") or "[]")
+            except ValueError:
+                near = []
+            _show(t, key, _meta(), near)
+        return jsonify({"ok": True, "seq": t["seq"]})
+
+    @app.route("/api/studio-tv/<code>/show", methods=["POST"], endpoint="studio_tv_show")
+    @login_required
+    def studio_tv_show(code):
+        if not CODE.match(code):
+            return jsonify({"error": "bad code"}), 400
+        body = request.get_json(silent=True) or {}
+        key = str(body.get("key") or "")
+        t = _tv(code)
+        if key not in t["frames"]:
+            return jsonify({"missing": True}), 409
+        _show(t, key, body.get("meta"), body.get("near"))
+        return jsonify({"ok": True, "seq": t["seq"]})
+
+    # older Studio tabs: one picture, shown at once
     @app.route("/api/studio-tv/<code>", methods=["POST"], endpoint="studio_tv_put")
     @login_required
     def studio_tv_put(code):
         if not CODE.match(code):
             return jsonify({"error": "bad code"}), 400
-        f = request.files.get("image")
-        if not f:
-            return jsonify({"error": "no image"}), 400
-        data = f.read(MAX_BYTES + 1)
-        if not data or len(data) > MAX_BYTES:
-            return jsonify({"error": "image too big"}), 413
-        try:
-            meta = json.loads(request.form.get("meta") or "{}")
-        except ValueError:
-            meta = {}
-        img, state = _paths(code)
-        os.makedirs(DIR, exist_ok=True)
-        with open(img + ".tmp", "wb") as out:
-            out.write(data)
-        os.replace(img + ".tmp", img)
-        seq = time.time_ns() // 1000   # microseconds: exact in JavaScript too
-        with open(state + ".tmp", "w") as out:
-            json.dump({"seq": seq, "type": f.mimetype or "image/jpeg", "meta": meta}, out)
-        os.replace(state + ".tmp", state)
-        return jsonify({"seq": seq})
+        key = f"one-{time.time_ns() // 1000}"
+        t, err = _put_frame(code, key)
+        if err:
+            return err
+        _show(t, key, _meta(), [])
+        return jsonify({"seq": t["seq"]})
 
     @app.route("/api/studio-tv/<code>/state", methods=["GET"], endpoint="studio_tv_state")
     @login_required
     def studio_tv_state(code):
         if not CODE.match(code):
             return jsonify({"error": "bad code"}), 400
+        t = _tv(code)
         try:
-            with open(_paths(code)[1]) as fh:
-                st = json.load(fh)
-        except (OSError, ValueError):
-            st = {"seq": 0}
-        r = jsonify(st)
-        r.headers["Cache-Control"] = "no-store"
+            since = int(request.args.get("since") or 0)
+        except ValueError:
+            since = 0
+        wait = min(float(request.args.get("wait") or 0), 25.0)
+        end = time.time() + wait
+        while t["seq"] == since and time.time() < end:   # answered the moment the Studio shows something new
+            time.sleep(0.04)
+        return _no_store(jsonify({"seq": t["seq"], "key": t["key"], "meta": t["meta"], "near": t["near"]}))
+
+    @app.route("/api/studio-tv/<code>/frame/<key>", methods=["GET"], endpoint="studio_tv_frame_key")
+    @login_required
+    def studio_tv_frame_key(code, key):
+        if not CODE.match(code) or not KEY.match(key):
+            return jsonify({"error": "bad code"}), 400
+        got = _tv(code)["frames"].get(key)
+        if not got:
+            return jsonify({"error": "gone"}), 404
+        r = app.response_class(got[0], mimetype=got[1])
+        r.headers["Cache-Control"] = "private, max-age=86400, immutable"   # a key's picture never changes
         return r
 
     @app.route("/api/studio-tv/<code>/frame", methods=["GET"], endpoint="studio_tv_frame")
@@ -65,14 +133,10 @@ def register_routes(app, *, login_required):
     def studio_tv_frame(code):
         if not CODE.match(code):
             return jsonify({"error": "bad code"}), 400
-        img, state = _paths(code)
-        if not os.path.exists(img):
+        t = _tv(code)
+        got = t["frames"].get(t["key"]) if t["key"] else None
+        if not got:
             return jsonify({"error": "nothing yet"}), 404
-        try:
-            with open(state) as fh:
-                kind = json.load(fh).get("type") or "image/jpeg"
-        except (OSError, ValueError):
-            kind = "image/jpeg"
-        r = send_file(img, mimetype=kind, max_age=0)
-        r.headers["Cache-Control"] = "private, max-age=31536000, immutable"   # each picture has its own ?s= address
+        r = app.response_class(got[0], mimetype=got[1])
+        r.headers["Cache-Control"] = "private, max-age=31536000, immutable"
         return r
