@@ -984,7 +984,14 @@ class Portal:
 
     # ── designs from the Headcover Studio ──
     def _studio_names(self, club):
-        return [n for n in (club.get("studio_name"), club.get("name"), club.get("directory_company")) if n]
+        out = [n for n in (club.get("studio_name"), club.get("name"), club.get("directory_company")) if n]
+        # "Hedberg Golf LLC (Country Club of Farmington)": the club in the brackets and the company before them are
+        # its names too, so a Studio session saved as "Country Club of Farmington" lands in this account
+        for n in list(out):
+            m = re.match(r"^\s*(.+?)\s*\((.+)\)\s*$", n)
+            if m:
+                out += [x for x in (m.group(2), m.group(1)) if len(x) >= 6 and x not in out]
+        return out
 
     def _club_sessions(self, club):
         if not self.studio:
@@ -2405,10 +2412,29 @@ class Portal:
         self.mail(m["email"], f"{club['name']} is ready on JR & Co.", "You're all set", inner,
                   f"{club['name']} is set up on the {NAME}: {self.portal_url}")
 
+    def merge_club(self, from_id, into_id) -> dict:
+        """A duplicate account (made when the Studio didn't recognise a club's name) folded into the real one: its
+        Studio name becomes one of the real account's names, so its designs show there, and it leaves the list.
+        Only an account nobody has a login to and no orders under it, so nothing a customer used goes away."""
+        a, b = self.s.get("portal_clubs", id=from_id), self.s.get("portal_clubs", id=into_id)
+        if not a or not b or a["id"] == b["id"]:
+            raise PortalError("Pick two different accounts.", 400)
+        if any(m.get("club_id") == a["id"] and m["status"] != "removed" for m in self.s.find("portal_members")):
+            raise PortalError(f"{a['name']} has people on it: move or remove them first.", 400)
+        if self._club_orders(a) and not self._club_orders(b):
+            raise PortalError(f"{a['name']} has orders: check them first.", 400)
+        if not self._is_club(tuple(self._studio_names(b)), a.get("studio_name") or a["name"]):
+            raise PortalError(f"{b['name']} wouldn't pick up designs saved as {a.get('studio_name') or a['name']}. "
+                              "Set its Studio name first.", 400)
+        self.s.update("portal_clubs", a["id"], {"status": "merged", "merged_into": b["id"]} if "merged_into" in a else {"status": "merged"})
+        return self._admin_club(self.s.get("portal_clubs", id=b["id"]))
+
     def clubs(self) -> list:
         out = []
         members = self.s.find("portal_members")
         for c in sorted(self.s.find("portal_clubs"), key=lambda c: c.get("name") or ""):
+            if c.get("status") == "merged":
+                continue   # folded into another account: gone from the list (the row stays, so it can be undone)
             people = [self._public_member(m) for m in members
                       if m.get("club_id") == c["id"] and m["status"] != "removed"]
             out.append({**self._admin_club(c), "createdAt": c.get("created_at"), "people": people})
@@ -2770,6 +2796,13 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     def admin_show_flats():
         b = body()
         return ok({"club": portal.set_show_flats(b.get("clubId"), b.get("on"))})
+
+    @bp.route("/api/portal/admin/club/merge", methods=["POST"])
+    @login_required
+    @handle
+    def admin_club_merge():
+        b = body()
+        return ok({"club": portal.merge_club(b.get("fromId"), b.get("intoId"))})
 
     @bp.route("/api/portal/admin/club/studio-name", methods=["POST"])
     @login_required
