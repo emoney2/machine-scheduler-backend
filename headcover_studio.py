@@ -447,6 +447,54 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             logger.exception("[headcover-studio] design number failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
 
+    @app.route("/api/headcover-studio/move-design", methods=["POST"])
+    @login_required
+    def headcover_studio_move_design():
+        """A design saved under the wrong customer name ("Cherokee" for Cherokee Town & Country Club): its saved
+        session and its customer copy take the right name, so it shows in the right portal account and reopens
+        under that name in the Studio."""
+        number = (request.form.get("number") or "").strip()[:20]
+        club = (request.form.get("club") or "").strip()[:120]
+        if not re.fullmatch(r"D\d+", number) or not club:
+            return jsonify({"error": "Give a design number and the customer name."}), 400
+        from googleapiclient.http import MediaIoBaseUpload
+        try:
+            drive = get_drive()
+            fid, files = _sessions_in_folder(drive)
+            mine = [f for f in files if (f.get("appProperties") or {}).get("jrDesignNo") == number]
+            if not mine:
+                return jsonify({"error": f"No saved session {number}."}), 404
+            moved = []
+            for f in mine:
+                ap = dict(f.get("appProperties") or {}); old = ap.get("club", "")
+                ap["club"] = club
+                raw = _download(drive, f["id"])
+                body = {"appProperties": ap, "name": f"{number} – {_safe_name(club)}.json"}
+                media = None
+                try:
+                    data = json.loads(raw.decode("utf-8"))
+                    if isinstance(data, dict) and "name" in data:
+                        data["name"] = club
+                        media = MediaIoBaseUpload(io.BytesIO(json.dumps(data).encode("utf-8")), mimetype="application/json")
+                        token = (data.get("settings") or {}).get("shareToken")
+                        if token:   # its customer copy
+                            sid = _folder_id(drive, SHARES_FOLDER)
+                            q = f"'{sid}' in parents and trashed = false and appProperties has {{ key='jrShare' and value='{token}' }}"
+                            for sf in drive.files().list(q=q, fields="files(id,appProperties)", supportsAllDrives=True,
+                                                         includeItemsFromAllDrives=True).execute().get("files") or []:
+                                if (sf.get("appProperties") or {}).get("jrShare") == token:
+                                    drive.files().update(fileId=sf["id"], body={"appProperties": {**sf["appProperties"], "club": club}},
+                                                         supportsAllDrives=True).execute()
+                except ValueError:
+                    pass
+                drive.files().update(fileId=f["id"], body=body, media_body=media, supportsAllDrives=True).execute()
+                moved.append({"from": old, "to": club})
+            SAVED_AT[0] = time.time()   # the portal reads it again
+            return jsonify({"ok": True, "moved": moved})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] move design failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
     @app.route("/api/headcover-studio/design-picture", methods=["POST"])
     @login_required
     def headcover_studio_design_picture():

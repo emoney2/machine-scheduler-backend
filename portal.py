@@ -2431,7 +2431,7 @@ class Portal:
             raise PortalError(f"{a['name']} has people on it: move or remove them first.", 400)
         if self._club_orders(a) and not self._club_orders(b):
             raise PortalError(f"{a['name']} has orders: check them first.", 400)
-        if not self._is_club(tuple(self._studio_names(b)), a.get("studio_name") or a["name"]):
+        if self._club_sessions(a) and not self._is_club(tuple(self._studio_names(b)), a.get("studio_name") or a["name"]):
             raise PortalError(f"{b['name']} wouldn't pick up designs saved as {a.get('studio_name') or a['name']}. "
                               "Set its Studio name first.", 400)
         self.s.update("portal_clubs", a["id"], {"status": "merged", "merged_into": b["id"]} if "merged_into" in a else {"status": "merged"})
