@@ -353,6 +353,12 @@ def smtp_send(to_email: str, subject: str, html_body: str, text_body: str) -> bo
     pw = (os.environ.get("SMTP_PASSWORD") or "").strip()
     port = int(os.environ.get("SMTP_PORT") or "587")
     sender = (os.environ.get("PORTAL_FROM_EMAIL") or os.environ.get("DESIGN_CONFIRMATION_FROM_EMAIL") or user).strip()
+    # the portal's own Google login (info@jrcogolf.com): club mail filters know jrcogolf.com. Used only once both the
+    # login and its app password are set; until then the shared account above keeps sending. Other emails don't change.
+    p_user = (os.environ.get("PORTAL_SMTP_USER") or "").strip()
+    p_pw = (os.environ.get("PORTAL_SMTP_PASSWORD") or "").replace(" ", "").strip()
+    if p_user and p_pw:
+        host, port, user, pw, sender = "smtp.gmail.com", 587, p_user, p_pw, p_user   # info@ is a Google login
     if not (host and user and pw and to_email):
         log.warning("[portal] SMTP not configured; email to %s not sent: %s", to_email, subject)
         return False
