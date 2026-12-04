@@ -34159,6 +34159,14 @@ try:
 except Exception:
     logger.exception("Needlepoint routes failed to load")
 
+# ─── Logo drop: customers send their logo from their phone (QR code), it lands in the Studio ───
+try:
+    import logo_drop as _logo_drop
+
+    _logo_drop.register_routes(app, login_required=login_required_session)
+except Exception:
+    logger.exception("Logo drop routes failed to load")
+
 # ─── Studio on the TV: the design on screen in the Headcover Studio, shown full quality on a TV ───
 try:
     import studio_tv as _studio_tv
