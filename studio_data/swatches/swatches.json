@@ -1468,6 +1468,18 @@
    "source": "p26@1701,1046"
   },
   {
+   "id": "emboss-patch-leather-white",
+   "name": "White",
+   "line": "Emboss Patch Leather",
+   "origin": "Italy",
+   "kind": "material",
+   "hex": "#dfdfdf",
+   "solid": true,
+   "tile": "emboss-patch-leather-white.jpg",
+   "tileInches": 2.1,
+   "source": "off-white grain, white"
+  },
+  {
    "id": "emboss-patch-leather-off-white",
    "name": "Off White",
    "line": "Emboss Patch Leather",
