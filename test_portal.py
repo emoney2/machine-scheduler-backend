@@ -337,7 +337,7 @@ class PortalTests(unittest.TestCase):
         p.save_profile(m, PROFILE)
         p.claim_club(fresh(p, m["id"]), CLUB)
         html_body = [s for s in out.sent if s["to"] == ADMIN and "New club" in s["subject"]][-1]["html"]
-        token = re.search(r"/portal-decide/([^\"]+)\" [^>]*>Approve club", html_body).group(1)
+        token = re.search(r"/portal-decide/([^\"]+)\" [^>]*>(?:<span[^>]*>)?Approve club", html_body).group(1)
         self.assertEqual(p.decide_from_link(token)["action"], "approve")
         self.assertTrue(p.decide_from_link(token)["already"])
         with self.assertRaises(P.PortalError):

@@ -378,22 +378,26 @@ def email_shell(title: str, inner: str, logo_url: str = "") -> str:
     logo = (f'<img src="{html.escape(logo_url)}" alt="JR &amp; Co." width="64" height="74" '
             f'style="display:block;border:0;width:64px;height:auto">') if logo_url else \
         '<span style="color:#fff;font-size:22px;font-family:Georgia,serif;font-style:italic">JR &amp; Co.</span>'
-    return f"""<!doctype html><html><body style="margin:0;background:#ededeb;font-family:Helvetica,Arial,sans-serif;color:#111">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ededeb"><tr><td align="center" style="padding:0">
+    # bgcolor attributes as well as styles: Outlook and some mail apps drop the styles, and the logo is white
+    return f"""<!doctype html><html><head><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>
+<body style="margin:0;background:#ededeb;font-family:Helvetica,Arial,sans-serif;color:#111" bgcolor="#ededeb">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ededeb" style="background:#ededeb"><tr><td align="center" style="padding:0">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px">
-<tr><td style="background:#000;padding:22px 28px">{logo}</td></tr>
-<tr><td style="background:#fff;padding:32px 28px 30px">
+<tr><td bgcolor="#000000" style="background:#000;padding:22px 28px">{logo}</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#fff;padding:32px 28px 30px">
 <h1 style="font-size:22px;font-weight:600;margin:0 0 16px;letter-spacing:.2px">{html.escape(title)}</h1>{inner}</td></tr>
 <tr><td style="padding:18px 28px 32px;font-size:12px;color:#666">{html.escape(NAME)} &middot; jrclientportal.com</td></tr>
 </table></td></tr></table></body></html>"""
 
 
 def button(href: str, label: str, dark=True) -> str:
-    style = ("background:#000;color:#fff;border:1.5px solid #000" if dark
-             else "background:#fff;color:#000;border:1.5px solid #000")
-    return (f'<a href="{html.escape(href)}" style="display:inline-block;{style};text-decoration:none;'
-            f'padding:12px 22px;font-weight:600;font-size:14px;letter-spacing:.4px;margin:6px 8px 6px 0">'
-            f"{html.escape(label)}</a>")
+    """A button that shows as a solid button everywhere (Outlook too): the colour sits on a table cell, not just the link."""
+    bg, fg = ("#000000", "#ffffff") if dark else ("#ffffff", "#000000")
+    return (f'<table role="presentation" cellspacing="0" cellpadding="0" style="display:inline-table;margin:6px 8px 6px 0;border-collapse:separate">'
+            f'<tr><td bgcolor="{bg}" style="background:{bg};border:1.5px solid #000000">'
+            f'<a href="{html.escape(href)}" style="display:inline-block;background:{bg};color:{fg};text-decoration:none;'
+            f'padding:12px 22px;font-weight:600;font-size:14px;letter-spacing:.4px;font-family:Helvetica,Arial,sans-serif">'
+            f'<span style="color:{fg}">{html.escape(label)}</span></a></td></tr></table>')
 
 
 def para(text: str) -> str:
@@ -2376,41 +2380,50 @@ class Portal:
                             "name": f"{r.get('first_name') or ''} {r.get('last_name') or ''}".strip(),
                             "signedIn": bool(r.get("last_login_at"))} for r in people]}
 
-    def notify_designs(self, club_id, design_no, kind, member_ids, alert_id=None) -> dict:
-        """Email the people Justin ticked that their new (or updated) designs are in the portal."""
+    def notify_designs(self, club_id, design_no, kind, member_ids, alert_id=None, sample=False) -> dict:
+        """Email the people Justin ticked that their new (or updated) designs are in the portal.
+        sample: the same email, from the portal, to Justin only (nothing is closed or sent to the club)."""
         club = self.s.get("portal_clubs", id=club_id)
         if not club:
             raise PortalError("Club not found.", 404)
+        design_no = clean(design_no, 20)
+        kind = "changes" if kind == "changes" else "new"
+        if sample:
+            self._designs_email(self.admin_email, kind, design_no)
+            return {"sent": [self.admin_email]}
         people = [r for r in self._club_people(club) if r["id"] in set(member_ids or [])]
         if not people:
             raise PortalError("Tick at least one person to email.")
-        design_no = clean(design_no, 20)
+        for r in people:
+            self._designs_email(r["email"], kind, design_no)
         if kind == "changes":
-            self._changes_ready(club, design_no, people)
             a = self.s.get("portal_alerts", id=alert_id) if alert_id else None
             if a and a.get("status") == "open":
                 self.s.update("portal_alerts", a["id"], {"status": "done", "action": "updated", "decided_at": iso()})
+        return {"sent": [r["email"] for r in people]}
+
+    def _designs_email(self, to, kind, design_no):
+        """'Your new designs are ready' or 'Your updated designs are ready'."""
+        if kind == "changes":
+            label = f"design {design_no}" if design_no else "your designs"
+            inner = (para(f"We made the changes you asked for on {html.escape(label)}. Take a look, and when it's right, "
+                          "approve it and pick your quantities.") + button(self.portal_url, "See the new version"))
+            self.mail(to, f"Your updated designs are ready ({design_no})" if design_no else "Your updated designs are ready",
+                      "Your changes are ready", inner,
+                      f"We made the changes you asked for on {label}. See the new version: {self.portal_url}")
         else:
             label = f"design {design_no}" if design_no else "new designs"
             inner = (para(f"Your new designs from JR &amp; Co. are ready in your portal ({html.escape(label)}). "
                           "Look through them, tell us what you love or want changed, and pick your quantities.") +
                      button(self.portal_url, "See your designs"))
-            for r in people:
-                self.mail(r["email"], f"Your new designs are ready ({design_no})" if design_no else "Your new designs are ready",
-                          "Your designs are ready", inner, f"Your new designs are ready: {self.portal_url}")
-        return {"sent": [r["email"] for r in people]}
+            self.mail(to, f"Your new designs are ready ({design_no})" if design_no else "Your new designs are ready",
+                      "Your designs are ready", inner, f"Your new designs are ready: {self.portal_url}")
 
     def _changes_ready(self, club, design_no, people=None):
         """'Your updated designs are ready': to the people given, or everyone at the club."""
         people = self._club_people(club) if people is None else people
-        label = f"design {design_no}" if design_no else "your designs"
-        inner = (para(f"We made the changes you asked for on {html.escape(label)}. Take a look, and when it's right, "
-                      "approve it and pick your quantities.") +
-                 button(self.portal_url, "See the new version"))
         for r in people:
-            self.mail(r["email"], f"Your updated designs are ready ({design_no})" if design_no else "Your updated designs are ready",
-                      "Your changes are ready", inner,
-                      f"We made the changes you asked for on {label}. See the new version: {self.portal_url}")
+            self._designs_email(r["email"], "changes", design_no)
         return len(people)
 
     def _welcome(self, m, club):
@@ -2760,7 +2773,8 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_notify_designs():
         b = body()
-        return ok(portal.notify_designs(b.get("clubId"), b.get("designNo"), b.get("kind"), b.get("memberIds"), b.get("alertId")))
+        return ok(portal.notify_designs(b.get("clubId"), b.get("designNo"), b.get("kind"), b.get("memberIds"), b.get("alertId"),
+                                        sample=bool(b.get("sample"))))
 
     @bp.route("/api/portal/admin/club/<club_id>/test", methods=["POST"])
     @login_required
