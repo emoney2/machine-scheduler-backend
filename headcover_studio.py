@@ -834,6 +834,37 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         return jsonify({"ok": True, "fileId": res["id"], "width": w, "height": h, "dpi": dpi, "name": src,
                         "preview": "data:image/png;base64," + base64.b64encode(prev).decode("ascii")})
 
+    @app.route("/api/headcover-studio/pdf-pages", methods=["POST"])
+    @login_required
+    def headcover_studio_pdf_pages():
+        """A PDF of several designs (a page of needlepoint belts each): every page as its own picture, so each becomes
+        its own design in the Studio. Up to 60 pages, at most 4000 px on a side (the proof page, not a print file)."""
+        up = request.files.get("file")
+        raw = up.read() if up else b""
+        if not raw.startswith(b"%PDF"):
+            return jsonify({"error": "That isn't a PDF."}), 400
+        if len(raw) > MAX_ART_BYTES:
+            return jsonify({"error": "That PDF is over 250 MB."}), 400
+        import base64
+        import fitz
+        from PIL import Image
+        try:
+            doc = fitz.open(stream=raw, filetype="pdf")
+            pages = []
+            for i in range(min(doc.page_count, 60)):
+                pg = doc[i]
+                zoom = min(200 / 72, 4000 / max(pg.rect.width, pg.rect.height, 1))
+                pix = pg.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+                im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                out = io.BytesIO()
+                im.save(out, "PNG", dpi=(round(72 * zoom),) * 2, compress_level=3)
+                pages.append({"png": "data:image/png;base64," + base64.b64encode(out.getvalue()).decode("ascii"),
+                              "w": im.width, "h": im.height, "dpi": round(72 * zoom)})
+        except Exception as e:   # pragma: no cover - odd PDFs
+            logger.exception("[headcover-studio] pdf pages failed")
+            return jsonify({"error": f"Couldn't read that PDF: {e}"}), 400
+        return jsonify({"ok": True, "pages": pages, "count": doc.page_count})
+
     @app.route("/api/headcover-studio/custom-art/<file_id>", methods=["GET"])
     @login_required
     def headcover_studio_custom_art_get(file_id):
