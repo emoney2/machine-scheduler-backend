@@ -34159,6 +34159,14 @@ try:
 except Exception:
     logger.exception("Needlepoint routes failed to load")
 
+# ─── Studio on the TV: the design on screen in the Headcover Studio, shown full quality on a TV ───
+try:
+    import studio_tv as _studio_tv
+
+    _studio_tv.register_routes(app, login_required=login_required_session)
+except Exception:
+    logger.exception("Studio TV routes failed to load")
+
 # ─── Headcover Studio data (patterns, proofs, swatches): private, served behind a login key ───
 try:
     import studio_data as _studio_data
