@@ -152,8 +152,20 @@ class StudioLink:
                              "picVer": pic_ver.get(ap.get("jrSessionKey") or "", ""),
                              "orders": {k[4:]: v for k, v in ap.items() if k.startswith("ord_")}})
             rows.sort(key=lambda r: r["updated"], reverse=True)
+            # every picture the portal shows now: Drive id -> its modified time (a picture link checks itself against
+            # this instead of looking up the club and its designs)
+            self._pic_mt = {p["id"]: p.get("mt", "") for r in rows for p in r["pictures"]}
             self._cache = (t0, rows)
             return rows
+
+    def picture_current(self, fid, mt) -> bool:
+        """Is this picture (at this modified time) one the portal shows right now? Old links answer no, so a page
+        left open from before a re-save can never show the replaced design."""
+        cur = getattr(self, "_pic_mt", {}).get(fid)
+        if cur is None or (mt and cur and cur != mt):   # not in the last listing: maybe just uploaded, read again
+            self.sessions()
+            cur = getattr(self, "_pic_mt", {}).get(fid)
+        return cur is not None and (not mt or not cur or cur == mt)
 
     def order_3d(self) -> dict:
         """order number -> Drive id of its 3D picture (made in the Studio from the order's flat)."""

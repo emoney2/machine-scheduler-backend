@@ -31,6 +31,7 @@ import io
 import json
 import os
 import re
+import threading
 import time
 
 from flask import jsonify, request
@@ -343,6 +344,7 @@ def share_wait_page(token):
     return _WAIT_PAGE.format(logo=JR_LOGO_WHITE, token=escape(token))
 
 
+PICTURE_HOOKS = []   # fn(drive_id, modified_digits, jpeg_bytes) after a portal picture is up (the portal warms its copy)
 SAVED_AT = [0.0]   # when the Studio last sent something the Client Portal shows (studio_link reads it)
 
 
@@ -473,13 +475,18 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             old = (drive.files().list(q=q, fields="files(id)", pageSize=1, supportsAllDrives=True,
                                       includeItemsFromAllDrives=True).execute().get("files") or [])
             if old:
-                drive.files().update(fileId=old[0]["id"], body={"appProperties": props},
-                                     media_body=MediaIoBaseUpload(io.BytesIO(raw), mimetype="image/jpeg"),
-                                     supportsAllDrives=True).execute()
+                up = drive.files().update(fileId=old[0]["id"], body={"appProperties": props}, fields="id,modifiedTime",
+                                          media_body=MediaIoBaseUpload(io.BytesIO(raw), mimetype="image/jpeg"),
+                                          supportsAllDrives=True).execute()
             else:
                 res = upload_bytes(io.BytesIO(raw), f"{_safe_name(product)} {letter} – {key[:8]}.jpg", "image/jpeg",
                                    _folder_id(drive, PICTURES_FOLDER))
-                drive.files().update(fileId=res["id"], body={"appProperties": props}, supportsAllDrives=True).execute()
+                up = drive.files().update(fileId=res["id"], body={"appProperties": props}, fields="id,modifiedTime",
+                                          supportsAllDrives=True).execute()
+            if PICTURE_HOOKS and up.get("id"):   # off the request: the Studio's next picture goes up right away
+                mt = re.sub(r"[^0-9]", "", up.get("modifiedTime") or "")[:14]
+                for fn in PICTURE_HOOKS:
+                    threading.Thread(target=fn, args=(up["id"], mt, raw), daemon=True).start()
             return jsonify({"ok": True})
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] design picture failed")

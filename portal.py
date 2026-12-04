@@ -1403,6 +1403,14 @@ class Portal:
         self._publish(key, got)
         return got
 
+    def warm_picture(self, fid, mt, raw):
+        """Called as the Studio uploads a portal picture: the first customer to open it gets the fast public copy
+        instead of waiting on Drive. mt = the Drive modified time (digits), the same key the portal's links use."""
+        try:
+            self._picture_bytes(fid, lambda i: (raw, "image/jpeg"), mt)
+        except Exception:
+            log.exception("[portal] picture warm failed")
+
     def design_file(self, club_id, number, kind, token):
         if kind == "proof":
             try:
@@ -1413,15 +1421,27 @@ class Portal:
             data = self._read_link(token)
         if data != {"c": club_id, "n": number, "k": kind} or not (kind in ("thumb", "proof") or kind.startswith("pic-")):
             raise PortalError("Not found.", 404)
+        if kind.startswith("pic-"):
+            # the signed link names the picture: no club or design-list lookups (they made every picture slow). A
+            # picture a later save replaced keeps its Drive id; mt (its modified time) picks the right copy.
+            fid, mt = kind[4:], re.sub(r"[^0-9]", "", request.args.get("v", "") if request else "")[:14]
+            check = getattr(self.studio, "picture_current", None)
+            if check is not None:
+                if not check(fid, mt):
+                    raise PortalError("Not found.", 404)   # replaced by a later save: the page reloads its list
+            else:
+                club = self.s.get("portal_clubs", id=club_id)
+                d = next((x for x in self._club_sessions(club or {}) if x["number"] == number), None) if club else None
+                pic = next((p for p in (d or {}).get("pictures") or [] if p["id"] == fid), None)
+                if not pic:
+                    raise PortalError("Not found.", 404)
+                mt = pic.get("mt", "")
+            got = self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"), mt)
+            if not got:
+                raise PortalError("Not found.", 404)
+            return got[0], "image/jpeg", {}
         club = self.s.get("portal_clubs", id=club_id)
         d = next((x for x in self._club_sessions(club or {}) if x["number"] == number), None) if club else None
-        if kind.startswith("pic-"):
-            pic = next((p for p in (d or {}).get("pictures") or [] if p["id"] == kind[4:]), None)
-            if not pic:
-                raise PortalError("Not found.", 404)
-            fid = pic["id"]
-            got = self._picture_bytes(fid, lambda i: (self.studio.download(i), "image/jpeg"), pic.get("mt", ""))
-            return got[0], "image/jpeg", club
         fid = (d or {}).get("thumbId" if kind == "thumb" else "proofId")
         if not fid:
             raise PortalError("Not found.", 404)
@@ -2453,6 +2473,11 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
                     read_directory=read_directory, sync_customer=sync_customer, studio=studio,
                     read_orders=read_orders)
     app.extensions["jrco_portal"] = portal
+    try:   # a portal picture the Studio just uploaded: straight into this server's cache and the public copy
+        import headcover_studio as _hs
+        _hs.PICTURE_HOOKS.append(portal.warm_picture)
+    except Exception:   # pragma: no cover
+        log.exception("[portal] picture hook not set")
     if supabase:   # not in tests: read the sheet and Drive once now, so the first customer after a restart doesn't wait
         threading.Thread(target=portal.warm, daemon=True).start()
     bp = Blueprint("portal", __name__)
