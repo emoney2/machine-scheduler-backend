@@ -1085,8 +1085,8 @@ class Portal:
         return {"me": self.me(m), "number": row["number"]}
 
     def design_opened(self, m, number) -> None:
-        """Log each time someone at the club opens a design (Justin's previews don't count)."""
-        if m.get("preview"):
+        """Log each time someone at the club opens a design (Justin's previews and JR & Co. test sign-ins don't count)."""
+        if m.get("preview") or self._is_jr(m):
             return
         club = self._my_club(m)
         d = next((x for x in self._club_sessions(club) if x["number"] == str(number)), None)
@@ -1095,13 +1095,23 @@ class Portal:
         self.s.insert("portal_design_views", {"club_id": club["id"], "member_id": m["id"],
                                               "design_no": d["number"], "version": d["updated"]})
 
+    @staticmethod
+    def _is_jr(m) -> bool:
+        """A JR & Co. person ('Test as this customer', or anyone with a jrcogolf.com address), not the customer."""
+        e = str((m or {}).get("email") or "").lower()
+        return e.startswith("jrco-test+") or e.endswith("@jrcogolf.com")
+
+    def _customer_views(self, views, people) -> list:
+        """Opens by the customer only: JR & Co.'s own test opens are left out (Justin, Dec 4)."""
+        return [v for v in views if not self._is_jr(people.get(v.get("member_id")))]
+
     def admin_club_designs(self, club_id) -> dict:
         """Every design sent to the club, with how many times they opened it and who opened it last."""
         club = self.s.get("portal_clubs", id=club_id)
         if not club:
             raise PortalError("Club not found.", 404)
-        views = self.s.find("portal_design_views", club_id=club["id"])
         people = {r["id"]: r for r in self.s.find("portal_members", club_id=club["id"])}
+        views = self._customer_views(self.s.find("portal_design_views", club_id=club["id"]), people)
         out = []
         for d in self._club_sessions(club):
             mine = sorted([v for v in views if v["design_no"] == d["number"]], key=lambda v: v.get("created_at") or "")
@@ -1179,8 +1189,8 @@ class Portal:
             return {"designs": []}
         clubs = [c for c in self.s.find("portal_clubs") if c.get("status") == "approved"]
         names = [(c, tuple(self._studio_names(c))) for c in clubs]
-        reviews, views = self.s.find("portal_design_reviews"), self.s.find("portal_design_views")
         people = {m["id"]: m for m in self.s.find("portal_members")}
+        reviews, views = self.s.find("portal_design_reviews"), self._customer_views(self.s.find("portal_design_views"), people)
         out = []
         for d in self.studio.sessions():
             if d.get("orders"):

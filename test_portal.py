@@ -690,6 +690,7 @@ class DesignPageTests(unittest.TestCase):
         # each open is logged for Justin; previews aren't
         p.design_opened(m, "D2001"); p.design_opened(m, "D2001")
         p.design_opened({**m, "preview": True}, "D2001")
+        p.design_opened({**m, "email": "jrco-test+abcd1234@jrcogolf.com"}, "D2001")   # Test as this customer: not counted
         log = p.admin_club_designs(m["club_id"])["designs"][0]
         self.assertEqual((log["opens"], log["opensThisVersion"]), (2, 2))
         self.assertTrue(log["lastBy"])
