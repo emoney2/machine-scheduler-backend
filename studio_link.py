@@ -13,6 +13,7 @@ from __future__ import annotations
 import io
 import re
 import threading
+import datetime as _dt
 import time
 
 import headcover_studio as hs
@@ -43,16 +44,34 @@ class StudioLink:
                 return f["id"]
         return None
 
-    def _files(self, drive, folder_id, fields="files(id,name,modifiedTime,appProperties)"):
+    def _files(self, drive, folder_id, fields="files(id,name,modifiedTime,appProperties)", delta=False):
+        """Every file in the folder. delta: just after a Studio save, only ask Drive for what changed since the last
+        full read and merge it in (a full read of the pictures folder takes ~8 s; the change is a second)."""
+        raw = getattr(self, "_raw", None)
+        if raw is None:
+            raw = self._raw = {}
+        got = raw.get((folder_id, fields))
+        q = f"'{folder_id}' in parents and trashed = false"
+        if delta and got and time.time() - got[0] < 1800:
+            since = _dt.datetime.utcfromtimestamp(got[0] - 120).strftime("%Y-%m-%dT%H:%M:%S")   # two minutes' overlap
+            q += f" and modifiedTime > '{since}'"
         out, token = [], None
         while True:
-            res = drive.files().list(q=f"'{folder_id}' in parents and trashed = false", pageToken=token, pageSize=1000,
+            res = drive.files().list(q=q, pageToken=token, pageSize=1000,
                                      fields=f"nextPageToken, {fields}", supportsAllDrives=True,
                                      includeItemsFromAllDrives=True).execute()
             out += res.get("files") or []
             token = res.get("nextPageToken")
             if not token:
-                return out
+                break
+        if delta and got and "modifiedTime >" in q:
+            merged = dict(got[1])
+            for f in out:
+                merged[f["id"]] = f
+            raw[(folder_id, fields)] = (got[0], merged)   # the full read's time stays: the next delta covers it all
+            return list(merged.values())
+        raw[(folder_id, fields)] = (time.time(), {f["id"]: f for f in out})
+        return out
 
     def sessions(self) -> list:
         """Every saved session that has a customer copy: [{number, club, updated, count, sessionId, thumbId, proofId}].
@@ -84,16 +103,16 @@ class StudioLink:
             t0 = time.time()   # anything saved while this reads counts as newer than this listing
             drive = self.get_drive()
             sess_id, share_id = self._folder(drive, hs.SESSIONS_FOLDER), self._folder(drive, hs.SHARES_FOLDER)
-            files = self._files(drive, sess_id) if sess_id else []
+            files = self._files(drive, sess_id, delta=force) if sess_id else []
             shares = {}
-            for f in self._files(drive, share_id) if share_id else []:
+            for f in self._files(drive, share_id, delta=force) if share_id else []:
                 tok = (f.get("appProperties") or {}).get("jrShare")
                 if tok:
                     shares[tok] = f
             pics = {}   # session key -> pictures from its newest save only
             pic_id = self._folder(drive, getattr(hs, "PICTURES_FOLDER", "StudioPictures"))
             order3d = {}
-            for f in self._files(drive, pic_id) if pic_id else []:
+            for f in self._files(drive, pic_id, delta=force) if pic_id else []:
                 ap = f.get("appProperties") or {}
                 if ap.get("jrOrder3d"):
                     order3d[ap["jrOrder3d"]] = f["id"]
