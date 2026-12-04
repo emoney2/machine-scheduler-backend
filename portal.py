@@ -471,17 +471,25 @@ class Portal:
         else:
             email = norm_email(email)
             code = re.sub(r"\D", "", str(code or ""))
-            rows = [r for r in self.s.find("portal_login_codes", email=email) if not r.get("used_at")]
-            rows.sort(key=lambda r: r.get("created_at") or "")
-            if rows:
-                row = rows[-1]
-                if (row.get("tries") or 0) >= CODE_TRIES:
-                    raise PortalError("Too many wrong codes. Ask for a new email.", 429)
-                if row["code_hash"] != sha(email + ":" + code):
-                    self.s.update("portal_login_codes", row["id"], {"tries": (row.get("tries") or 0) + 1})
-                    raise PortalError("That code doesn't match. Check the newest email.")
+            # any code from the last 20 minutes works, not just the newest (a second email doesn't break the first)
+            all_rows = self.s.find("portal_login_codes", email=email)
+            live = [r for r in all_rows if not r.get("used_at") and (parse_iso(r["expires_at"]) or now()) >= now()]
+            live.sort(key=lambda r: r.get("created_at") or "")
+            row = next((r for r in live if r["code_hash"] == sha(email + ":" + code)), None)
+            if row and (row.get("tries") or 0) >= CODE_TRIES:
+                raise PortalError("Too many wrong codes. Ask for a new email.", 429)
+            if not row:
+                if live:
+                    newest = live[-1]
+                    if (newest.get("tries") or 0) >= CODE_TRIES:
+                        raise PortalError("Too many wrong codes. Ask for a new email.", 429)
+                    self.s.update("portal_login_codes", newest["id"], {"tries": (newest.get("tries") or 0) + 1})
+                    raise PortalError("That code doesn't match. Use the code in the newest email.")
+                if any(r["code_hash"] == sha(email + ":" + code) for r in all_rows):
+                    raise PortalError("That code ran out (codes work for 20 minutes). Tap Back and ask for a new one.")
+                raise PortalError("That code doesn't match. Tap Back and ask for a new one.")
         if not row or row.get("used_at") or (parse_iso(row["expires_at"]) or now()) < now():
-            raise PortalError("That sign in link has expired or was already used. Ask for a new one.")
+            raise PortalError("That sign in link ran out or was already used. Ask for a new one.")
         self.s.update("portal_login_codes", row["id"], {"used_at": iso()})
         member = self._member_for_signin(row["email"])
         return {"session": self.session_for(member), "me": self.me(member)}
