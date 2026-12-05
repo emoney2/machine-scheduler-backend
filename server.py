@@ -105,6 +105,7 @@ from io import BytesIO
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from ups_service import get_rate
+import shopify_studio_orders as studio_orders
 from functools import wraps
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -25834,6 +25835,8 @@ def _stock_due_date(order_dt):
 def _is_product_builder_line_item(line_item):
     """True if this line item has product builder / semi-custom headcover properties."""
     props = line_item.get("properties") or []
+    if studio_orders.is_studio_line(line_item):
+        return False   # website stock designs (color picker): handled as their own lines below
     prop_names = {(p.get("name") or "").strip() for p in props}
     return bool(
         prop_names
@@ -26381,6 +26384,8 @@ def shopify_webhook_orders_create():
 
     for line_item in webhook_lines:
         is_pb_line = _is_product_builder_line_item(line_item)
+        studio_fields = None
+        studio_spec = None
         stock_template_row = None
         design_for_row = design
         props = line_item.get("properties") or []
@@ -26423,7 +26428,21 @@ def shopify_webhook_orders_create():
             design_lookup = (line_item.get("title") or line_item.get("name") or "Product").strip()
             variant = (line_item.get("variant_title") or "").strip()
             stock_product_name = _stock_variant_to_product_name(variant)
-            if stock_product_name and design_lookup and stock_products_rows:
+            studio_spec = studio_orders.get_spec(line_item)
+            studio_fields = studio_orders.order_fields(line_item, studio_spec) if studio_spec else None
+            if studio_fields:
+                # website stock design from the color picker: every choice is in _jr_spec
+                product_names_line = [studio_fields["product"]]
+                base_name = studio_fields["product"]
+                design_for_row = studio_fields["design"]
+                material1 = studio_fields["materials"][0] if studio_fields["materials"] else ""
+                fur_display = studio_fields["fur"]
+                notes_val = (studio_fields["summary"] + (". Order note: " + order_notes if order_notes else ""))[:500]
+                _studio_jpg = studio_orders.render_preview(studio_spec)
+                if _studio_jpg:
+                    preview_data_url = "data:image/jpeg;base64," + base64.b64encode(_studio_jpg).decode("ascii")
+                logger.info("[ShopifyWebhook] Website design line: %s %s", design_for_row, base_name)
+            elif stock_product_name and design_lookup and stock_products_rows:
                 stock_template_row = _find_stock_product_row(
                     stock_products_rows, stock_ph, design_lookup, stock_product_name
                 )
@@ -26446,7 +26465,7 @@ def shopify_webhook_orders_create():
                     design_lookup,
                     stock_product_name,
                 )
-            else:
+            elif not studio_fields:
                 title = design_lookup
                 if variant and variant.lower() not in ("default title", "default"):
                     title = f"{title} — {variant}"
@@ -26656,7 +26675,7 @@ def shopify_webhook_orders_create():
             _set("Quantity", line_qty)
             _set("Stage", _pb_stage_formula_for_row(write_row_num))
             _set("Price", line_price if idx == 0 else 0)
-            if stock_template_row:
+            if stock_template_row or studio_fields:
                 stock_due = _stock_due_date(ts)
                 due_for_row_sheet = stock_due.strftime("%-m/%-d/%Y")
                 due_for_row_supabase = stock_due.strftime("%Y-%m-%d")
@@ -26684,6 +26703,13 @@ def shopify_webhook_orders_create():
                 shopify_text_val = _shopify_text_from_props(_prop)
                 if shopify_text_val:
                     _set("Shopify Text", shopify_text_val)
+            if studio_fields:
+                for _mi, _mat in enumerate(studio_fields["materials"]):
+                    _set(f"Material{_mi + 1}", _mat)
+                    _set(f"Material {_mi + 1}", _mat)
+                _set("Back Material", studio_fields["back_material"])
+                if studio_fields["shopify_text"]:
+                    _set("Shopify Text", studio_fields["shopify_text"])
             _set("Order Folder Link", order_folder_link or "")
             _set("Folder Link", order_folder_link or "")
             _set("Shopify Order ID", shopify_order_id or "")
