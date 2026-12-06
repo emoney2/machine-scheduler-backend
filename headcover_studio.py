@@ -706,6 +706,53 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             logger.exception("[headcover-studio] session open failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
 
+    @app.route("/api/headcover-studio/presentation-pdf/<number>", methods=["GET"])
+    @login_required
+    def headcover_studio_presentation_pdf(number):
+        """The newest presentation PDF saved for a design number, for the order form (Start orders on an approval).
+        PDFs saved from now on carry the number; older ones are found by reading the newest few in the club's folder."""
+        number = design_no(number)
+        if not number:
+            return jsonify({"error": "That isn't a design number."}), 400
+        club = (request.args.get("club") or "").strip()
+        try:
+            from jrco_presentation import read_jrco_manifest
+            drive = get_drive()
+            q = f"appProperties has {{ key='jrPdfFor' and value='{number}' }} and trashed = false"
+            hits = (drive.files().list(q=q, fields="files(id,name,createdTime)", orderBy="createdTime desc", pageSize=1,
+                                       supportsAllDrives=True, includeItemsFromAllDrives=True).execute().get("files") or [])
+            found = None
+            if hits:
+                found = (hits[0], _download(drive, hits[0]["id"]))
+            elif club:
+                folder, _ = match_folder(club, _customer_folders(drive))
+                if folder:
+                    q2 = f"'{folder['id']}' in parents and mimeType = 'application/pdf' and trashed = false"
+                    pdfs = (drive.files().list(q=q2, fields="files(id,name,createdTime)", orderBy="createdTime desc", pageSize=10,
+                                               supportsAllDrives=True, includeItemsFromAllDrives=True).execute().get("files") or [])
+                    for f in pdfs:
+                        raw = _download(drive, f["id"])
+                        try:
+                            m = read_jrco_manifest(raw)
+                        except Exception:
+                            continue
+                        if str(m.get("designNumber") or "") == number:
+                            found = (f, raw)
+                            try:   # tag it, so next time it's found straight away
+                                drive.files().update(fileId=f["id"], body={"appProperties": {"jrPdfFor": number}}, supportsAllDrives=True).execute()
+                            except Exception:
+                                pass
+                            break
+            if not found:
+                return jsonify({"error": f"Couldn't find the presentation PDF for {number}. Drop it in by hand."}), 404
+            f, raw = found
+            return app.response_class(raw, mimetype="application/pdf",
+                                      headers={"X-File-Name": re.sub(r"[^A-Za-z0-9 .()&_-]", "", f.get("name") or f"{number}.pdf") or f"{number}.pdf",
+                                               "Access-Control-Expose-Headers": "X-File-Name", "Cache-Control": "no-store"})
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] presentation pdf failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
     @app.route("/api/headcover-studio/studio-session/<number>/thumb", methods=["GET"])
     @login_required
     def headcover_studio_session_thumb(number):
@@ -1103,8 +1150,10 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             pdf = build_presentation_pdf(pages, manifest, extra_files=extra)
             res = upload_bytes(io.BytesIO(pdf), fname, "application/pdf", folder["id"], resumable=len(pdf) > 5 * 1024 * 1024)
             try:
-                drive.files().update(fileId=res["id"], body={"description": "JR & Co. Headcover Studio presentation (upload this PDF on the order form)"},
-                                     supportsAllDrives=True).execute()
+                body = {"description": "JR & Co. Headcover Studio presentation (upload this PDF on the order form)"}
+                if manifest.get("designNumber"):   # so an approved order can find its PDF without anyone hunting for it
+                    body["appProperties"] = {"jrPdfFor": manifest["designNumber"]}
+                drive.files().update(fileId=res["id"], body=body, supportsAllDrives=True).execute()
             except Exception:
                 logger.warning("[headcover-studio] could not set description on %s", res.get("id"))
             return jsonify({

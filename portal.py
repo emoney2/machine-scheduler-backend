@@ -1017,6 +1017,35 @@ class Portal:
         names = tuple(self._studio_names(club))
         return [r for r in self.studio.sessions() if self._is_club(names, r["club"])]
 
+    def approval_kit(self, alert_id) -> dict:
+        """Everything the order form needs to enter an approved design (Start orders on the approval): the company,
+        the design number, one line per product to order (each order is one product), the needed-by date and notes.
+        Nothing is entered on its own: Justin reviews and submits each order."""
+        a = self.s.get("portal_alerts", id=alert_id)
+        if not a or a.get("kind") != "design_approved":
+            raise PortalError("That approval isn't in the inbox anymore.", 404)
+        club = self.s.get("portal_clubs", id=a.get("club_id")) or {}
+        p = a.get("payload") or {}
+        number = str(p.get("designNo") or "")
+        d = next((x for x in self._club_sessions(club) if x["number"] == number), None) if club else None
+        items = [x for x in p.get("items") or [] if isinstance(x, dict)]
+        lines = [x for x in items if x.get("reaction") == "love" and (x.get("qty") or 0) > 0]
+        m = self.s.get("portal_members", id=a.get("member_id")) if a.get("member_id") else None
+        return {
+            "alertId": a["id"], "status": a.get("status"), "designNo": number,
+            "club": club.get("name") or "", "studioClub": (d or {}).get("club") or club.get("studio_name") or club.get("name") or "",
+            "company": club.get("directory_company") or club.get("name") or "",
+            "lines": [{"letter": x.get("letter") or "", "design": x.get("design") or "", "product": x.get("product") or "",
+                       "qty": x.get("qty") or 0, "note": x.get("note") or ""} for x in lines],
+            # products they want changed first: listed, not ordered
+            "notOrdered": [{"letter": x.get("letter") or "", "design": x.get("design") or "", "product": x.get("product") or "",
+                            "reaction": x.get("reaction"), "note": x.get("note") or ""}
+                           for x in items if x not in lines and x.get("reaction") != "drop"],
+            "neededBy": p.get("neededBy"), "reason": p.get("reason") or "", "note": p.get("note") or "",
+            "approvedBy": f"{(m or {}).get('first_name') or ''} {(m or {}).get('last_name') or ''}".strip() or (m or {}).get("email") or "",
+            "createdAt": a.get("created_at"),
+        }
+
     def _file_link(self, club, number, kind):
         ser = self.file_ser if kind == "proof" else self.pic_ser   # the PDF link expires; pictures stay put
         t = ser.dumps({"c": club["id"], "n": number, "k": kind})
@@ -2861,6 +2890,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_inbox():
         return ok({"alerts": portal.inbox()})
+
+    @bp.route("/api/portal/admin/approval/<alert_id>", methods=["GET"])
+    @login_required
+    @handle
+    def admin_approval_kit(alert_id):
+        return ok(portal.approval_kit(alert_id))
 
     @bp.route("/api/portal/admin/decide", methods=["POST"])
     @login_required

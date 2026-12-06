@@ -725,6 +725,13 @@ class DesignPageTests(unittest.TestCase):
         self.assertIn("/headcover-studio?design=D2001&amp;alert=", mail["html"])
         for bit in ("Darker green", "Not for us", "Hole 7 art", "2027-03-15", "Member-guest"):
             self.assertIn(bit, mail["html"])
+        # Start orders: one line per product to order, the rest listed but not ordered
+        al = [a for a in p.s.find("portal_alerts") if a["kind"] == "design_approved"][-1]
+        kit = p.approval_kit(al["id"])
+        self.assertEqual((kit["designNo"], kit["neededBy"], kit["reason"], kit["note"]), ("D2001", "2027-03-15", "Member-guest", "Ship to the shop"))
+        self.assertEqual([(x["letter"], x["product"], x["qty"]) for x in kit["lines"]], [("A", "Driver", 24)])
+        self.assertEqual([(x["product"], x["note"]) for x in kit["notOrdered"]], [("Fairway", "Darker green")])
+        self.assertTrue(kit["company"])
         with self.assertRaises(P.PortalError):   # nothing kept
             p.review_design(m, "D2001", "approve", "", [{"letter": "A", "product": "Driver", "reaction": "drop"}])
         # an order made from design A shows design A's 3D picture
