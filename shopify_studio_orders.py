@@ -143,6 +143,11 @@ def order_fields(line_item, spec):
         lines.append(f"Fur: {fur.get('name', '')}")
     if shopify_text:
         lines.append(f"Name: {shopify_text}")
+    logo = spec.get("logo") or None
+    if isinstance(logo, dict):
+        lines.append(f"Logo: {logo.get('url') or 'uploaded, see preview'}")
+    if str(spec.get("notes") or "").strip():
+        lines.append(f"Customer notes: {str(spec.get('notes')).strip()}")
     return {
         "product": PRODUCT_NAMES.get(cover, cover.replace("-", " ").title()),
         "design": design_name(title),
@@ -191,6 +196,15 @@ def _fill(part, size):
 
 def render_preview(spec):
     """JPEG bytes of the customer's cover, all sides, or None."""
+    # the Headcover Builder sends a picture of the finished cover (logo and name placed by the customer)
+    pv = str(spec.get("preview") or "")
+    if pv.startswith("https://"):
+        try:
+            r = requests.get(pv, timeout=20, headers={"User-Agent": "JRCo-orders/1.0"})
+            if r.ok and r.content:
+                return r.content
+        except Exception as e:
+            logger.warning("[StudioOrders] builder preview download failed: %s", e)
     base_url = str(spec.get("layers") or "")
     cover = str(spec.get("type") or "")
     if not base_url.startswith("https://") or not cover:
