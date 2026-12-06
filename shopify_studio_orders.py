@@ -127,7 +127,11 @@ def order_fields(line_item, spec):
     shopify_text = ""
     if nm and str(nm.get("text") or "").strip():
         thread = (nm.get("thread") or {}).get("name") or ""
-        shopify_text = f"{str(nm.get('text')).strip()} ({nm.get('font') or 'Block'}{', ' + thread + ' thread' if thread else ''})"
+        lines = str(nm.get('text')).strip()
+        line2 = str(nm.get('text2') or '').strip()
+        if line2:
+            lines = f"{lines} / {line2}"
+        shopify_text = f"{lines} ({nm.get('font') or 'Block'}{', ' + thread + ' thread' if thread else ''})"
 
     lines = [f"{design_name(title)} {cover.replace('-', ' ').title()}".strip()]
     for p in parts:
