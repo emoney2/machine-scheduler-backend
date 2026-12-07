@@ -6,7 +6,7 @@
   "unit": "skein",
   "count": 489,
   "status": "cross-checked",
-  "notes": "All 489 colors. Hex is rebuilt from the integer R/G/B columns because the hex strings in the common upstream were damaged by a spreadsheet (221 stored as 8.83E+45, lost leading zeros). Where a source’s displayed hex disagreed with its own RGB columns (11 rows), an independent third source sided with the RGB columns 8 times of 9. DMC 309 (Rose Dark) is #C12041: both older sources carry a grey-brown #564A4A inherited from a shared ancestor. Blanc and B5200 are distinct (#FCFBF8 / #FFFFFF).",
+  "notes": "All 489 colors. Hex is rebuilt from the integer R/G/B columns because the hex strings in the common upstream were damaged by a spreadsheet (221 stored as 8.83E+45, lost leading zeros). Where a source’s displayed hex disagreed with its own RGB columns (11 rows), an independent third source sided with the RGB columns 8 times of 9. DMC 309 (Rose Dark) is #C12041: both older sources carry a grey-brown #564A4A inherited from a shared ancestor. Blanc and B5200 are distinct (#FCFBF8 / #FFFFFF). Colors measured from JR & Co.'s own DMC card (Dec 2026); the old web values are kept as hex_web.",
   "sources": [
     {
       "name": "floss.maxxmint.com (R/G/B columns)",
@@ -24,494 +24,5377 @@
   "license": "CC-BY-4.0",
   "makebead": "https://makebead.com/dmc-color-chart/",
   "colors": [
-    {"code":"3713","name":"Salmon Very Light","hex":"#FFE2E2","rgb":[255,226,226]},
-    {"code":"761","name":"Salmon Light","hex":"#FFC9C9","rgb":[255,201,201]},
-    {"code":"760","name":"Salmon","hex":"#F5ADAD","rgb":[245,173,173]},
-    {"code":"3712","name":"Salmon Medium","hex":"#F18787","rgb":[241,135,135]},
-    {"code":"3328","name":"Salmon Dark","hex":"#E36D6D","rgb":[227,109,109]},
-    {"code":"347","name":"Salmon Very Dark","hex":"#BF2D2D","rgb":[191,45,45]},
-    {"code":"353","name":"Peach","hex":"#FED7CC","rgb":[254,215,204]},
-    {"code":"352","name":"Coral Light","hex":"#FD9C97","rgb":[253,156,151]},
-    {"code":"351","name":"Coral","hex":"#E96A67","rgb":[233,106,103]},
-    {"code":"350","name":"Coral Medium","hex":"#E04848","rgb":[224,72,72]},
-    {"code":"349","name":"Coral Dark","hex":"#D21035","rgb":[210,16,53]},
-    {"code":"817","name":"Coral Red Very Dark","hex":"#BB051F","rgb":[187,5,31]},
-    {"code":"3708","name":"Melon Light","hex":"#FFCBD5","rgb":[255,203,213]},
-    {"code":"3706","name":"Melon Medium","hex":"#FFADBC","rgb":[255,173,188]},
-    {"code":"3705","name":"Melon Dark","hex":"#FF7992","rgb":[255,121,146]},
-    {"code":"3801","name":"Melon Very Dark","hex":"#E74967","rgb":[231,73,103]},
-    {"code":"666","name":"Bright Red","hex":"#E31D42","rgb":[227,29,66]},
-    {"code":"321","name":"Red","hex":"#C72B3B","rgb":[199,43,59]},
-    {"code":"304","name":"Red Medium","hex":"#B71F33","rgb":[183,31,51]},
-    {"code":"498","name":"Red Dark","hex":"#A7132B","rgb":[167,19,43]},
-    {"code":"816","name":"Garnet","hex":"#970B23","rgb":[151,11,35]},
-    {"code":"815","name":"Garnet Medium","hex":"#87071F","rgb":[135,7,31]},
-    {"code":"814","name":"Garnet Dark","hex":"#7B001B","rgb":[123,0,27]},
-    {"code":"894","name":"Carnation Very Light","hex":"#FFB2BB","rgb":[255,178,187]},
-    {"code":"893","name":"Carnation Light","hex":"#FC90A2","rgb":[252,144,162]},
-    {"code":"892","name":"Carnation Medium","hex":"#FF798C","rgb":[255,121,140]},
-    {"code":"891","name":"Carnation Dark","hex":"#FF5773","rgb":[255,87,115]},
-    {"code":"818","name":"Baby Pink","hex":"#FFDFD9","rgb":[255,223,217]},
-    {"code":"957","name":"Geranium Pale","hex":"#FDB5B5","rgb":[253,181,181]},
-    {"code":"956","name":"Geranium","hex":"#FF9191","rgb":[255,145,145]},
-    {"code":"309","name":"Rose Dark","hex":"#C12041","rgb":[193,32,65]},
-    {"code":"963","name":"Dusty Rose Ultra Very Light","hex":"#FFD7D7","rgb":[255,215,215]},
-    {"code":"3716","name":"Dusty Rose Medium Very Light","hex":"#FFBDBD","rgb":[255,189,189]},
-    {"code":"962","name":"Dusty Rose Medium","hex":"#E68A8A","rgb":[230,138,138]},
-    {"code":"961","name":"Dusty Rose Dark","hex":"#CF7373","rgb":[207,115,115]},
-    {"code":"3833","name":"Raspberry Light","hex":"#EA8699","rgb":[234,134,153]},
-    {"code":"3832","name":"Raspberry Medium","hex":"#DB556E","rgb":[219,85,110]},
-    {"code":"3831","name":"Raspberry Dark","hex":"#B32F48","rgb":[179,47,72]},
-    {"code":"777","name":"Raspberry Very Dark","hex":"#913546","rgb":[145,53,70]},
-    {"code":"819","name":"Baby Pink Light","hex":"#FFEEEB","rgb":[255,238,235]},
-    {"code":"3326","name":"Rose Light","hex":"#FBADB4","rgb":[251,173,180]},
-    {"code":"776","name":"Pink Medium","hex":"#FCB0B9","rgb":[252,176,185]},
-    {"code":"899","name":"Rose Medium","hex":"#F27688","rgb":[242,118,136]},
-    {"code":"335","name":"Rose","hex":"#EE546E","rgb":[238,84,110]},
-    {"code":"326","name":"Rose Very Dark","hex":"#B33B4B","rgb":[179,59,75]},
-    {"code":"151","name":"Dusty Rose Very Light","hex":"#F0CED4","rgb":[240,206,212]},
-    {"code":"3354","name":"Dusty Rose Light","hex":"#E4A6AC","rgb":[228,166,172]},
-    {"code":"3733","name":"Dusty Rose","hex":"#E8879B","rgb":[232,135,155]},
-    {"code":"3731","name":"Dusty Rose Very Dark","hex":"#DA6783","rgb":[218,103,131]},
-    {"code":"3350","name":"Dusty Rose Ultra Dark","hex":"#BC4365","rgb":[188,67,101]},
-    {"code":"150","name":"Dusty Rose Ultra Very Dark","hex":"#AB0249","rgb":[171,2,73]},
-    {"code":"3689","name":"Mauve Light","hex":"#FBBFC2","rgb":[251,191,194]},
-    {"code":"3688","name":"Mauve Medium","hex":"#E7A9AC","rgb":[231,169,172]},
-    {"code":"3687","name":"Mauve","hex":"#C96B70","rgb":[201,107,112]},
-    {"code":"3803","name":"Mauve Dark","hex":"#AB3357","rgb":[171,51,87]},
-    {"code":"3685","name":"Mauve Very Dark","hex":"#881531","rgb":[136,21,49]},
-    {"code":"605","name":"Cranberry Very Light","hex":"#FFC0CD","rgb":[255,192,205]},
-    {"code":"604","name":"Cranberry Light","hex":"#FFB0BE","rgb":[255,176,190]},
-    {"code":"603","name":"Cranberry","hex":"#FFA4BE","rgb":[255,164,190]},
-    {"code":"602","name":"Cranberry Medium","hex":"#E24874","rgb":[226,72,116]},
-    {"code":"601","name":"Cranberry Dark","hex":"#D1286A","rgb":[209,40,106]},
-    {"code":"600","name":"Cranberry Very Dark","hex":"#CD2F63","rgb":[205,47,99]},
-    {"code":"3806","name":"Cyclamen Pink Light","hex":"#FF8CAE","rgb":[255,140,174]},
-    {"code":"3805","name":"Cyclamen Pink","hex":"#F3478B","rgb":[243,71,139]},
-    {"code":"3804","name":"Cyclamen Pink Dark","hex":"#E02876","rgb":[224,40,118]},
-    {"code":"3609","name":"Plum Ultra Light","hex":"#F4AED5","rgb":[244,174,213]},
-    {"code":"3608","name":"Plum Very Light","hex":"#EA9CC4","rgb":[234,156,196]},
-    {"code":"3607","name":"Plum Light","hex":"#C54989","rgb":[197,73,137]},
-    {"code":"718","name":"Plum","hex":"#9C2462","rgb":[156,36,98]},
-    {"code":"917","name":"Plum Medium","hex":"#9B1359","rgb":[155,19,89]},
-    {"code":"915","name":"Plum Dark","hex":"#820043","rgb":[130,0,67]},
-    {"code":"225","name":"Shell Pink Ultra Very Light","hex":"#FFDFD5","rgb":[255,223,213]},
-    {"code":"224","name":"Shell Pink Very Light","hex":"#EBB7AF","rgb":[235,183,175]},
-    {"code":"152","name":"Shell Pink Medium Light","hex":"#E2A099","rgb":[226,160,153]},
-    {"code":"223","name":"Shell Pink Light","hex":"#CC847C","rgb":[204,132,124]},
-    {"code":"3722","name":"Shell Pink Medium","hex":"#BC6C64","rgb":[188,108,100]},
-    {"code":"3721","name":"Shell Pink Dark","hex":"#A14B51","rgb":[161,75,81]},
-    {"code":"221","name":"Shell Pink Very Dark","hex":"#883E43","rgb":[136,62,67]},
-    {"code":"778","name":"Antique Mauve Very Light","hex":"#DFB3BB","rgb":[223,179,187]},
-    {"code":"3727","name":"Antique Mauve Light","hex":"#DBA9B2","rgb":[219,169,178]},
-    {"code":"316","name":"Antique Mauve Medium","hex":"#B7737F","rgb":[183,115,127]},
-    {"code":"3726","name":"Antique Mauve Dark","hex":"#9B5B66","rgb":[155,91,102]},
-    {"code":"315","name":"Antique Mauve Medium Dark","hex":"#814952","rgb":[129,73,82]},
-    {"code":"3802","name":"Antique Mauve Very Darkv","hex":"#714149","rgb":[113,65,73]},
-    {"code":"902","name":"Garnet Very Dark","hex":"#822637","rgb":[130,38,55]},
-    {"code":"3743","name":"Antique Violet Very Light","hex":"#D7CBD3","rgb":[215,203,211]},
-    {"code":"3042","name":"Antique Violet Light","hex":"#B79DA7","rgb":[183,157,167]},
-    {"code":"3041","name":"Antique Violet Medium","hex":"#956F7C","rgb":[149,111,124]},
-    {"code":"3740","name":"Antique Violet Dark","hex":"#785762","rgb":[120,87,98]},
-    {"code":"3836","name":"Grape Light","hex":"#BA91AA","rgb":[186,145,170]},
-    {"code":"3835","name":"Grape Medium","hex":"#946083","rgb":[148,96,131]},
-    {"code":"3834","name":"Grape Dark","hex":"#72375D","rgb":[114,55,93]},
-    {"code":"154","name":"Grape Very Dark","hex":"#572433","rgb":[87,36,51]},
-    {"code":"211","name":"Lavender Light","hex":"#E3CBE3","rgb":[227,203,227]},
-    {"code":"210","name":"Lavender Medium","hex":"#C39FC3","rgb":[195,159,195]},
-    {"code":"209","name":"Lavender Dark","hex":"#A37BA7","rgb":[163,123,167]},
-    {"code":"208","name":"Lavender Very Dark","hex":"#835B8B","rgb":[131,91,139]},
-    {"code":"3837","name":"Lavender Ultra Dark","hex":"#6C3A6E","rgb":[108,58,110]},
-    {"code":"327","name":"Violet Dark","hex":"#633666","rgb":[99,54,102]},
-    {"code":"153","name":"Violet Very Light","hex":"#E6CCD9","rgb":[230,204,217]},
-    {"code":"554","name":"Violet Light","hex":"#DBB3CB","rgb":[219,179,203]},
-    {"code":"553","name":"Violet","hex":"#A3638B","rgb":[163,99,139]},
-    {"code":"552","name":"Violet  Medium","hex":"#803A6B","rgb":[128,58,107]},
-    {"code":"550","name":"Violet Very Dark","hex":"#5C184E","rgb":[92,24,78]},
-    {"code":"3747","name":"Blue Violet Very Light","hex":"#D3D7ED","rgb":[211,215,237]},
-    {"code":"341","name":"Blue Violet Light","hex":"#B7BFDD","rgb":[183,191,221]},
-    {"code":"156","name":"Blue Violet Medium Light","hex":"#A3AED1","rgb":[163,174,209]},
-    {"code":"340","name":"Blue Violet Medium","hex":"#ADA7C7","rgb":[173,167,199]},
-    {"code":"155","name":"Blue Violet Medium Dark","hex":"#9891B6","rgb":[152,145,182]},
-    {"code":"3746","name":"Blue Violet Dark","hex":"#776B98","rgb":[119,107,152]},
-    {"code":"333","name":"Blue Violet Very Dark","hex":"#5C5478","rgb":[92,84,120]},
-    {"code":"157","name":"Cornflower Blue Very Light","hex":"#BBC3D9","rgb":[187,195,217]},
-    {"code":"794","name":"Cornflower Blue Light","hex":"#8F9CC1","rgb":[143,156,193]},
-    {"code":"793","name":"Cornflower Blue Medium","hex":"#707DA2","rgb":[112,125,162]},
-    {"code":"3807","name":"Cornflower Blue","hex":"#60678C","rgb":[96,103,140]},
-    {"code":"792","name":"Cornflower Blue Dark","hex":"#555B7B","rgb":[85,91,123]},
-    {"code":"158","name":"Cornflower Blue  Very Dark","hex":"#4C526E","rgb":[76,82,110]},
-    {"code":"791","name":"Cornflower Blue Very Dark","hex":"#464563","rgb":[70,69,99]},
-    {"code":"3840","name":"Lavender Blue Light","hex":"#B0C0DA","rgb":[176,192,218]},
-    {"code":"3839","name":"Lavender Blue Medium","hex":"#7B8EAB","rgb":[123,142,171]},
-    {"code":"3838","name":"Lavender Blue Dark","hex":"#5C7294","rgb":[92,114,148]},
-    {"code":"800","name":"Delft Blue Pale","hex":"#C0CCDE","rgb":[192,204,222]},
-    {"code":"809","name":"Delft Blue","hex":"#94A8C6","rgb":[148,168,198]},
-    {"code":"799","name":"Delft Blue Medium","hex":"#748EB6","rgb":[116,142,182]},
-    {"code":"798","name":"Delft Blue Dark","hex":"#466A8E","rgb":[70,106,142]},
-    {"code":"797","name":"Royal Blue","hex":"#13477D","rgb":[19,71,125]},
-    {"code":"796","name":"Royal Blue Dark","hex":"#11416D","rgb":[17,65,109]},
-    {"code":"820","name":"Royal Blue Very Dark","hex":"#0E365C","rgb":[14,54,92]},
-    {"code":"162","name":"Blue Ultra Very Light","hex":"#DBECF5","rgb":[219,236,245]},
-    {"code":"827","name":"Blue Very Light","hex":"#BDDDED","rgb":[189,221,237]},
-    {"code":"813","name":"Blue Light","hex":"#A1C2D7","rgb":[161,194,215]},
-    {"code":"826","name":"Blue Medium","hex":"#6B9EBF","rgb":[107,158,191]},
-    {"code":"825","name":"Blue Dark","hex":"#4781A5","rgb":[71,129,165]},
-    {"code":"824","name":"Blue Very Dark","hex":"#396987","rgb":[57,105,135]},
-    {"code":"996","name":"Electric Blue Medium","hex":"#30C2EC","rgb":[48,194,236]},
-    {"code":"3843","name":"Electric Blue","hex":"#14AAD0","rgb":[20,170,208]},
-    {"code":"995","name":"Electric Blue Dark","hex":"#2696B6","rgb":[38,150,182]},
-    {"code":"3846","name":"Turquoise Bright Light","hex":"#06E3E6","rgb":[6,227,230]},
-    {"code":"3845","name":"Turquoise Bright Medium","hex":"#04C4CA","rgb":[4,196,202]},
-    {"code":"3844","name":"Turquoise Bright Dark","hex":"#12AEBA","rgb":[18,174,186]},
-    {"code":"159","name":"Blue Gray Light","hex":"#C7CAD7","rgb":[199,202,215]},
-    {"code":"160","name":"Blue Gray Medium","hex":"#999FB7","rgb":[153,159,183]},
-    {"code":"161","name":"Blue Gray","hex":"#7880A4","rgb":[120,128,164]},
-    {"code":"3756","name":"Baby Blue Ultra Very Light","hex":"#EEFCFC","rgb":[238,252,252]},
-    {"code":"775","name":"Baby Blue Very Light","hex":"#D9EBF1","rgb":[217,235,241]},
-    {"code":"3841","name":"Baby Blue Pale","hex":"#CDDFED","rgb":[205,223,237]},
-    {"code":"3325","name":"Baby Blue Light","hex":"#B8D2E6","rgb":[184,210,230]},
-    {"code":"3755","name":"Baby Blue","hex":"#93B4CE","rgb":[147,180,206]},
-    {"code":"334","name":"Baby Blue Medium","hex":"#739FC1","rgb":[115,159,193]},
-    {"code":"322","name":"Baby Blue Dark","hex":"#5A8FB8","rgb":[90,143,184]},
-    {"code":"312","name":"Baby Blue Very Dark","hex":"#35668B","rgb":[53,102,139]},
-    {"code":"803","name":"Baby Blue Ultra Very Dark","hex":"#2C597C","rgb":[44,89,124]},
-    {"code":"336","name":"Navy Blue","hex":"#253B73","rgb":[37,59,115]},
-    {"code":"823","name":"Navy Blue Dark","hex":"#213063","rgb":[33,48,99]},
-    {"code":"939","name":"Navy Blue Very Dark","hex":"#1B2853","rgb":[27,40,83]},
-    {"code":"3753","name":"Antique Blue Ultra Very Light","hex":"#DBE2E9","rgb":[219,226,233]},
-    {"code":"3752","name":"Antique Blue Very Light","hex":"#C7D1DB","rgb":[199,209,219]},
-    {"code":"932","name":"Antique Blue Light","hex":"#A2B5C6","rgb":[162,181,198]},
-    {"code":"931","name":"Antique Blue Medium","hex":"#6A859E","rgb":[106,133,158]},
-    {"code":"930","name":"Antique Blue Dark","hex":"#455C71","rgb":[69,92,113]},
-    {"code":"3750","name":"Antique Blue Very Dark","hex":"#384C5E","rgb":[56,76,94]},
-    {"code":"828","name":"Sky Blue Very Light","hex":"#C5E8ED","rgb":[197,232,237]},
-    {"code":"3761","name":"Sky Blue Light","hex":"#ACD8E2","rgb":[172,216,226]},
-    {"code":"519","name":"Sky Blue","hex":"#7EB1C8","rgb":[126,177,200]},
-    {"code":"518","name":"Wedgewood Light","hex":"#4F93A7","rgb":[79,147,167]},
-    {"code":"3760","name":"Wedgewood Medium","hex":"#3E85A2","rgb":[62,133,162]},
-    {"code":"517","name":"Wedgewood Dark","hex":"#3B768F","rgb":[59,118,143]},
-    {"code":"3842","name":"Wedgewood Very Dark","hex":"#32667C","rgb":[50,102,124]},
-    {"code":"311","name":"Wedgewood Ultra Very Dark","hex":"#1C5066","rgb":[28,80,102]},
-    {"code":"747","name":"Peacock Blue Very Light","hex":"#E5FCFD","rgb":[229,252,253]},
-    {"code":"3766","name":"Peacock Blue Light","hex":"#99CFD9","rgb":[153,207,217]},
-    {"code":"807","name":"Peacock Blue","hex":"#64ABBA","rgb":[100,171,186]},
-    {"code":"806","name":"Peacock Blue Dark","hex":"#3D95A5","rgb":[61,149,165]},
-    {"code":"3765","name":"Peacock Blue Very Dark","hex":"#347F8C","rgb":[52,127,140]},
-    {"code":"3811","name":"Turquoise Very Light","hex":"#BCE3E6","rgb":[188,227,230]},
-    {"code":"598","name":"Turquoise Light","hex":"#90C3CC","rgb":[144,195,204]},
-    {"code":"597","name":"Turquoise","hex":"#5BA3B3","rgb":[91,163,179]},
-    {"code":"3810","name":"Turquoise Dark","hex":"#488E9A","rgb":[72,142,154]},
-    {"code":"3809","name":"Turquoise Vy Dark","hex":"#3F7C85","rgb":[63,124,133]},
-    {"code":"3808","name":"Turquoise Ultra Very Dark","hex":"#366970","rgb":[54,105,112]},
-    {"code":"928","name":"Gray Green Very Light","hex":"#DDE3E3","rgb":[221,227,227]},
-    {"code":"927","name":"Gray Green Light","hex":"#BDCBCB","rgb":[189,203,203]},
-    {"code":"926","name":"Gray Green Medium","hex":"#98AEAE","rgb":[152,174,174]},
-    {"code":"3768","name":"Gray Green Dark","hex":"#657F7F","rgb":[101,127,127]},
-    {"code":"924","name":"Gray Green Vy Dark","hex":"#566A6A","rgb":[86,106,106]},
-    {"code":"3849","name":"Teal Green Light","hex":"#52B3A4","rgb":[82,179,164]},
-    {"code":"3848","name":"Teal Green Medium","hex":"#559392","rgb":[85,147,146]},
-    {"code":"3847","name":"Teal Green Dark","hex":"#347D75","rgb":[52,125,117]},
-    {"code":"964","name":"Sea Green Light","hex":"#A9E2D8","rgb":[169,226,216]},
-    {"code":"959","name":"Sea Green Medium","hex":"#59C7B4","rgb":[89,199,180]},
-    {"code":"958","name":"Sea Green Dark","hex":"#3EB6A1","rgb":[62,182,161]},
-    {"code":"3812","name":"Sea Green Very Dark","hex":"#2F8C84","rgb":[47,140,132]},
-    {"code":"3851","name":"Green Bright Light","hex":"#49B3A1","rgb":[73,179,161]},
-    {"code":"943","name":"Green Bright Medium","hex":"#3D9384","rgb":[61,147,132]},
-    {"code":"3850","name":"Green Bright Dark","hex":"#378477","rgb":[55,132,119]},
-    {"code":"993","name":"Aquamarine Very Light","hex":"#90C0B4","rgb":[144,192,180]},
-    {"code":"992","name":"Aquamarine Light","hex":"#6FAE9F","rgb":[111,174,159]},
-    {"code":"3814","name":"Aquamarine","hex":"#508B7D","rgb":[80,139,125]},
-    {"code":"991","name":"Aquamarine Dark","hex":"#477B6E","rgb":[71,123,110]},
-    {"code":"966","name":"Jade Ultra Very Light","hex":"#B9D7C0","rgb":[185,215,192]},
-    {"code":"564","name":"Jade Very Light","hex":"#A7CDAF","rgb":[167,205,175]},
-    {"code":"563","name":"Jade Light","hex":"#8FC098","rgb":[143,192,152]},
-    {"code":"562","name":"Jade Medium","hex":"#53976A","rgb":[83,151,106]},
-    {"code":"505","name":"Jade Green","hex":"#338362","rgb":[51,131,98]},
-    {"code":"3817","name":"Celadon Green Light","hex":"#99C3AA","rgb":[153,195,170]},
-    {"code":"3816","name":"Celadon Green","hex":"#65A57D","rgb":[101,165,125]},
-    {"code":"163","name":"Celadon Green Medium","hex":"#4D8361","rgb":[77,131,97]},
-    {"code":"3815","name":"Celadon Green Dark","hex":"#477759","rgb":[71,119,89]},
-    {"code":"561","name":"Celadon Green VD","hex":"#2C6A45","rgb":[44,106,69]},
-    {"code":"504","name":"Blue Green Very Light","hex":"#C4DECC","rgb":[196,222,204]},
-    {"code":"3813","name":"Blue Green Light","hex":"#B2D4BD","rgb":[178,212,189]},
-    {"code":"503","name":"Blue Green Medium","hex":"#7BAC94","rgb":[123,172,148]},
-    {"code":"502","name":"Blue Green","hex":"#5B9071","rgb":[91,144,113]},
-    {"code":"501","name":"Blue Green Dark","hex":"#396F52","rgb":[57,111,82]},
-    {"code":"500","name":"Blue Green Very Dark","hex":"#044D33","rgb":[4,77,51]},
-    {"code":"955","name":"Nile Green Light","hex":"#A2D6AD","rgb":[162,214,173]},
-    {"code":"954","name":"Nile Green","hex":"#88BA91","rgb":[136,186,145]},
-    {"code":"913","name":"Nile Green Medium","hex":"#6DAB77","rgb":[109,171,119]},
-    {"code":"912","name":"Emerald Green Light","hex":"#1B9D6B","rgb":[27,157,107]},
-    {"code":"911","name":"Emerald Green Medium","hex":"#189065","rgb":[24,144,101]},
-    {"code":"910","name":"Emerald Green Dark","hex":"#187E56","rgb":[24,126,86]},
-    {"code":"909","name":"Emerald Green Very Dark","hex":"#156F49","rgb":[21,111,73]},
-    {"code":"3818","name":"Emerald Green Ultra Very Dark","hex":"#115A3B","rgb":[17,90,59]},
-    {"code":"369","name":"Pistachio Green Very Light","hex":"#D7EDCC","rgb":[215,237,204]},
-    {"code":"368","name":"Pistachio Green Light","hex":"#A6C298","rgb":[166,194,152]},
-    {"code":"320","name":"Pistachio Green Medium","hex":"#69885A","rgb":[105,136,90]},
-    {"code":"367","name":"Pistachio Green Dark","hex":"#617A52","rgb":[97,122,82]},
-    {"code":"319","name":"Pistachio Grn Very Dark","hex":"#205F2E","rgb":[32,95,46]},
-    {"code":"890","name":"Pistachio Grn Ultra Very Dark","hex":"#174923","rgb":[23,73,35]},
-    {"code":"164","name":"Forest Green Light","hex":"#C8D8B8","rgb":[200,216,184]},
-    {"code":"989","name":"Forest Green","hex":"#8DA675","rgb":[141,166,117]},
-    {"code":"988","name":"Forest Green Medium","hex":"#738B5B","rgb":[115,139,91]},
-    {"code":"987","name":"Forest Green Dark","hex":"#587141","rgb":[88,113,65]},
-    {"code":"986","name":"Forest Green Very Dark","hex":"#405230","rgb":[64,82,48]},
-    {"code":"772","name":"Yellow Green Very Light","hex":"#E4ECD4","rgb":[228,236,212]},
-    {"code":"3348","name":"Yellow Green Light","hex":"#CCD9B1","rgb":[204,217,177]},
-    {"code":"3347","name":"Yellow Green Medium","hex":"#71935C","rgb":[113,147,92]},
-    {"code":"3346","name":"Hunter Green","hex":"#406A3A","rgb":[64,106,58]},
-    {"code":"3345","name":"Hunter Green Dark","hex":"#1B5915","rgb":[27,89,21]},
-    {"code":"895","name":"Hunter Green Very Dark","hex":"#1B5300","rgb":[27,83,0]},
-    {"code":"704","name":"Chartreuse Bright","hex":"#9ECF34","rgb":[158,207,52]},
-    {"code":"703","name":"Chartreuse","hex":"#7BB547","rgb":[123,181,71]},
-    {"code":"702","name":"Kelly Green","hex":"#47A72F","rgb":[71,167,47]},
-    {"code":"701","name":"Green Light","hex":"#3F8F29","rgb":[63,143,41]},
-    {"code":"700","name":"Green Bright","hex":"#07731B","rgb":[7,115,27]},
-    {"code":"699","name":"Green","hex":"#056517","rgb":[5,101,23]},
-    {"code":"907","name":"Parrot Green Light","hex":"#C7E666","rgb":[199,230,102]},
-    {"code":"906","name":"Parrot Green Medium","hex":"#7FB335","rgb":[127,179,53]},
-    {"code":"905","name":"Parrot Green Dark","hex":"#628A28","rgb":[98,138,40]},
-    {"code":"904","name":"Parrot Green Very Dark","hex":"#557822","rgb":[85,120,34]},
-    {"code":"472","name":"Avocado Green Ultra Light","hex":"#D8E498","rgb":[216,228,152]},
-    {"code":"471","name":"Avocado Grn Very Light","hex":"#AEBF79","rgb":[174,191,121]},
-    {"code":"470","name":"Avocado Grn Light","hex":"#94AB4F","rgb":[148,171,79]},
-    {"code":"469","name":"Avocado Green","hex":"#72843C","rgb":[114,132,60]},
-    {"code":"937","name":"Avocado Green Medium","hex":"#627133","rgb":[98,113,51]},
-    {"code":"936","name":"Avocado Green Very Dark","hex":"#4C5826","rgb":[76,88,38]},
-    {"code":"935","name":"Avocado Green Dark","hex":"#424D21","rgb":[66,77,33]},
-    {"code":"934","name":"Avocado Grn Black","hex":"#313919","rgb":[49,57,25]},
-    {"code":"523","name":"Fern Green Light","hex":"#ABB197","rgb":[171,177,151]},
-    {"code":"3053","name":"Green Gray","hex":"#9CA482","rgb":[156,164,130]},
-    {"code":"3052","name":"Green Gray Medium","hex":"#889268","rgb":[136,146,104]},
-    {"code":"3051","name":"Green Gray Dark","hex":"#5F6648","rgb":[95,102,72]},
-    {"code":"524","name":"Fern Green Very Light","hex":"#C4CDAC","rgb":[196,205,172]},
-    {"code":"522","name":"Fern Green","hex":"#969E7E","rgb":[150,158,126]},
-    {"code":"520","name":"Fern Green Dark","hex":"#666D4F","rgb":[102,109,79]},
-    {"code":"3364","name":"Pine Green","hex":"#83975F","rgb":[131,151,95]},
-    {"code":"3363","name":"Pine Green Medium","hex":"#728256","rgb":[114,130,86]},
-    {"code":"3362","name":"Pine Green Dark","hex":"#5E6B47","rgb":[94,107,71]},
-    {"code":"165","name":"Moss Green Very Light","hex":"#EFF4A4","rgb":[239,244,164]},
-    {"code":"3819","name":"Moss Green Light","hex":"#E0E868","rgb":[224,232,104]},
-    {"code":"166","name":"Moss Green Medium Light","hex":"#C0C840","rgb":[192,200,64]},
-    {"code":"581","name":"Moss Green","hex":"#A7AE38","rgb":[167,174,56]},
-    {"code":"580","name":"Moss Green Dark","hex":"#888D33","rgb":[136,141,51]},
-    {"code":"734","name":"Olive Green Light","hex":"#C7C077","rgb":[199,192,119]},
-    {"code":"733","name":"Olive Green Medium","hex":"#BCB34C","rgb":[188,179,76]},
-    {"code":"732","name":"Olive Green","hex":"#948C36","rgb":[148,140,54]},
-    {"code":"731","name":"Olive Green Dark","hex":"#938B37","rgb":[147,139,55]},
-    {"code":"730","name":"Olive Green Very Dark","hex":"#827B30","rgb":[130,123,48]},
-    {"code":"3013","name":"Khaki Green Light","hex":"#B9B982","rgb":[185,185,130]},
-    {"code":"3012","name":"Khaki Green Medium","hex":"#A6A75D","rgb":[166,167,93]},
-    {"code":"3011","name":"Khaki Green Dark","hex":"#898A58","rgb":[137,138,88]},
-    {"code":"372","name":"Mustard Light","hex":"#CCB784","rgb":[204,183,132]},
-    {"code":"371","name":"Mustard","hex":"#BFA671","rgb":[191,166,113]},
-    {"code":"370","name":"Mustard Medium","hex":"#B89D64","rgb":[184,157,100]},
-    {"code":"834","name":"Golden Olive Very Light","hex":"#DBBE7F","rgb":[219,190,127]},
-    {"code":"833","name":"Golden Olive Light","hex":"#C8AB6C","rgb":[200,171,108]},
-    {"code":"832","name":"Golden Olive","hex":"#BD9B51","rgb":[189,155,81]},
-    {"code":"831","name":"Golden Olive Medium","hex":"#AA8F56","rgb":[170,143,86]},
-    {"code":"830","name":"Golden Olive Dark","hex":"#8D784B","rgb":[141,120,75]},
-    {"code":"829","name":"Golden Olive Very Dark","hex":"#7E6B42","rgb":[126,107,66]},
-    {"code":"613","name":"Drab Brown Very Light","hex":"#DCC4AA","rgb":[220,196,170]},
-    {"code":"612","name":"Drab Brown Light","hex":"#BC9A78","rgb":[188,154,120]},
-    {"code":"611","name":"Drab Brown","hex":"#967656","rgb":[150,118,86]},
-    {"code":"610","name":"Drab Brown Dark","hex":"#796047","rgb":[121,96,71]},
-    {"code":"3047","name":"Yellow Beige Light","hex":"#E7D6C1","rgb":[231,214,193]},
-    {"code":"3046","name":"Yellow Beige Medium","hex":"#D8BC9A","rgb":[216,188,154]},
-    {"code":"3045","name":"Yellow Beige Dark","hex":"#BC966A","rgb":[188,150,106]},
-    {"code":"167","name":"Yellow Beige Very Dark","hex":"#A77C49","rgb":[167,124,73]},
-    {"code":"746","name":"Off White","hex":"#FCFCEE","rgb":[252,252,238]},
-    {"code":"677","name":"Old Gold Very Light","hex":"#F5ECCB","rgb":[245,236,203]},
-    {"code":"422","name":"Hazelnut Brown Light","hex":"#C69F7B","rgb":[198,159,123]},
-    {"code":"3828","name":"Hazelnut Brown","hex":"#B78B61","rgb":[183,139,97]},
-    {"code":"420","name":"Hazelnut Brown Dark","hex":"#A07042","rgb":[160,112,66]},
-    {"code":"869","name":"Hazelnut Brown Very Dark","hex":"#835E39","rgb":[131,94,57]},
-    {"code":"728","name":"Topaz","hex":"#E4B468","rgb":[228,180,104]},
-    {"code":"783","name":"Topaz Medium","hex":"#CE9124","rgb":[206,145,36]},
-    {"code":"782","name":"Topaz Dark","hex":"#AE7720","rgb":[174,119,32]},
-    {"code":"781","name":"Topaz Very Dark","hex":"#A26D20","rgb":[162,109,32]},
-    {"code":"780","name":"Topaz Ultra Very Dark","hex":"#94631A","rgb":[148,99,26]},
-    {"code":"676","name":"Old Gold Light","hex":"#E5CE97","rgb":[229,206,151]},
-    {"code":"729","name":"Old Gold Medium","hex":"#D0A53E","rgb":[208,165,62]},
-    {"code":"680","name":"Old Gold Dark","hex":"#BC8D0E","rgb":[188,141,14]},
-    {"code":"3829","name":"Old Gold Vy Dark","hex":"#A98204","rgb":[169,130,4]},
-    {"code":"3822","name":"Straw Light","hex":"#F6DC98","rgb":[246,220,152]},
-    {"code":"3821","name":"Straw","hex":"#F3CE75","rgb":[243,206,117]},
-    {"code":"3820","name":"Straw Dark","hex":"#DFB65F","rgb":[223,182,95]},
-    {"code":"3852","name":"Straw Very Dark","hex":"#CD9D37","rgb":[205,157,55]},
-    {"code":"445","name":"Lemon Light","hex":"#FFFB8B","rgb":[255,251,139]},
-    {"code":"307","name":"Lemon","hex":"#FDED54","rgb":[253,237,84]},
-    {"code":"973","name":"Canary Bright","hex":"#FFE300","rgb":[255,227,0]},
-    {"code":"444","name":"Lemon Dark","hex":"#FFD600","rgb":[255,214,0]},
-    {"code":"3078","name":"Golden Yellow Very Light","hex":"#FDF9CD","rgb":[253,249,205]},
-    {"code":"727","name":"Topaz Very Light","hex":"#FFF1AF","rgb":[255,241,175]},
-    {"code":"726","name":"Topaz Light","hex":"#FDD755","rgb":[253,215,85]},
-    {"code":"725","name":"Topaz Medium Light","hex":"#FFC840","rgb":[255,200,64]},
-    {"code":"972","name":"Canary Deep","hex":"#FFB515","rgb":[255,181,21]},
-    {"code":"745","name":"Yellow Pale Light","hex":"#FFE9AD","rgb":[255,233,173]},
-    {"code":"744","name":"Yellow Pale","hex":"#FFE793","rgb":[255,231,147]},
-    {"code":"743","name":"Yellow Medium","hex":"#FED376","rgb":[254,211,118]},
-    {"code":"742","name":"Tangerine Light","hex":"#FFBF57","rgb":[255,191,87]},
-    {"code":"741","name":"Tangerine Medium","hex":"#FFA32B","rgb":[255,163,43]},
-    {"code":"740","name":"Tangerine","hex":"#FF8B00","rgb":[255,139,0]},
-    {"code":"970","name":"Pumpkin Light","hex":"#F78B13","rgb":[247,139,19]},
-    {"code":"971","name":"Pumpkin","hex":"#F67F00","rgb":[246,127,0]},
-    {"code":"947","name":"Burnt Orange","hex":"#FF7B4D","rgb":[255,123,77]},
-    {"code":"946","name":"Burnt Orange Medium","hex":"#EB6307","rgb":[235,99,7]},
-    {"code":"900","name":"Burnt Orange Dark","hex":"#D15807","rgb":[209,88,7]},
-    {"code":"967","name":"Apricot Very Light","hex":"#FFDED5","rgb":[255,222,213]},
-    {"code":"3824","name":"Apricot Light","hex":"#FECDC2","rgb":[254,205,194]},
-    {"code":"3341","name":"Apricot","hex":"#FCAB98","rgb":[252,171,152]},
-    {"code":"3340","name":"Apricot Medium","hex":"#FF836F","rgb":[255,131,111]},
-    {"code":"608","name":"Burnt Orange Bright","hex":"#FD5D35","rgb":[253,93,53]},
-    {"code":"606","name":"Orange Red Bright","hex":"#FA3203","rgb":[250,50,3]},
-    {"code":"951","name":"Tawny Light","hex":"#FFE2CF","rgb":[255,226,207]},
-    {"code":"3856","name":"Mahogany Ultra Very Light","hex":"#FFD3B5","rgb":[255,211,181]},
-    {"code":"722","name":"Orange Spice Light","hex":"#F7976F","rgb":[247,151,111]},
-    {"code":"721","name":"Orange Spice Medium","hex":"#F27842","rgb":[242,120,66]},
-    {"code":"720","name":"Orange Spice Dark","hex":"#E55C1F","rgb":[229,92,31]},
-    {"code":"3825","name":"Pumpkin Pale","hex":"#FDBD96","rgb":[253,189,150]},
-    {"code":"922","name":"Copper Light","hex":"#E27323","rgb":[226,115,35]},
-    {"code":"921","name":"Copper","hex":"#C66218","rgb":[198,98,24]},
-    {"code":"920","name":"Copper Medium","hex":"#AC5414","rgb":[172,84,20]},
-    {"code":"919","name":"Red Copper","hex":"#A64510","rgb":[166,69,16]},
-    {"code":"918","name":"Red Copper Dark","hex":"#82340A","rgb":[130,52,10]},
-    {"code":"3770","name":"Tawny Vy Light","hex":"#FFEEE3","rgb":[255,238,227]},
-    {"code":"945","name":"Tawny","hex":"#FBD5BB","rgb":[251,213,187]},
-    {"code":"402","name":"Mahogany Very Light","hex":"#F7A777","rgb":[247,167,119]},
-    {"code":"3776","name":"Mahogany Light","hex":"#CF7939","rgb":[207,121,57]},
-    {"code":"301","name":"Mahogany Medium","hex":"#B35F2B","rgb":[179,95,43]},
-    {"code":"400","name":"Mahogany Dark","hex":"#8F430F","rgb":[143,67,15]},
-    {"code":"300","name":"Mahogany Very Dark","hex":"#6F2F00","rgb":[111,47,0]},
-    {"code":"3823","name":"Yellow Ultra Pale","hex":"#FFFDE3","rgb":[255,253,227]},
-    {"code":"3855","name":"Autumn Gold Light","hex":"#FAD396","rgb":[250,211,150]},
-    {"code":"3854","name":"Autumn Gold Medium","hex":"#F2AF68","rgb":[242,175,104]},
-    {"code":"3853","name":"Autumn Gold Dark","hex":"#F29746","rgb":[242,151,70]},
-    {"code":"3827","name":"Golden Brown Pale","hex":"#F7BB77","rgb":[247,187,119]},
-    {"code":"977","name":"Golden Brown Light","hex":"#DC9C56","rgb":[220,156,86]},
-    {"code":"976","name":"Golden Brown Medium","hex":"#C28142","rgb":[194,129,66]},
-    {"code":"3826","name":"Golden Brown","hex":"#AD7239","rgb":[173,114,57]},
-    {"code":"975","name":"Golden Brown Dark","hex":"#914F12","rgb":[145,79,18]},
-    {"code":"948","name":"Peach Very Light","hex":"#FEE7DA","rgb":[254,231,218]},
-    {"code":"754","name":"Peach Light","hex":"#F7CBBF","rgb":[247,203,191]},
-    {"code":"3771","name":"Terra Cotta Ultra Very Light","hex":"#F4BBA9","rgb":[244,187,169]},
-    {"code":"758","name":"Terra Cotta Very Light","hex":"#EEAA9B","rgb":[238,170,155]},
-    {"code":"3778","name":"Terra Cotta Light","hex":"#D98978","rgb":[217,137,120]},
-    {"code":"356","name":"Terra Cotta Medium","hex":"#C56A5B","rgb":[197,106,91]},
-    {"code":"3830","name":"Terra Cotta","hex":"#B95544","rgb":[185,85,68]},
-    {"code":"355","name":"Terra Cotta Dark","hex":"#984436","rgb":[152,68,54]},
-    {"code":"3777","name":"Terra Cotta Very Dark","hex":"#863022","rgb":[134,48,34]},
-    {"code":"3779","name":"Rosewood Ultra Very Light","hex":"#F8CAC8","rgb":[248,202,200]},
-    {"code":"3859","name":"Rosewood Light","hex":"#BA8B7C","rgb":[186,139,124]},
-    {"code":"3858","name":"Rosewood Medium","hex":"#964A3F","rgb":[150,74,63]},
-    {"code":"3857","name":"Rosewood Dark","hex":"#68251A","rgb":[104,37,26]},
-    {"code":"3774","name":"Desert Sand Very Light","hex":"#F3E1D7","rgb":[243,225,215]},
-    {"code":"950","name":"Desert Sand Light","hex":"#EED3C4","rgb":[238,211,196]},
-    {"code":"3064","name":"Desert Sand","hex":"#C48E70","rgb":[196,142,112]},
-    {"code":"407","name":"Desert Sand Medium","hex":"#BB8161","rgb":[187,129,97]},
-    {"code":"3773","name":"Desert Sand Dark","hex":"#B67552","rgb":[182,117,82]},
-    {"code":"3772","name":"Desert Sand Very Dark","hex":"#A06C50","rgb":[160,108,80]},
-    {"code":"632","name":"Desert Sand Ultra Very Dark","hex":"#875539","rgb":[135,85,57]},
-    {"code":"453","name":"Shell Gray Light","hex":"#D7CECB","rgb":[215,206,203]},
-    {"code":"452","name":"Shell Gray Medium","hex":"#C0B3AE","rgb":[192,179,174]},
-    {"code":"451","name":"Shell Gray Dark","hex":"#917B73","rgb":[145,123,115]},
-    {"code":"3861","name":"Cocoa Light","hex":"#A68881","rgb":[166,136,129]},
-    {"code":"3860","name":"Cocoa","hex":"#7D5D57","rgb":[125,93,87]},
-    {"code":"779","name":"Cocoa Dark","hex":"#624B45","rgb":[98,75,69]},
-    {"code":"712","name":"Cream","hex":"#FFFBEF","rgb":[255,251,239]},
-    {"code":"739","name":"Tan Ultra Very Light","hex":"#F8E4C8","rgb":[248,228,200]},
-    {"code":"738","name":"Tan Very Light","hex":"#ECCC9E","rgb":[236,204,158]},
-    {"code":"437","name":"Tan Light","hex":"#E4BB8E","rgb":[228,187,142]},
-    {"code":"436","name":"Tan","hex":"#CB9051","rgb":[203,144,81]},
-    {"code":"435","name":"Brown Very Light","hex":"#B87748","rgb":[184,119,72]},
-    {"code":"434","name":"Brown Light","hex":"#985E33","rgb":[152,94,51]},
-    {"code":"433","name":"Brown Medium","hex":"#7A451F","rgb":[122,69,31]},
-    {"code":"801","name":"Coffee Brown Dark","hex":"#653919","rgb":[101,57,25]},
-    {"code":"898","name":"Coffee Brown Very Dark","hex":"#492A13","rgb":[73,42,19]},
-    {"code":"938","name":"Coffee Brown Ultra Dark","hex":"#361F0E","rgb":[54,31,14]},
-    {"code":"3371","name":"Black Brown","hex":"#1E1108","rgb":[30,17,8]},
-    {"code":"543","name":"Beige Brown Ultra Very Light","hex":"#F2E3CE","rgb":[242,227,206]},
-    {"code":"3864","name":"Mocha Beige Light","hex":"#CBB69C","rgb":[203,182,156]},
-    {"code":"3863","name":"Mocha Beige Medium","hex":"#A4835C","rgb":[164,131,92]},
-    {"code":"3862","name":"Mocha Beige Dark","hex":"#8A6E4E","rgb":[138,110,78]},
-    {"code":"3031","name":"Mocha Brown Very Dark","hex":"#4B3C2A","rgb":[75,60,42]},
-    {"code":"B5200","name":"Snow White","hex":"#FFFFFF","rgb":[255,255,255]},
-    {"code":"Blanc","name":"White","hex":"#FCFBF8","rgb":[252,251,248]},
-    {"code":"3865","name":"Winter White","hex":"#F9F7F1","rgb":[249,247,241]},
-    {"code":"Ecru","name":"Ecru","hex":"#F0EADA","rgb":[240,234,218]},
-    {"code":"822","name":"Beige Gray Light","hex":"#E7E2D3","rgb":[231,226,211]},
-    {"code":"644","name":"Beige Gray Medium","hex":"#DDD8CB","rgb":[221,216,203]},
-    {"code":"642","name":"Beige Gray Dark","hex":"#A49878","rgb":[164,152,120]},
-    {"code":"640","name":"Beige Gray Very Dark","hex":"#857B61","rgb":[133,123,97]},
-    {"code":"3787","name":"Brown Gray Dark","hex":"#625D50","rgb":[98,93,80]},
-    {"code":"3021","name":"Brown Gray Very Dark","hex":"#4F4B41","rgb":[79,75,65]},
-    {"code":"3024","name":"Brown Gray Very Light","hex":"#EBEAE7","rgb":[235,234,231]},
-    {"code":"3023","name":"Brown Gray Light","hex":"#B1AA97","rgb":[177,170,151]},
-    {"code":"3022","name":"Brown Gray Medium","hex":"#8E9078","rgb":[142,144,120]},
-    {"code":"535","name":"Ash Gray Very Light","hex":"#636458","rgb":[99,100,88]},
-    {"code":"3033","name":"Mocha Brown Very Light","hex":"#E3D8CC","rgb":[227,216,204]},
-    {"code":"3782","name":"Mocha Brown Light","hex":"#D2BCA6","rgb":[210,188,166]},
-    {"code":"3032","name":"Mocha Brown Medium","hex":"#B39F8B","rgb":[179,159,139]},
-    {"code":"3790","name":"Beige Gray Ultra Dark","hex":"#7F6A55","rgb":[127,106,85]},
-    {"code":"3781","name":"Mocha Brown Dark","hex":"#6B5743","rgb":[107,87,67]},
-    {"code":"3866","name":"Mocha Brown Ultra Very Light","hex":"#FAF6F0","rgb":[250,246,240]},
-    {"code":"842","name":"Beige Brown Very Light","hex":"#D1BAA1","rgb":[209,186,161]},
-    {"code":"841","name":"Beige Brown Light","hex":"#B69B7E","rgb":[182,155,126]},
-    {"code":"840","name":"Beige Brown Medium","hex":"#9A7C5C","rgb":[154,124,92]},
-    {"code":"839","name":"Beige Brown Dark","hex":"#675541","rgb":[103,85,65]},
-    {"code":"838","name":"Beige Brown Very Dark","hex":"#594937","rgb":[89,73,55]},
-    {"code":"3072","name":"Beaver Gray Very Light","hex":"#E6E8E8","rgb":[230,232,232]},
-    {"code":"648","name":"Beaver Gray Light","hex":"#BCB4AC","rgb":[188,180,172]},
-    {"code":"647","name":"Beaver Gray Medium","hex":"#B0A69C","rgb":[176,166,156]},
-    {"code":"646","name":"Beaver Gray Dark","hex":"#877D73","rgb":[135,125,115]},
-    {"code":"645","name":"Beaver Gray Very Dark","hex":"#6E655C","rgb":[110,101,92]},
-    {"code":"844","name":"Beaver Gray Ultra Dark","hex":"#484848","rgb":[72,72,72]},
-    {"code":"762","name":"Pearl Gray Very Light","hex":"#ECECEC","rgb":[236,236,236]},
-    {"code":"415","name":"Pearl Gray","hex":"#D3D3D6","rgb":[211,211,214]},
-    {"code":"318","name":"Steel Gray Light","hex":"#ABABAB","rgb":[171,171,171]},
-    {"code":"414","name":"Steel Gray Dark","hex":"#8C8C8C","rgb":[140,140,140]},
-    {"code":"168","name":"Pewter Very Light","hex":"#D1D1D1","rgb":[209,209,209]},
-    {"code":"169","name":"Pewter Light","hex":"#848484","rgb":[132,132,132]},
-    {"code":"317","name":"Pewter Gray","hex":"#6C6C6C","rgb":[108,108,108]},
-    {"code":"413","name":"Pewter Gray Dark","hex":"#565656","rgb":[86,86,86]},
-    {"code":"3799","name":"Pewter Gray Very Dark","hex":"#424242","rgb":[66,66,66]},
-    {"code":"310","name":"Black","hex":"#000000","rgb":[0,0,0]},
-    {"code":"01","name":"White Tin","hex":"#E3E3E6","rgb":[227,227,230]},
-    {"code":"02","name":"Tin","hex":"#D7D7D8","rgb":[215,215,216]},
-    {"code":"03","name":"Tin Medium","hex":"#B8B8BB","rgb":[184,184,187]},
-    {"code":"04","name":"Tin Dark","hex":"#AEAEB1","rgb":[174,174,177]},
-    {"code":"05","name":"Driftwood Light","hex":"#E3CCBE","rgb":[227,204,190]},
-    {"code":"06","name":"Driftwood Medium Light","hex":"#DCC6B8","rgb":[220,198,184]},
-    {"code":"07","name":"Driftwood","hex":"#8F7B6E","rgb":[143,123,110]},
-    {"code":"08","name":"Driftwood Dark","hex":"#6A5046","rgb":[106,80,70]},
-    {"code":"09","name":"Cocoa Very Dark","hex":"#55200E","rgb":[85,32,14]},
-    {"code":"10","name":"Tender Green Very Light","hex":"#EDFED9","rgb":[237,254,217]},
-    {"code":"11","name":"Tender Green Light","hex":"#E2EDB5","rgb":[226,237,181]},
-    {"code":"12","name":"Tender Green","hex":"#CDD99A","rgb":[205,217,154]},
-    {"code":"13","name":"Nile Green Medium Light","hex":"#BFF6E0","rgb":[191,246,224]},
-    {"code":"14","name":"Apple Green Pale","hex":"#D0FBB2","rgb":[208,251,178]},
-    {"code":"15","name":"Apple Green","hex":"#D1EDA4","rgb":[209,237,164]},
-    {"code":"16","name":"Chartreuse Light","hex":"#C9C258","rgb":[201,194,88]},
-    {"code":"17","name":"Yellow Plum Light","hex":"#E5E272","rgb":[229,226,114]},
-    {"code":"18","name":"Yellow Plum","hex":"#D9D56D","rgb":[217,213,109]},
-    {"code":"19","name":"Autumn Gold medium Light","hex":"#F7C95F","rgb":[247,201,95]},
-    {"code":"20","name":"Shrimp","hex":"#F7AF93","rgb":[247,175,147]},
-    {"code":"21","name":"Alizarin Light","hex":"#D79982","rgb":[215,153,130]},
-    {"code":"22","name":"Alizarin","hex":"#BC604E","rgb":[188,96,78]},
-    {"code":"23","name":"Apple Blossom","hex":"#EDE2ED","rgb":[237,226,237]},
-    {"code":"24","name":"White Lavender","hex":"#E0D7EE","rgb":[224,215,238]},
-    {"code":"25","name":"Lavender Ultra Light","hex":"#DAD2E9","rgb":[218,210,233]},
-    {"code":"26","name":"Lavender Pale","hex":"#D7CAE6","rgb":[215,202,230]},
-    {"code":"27","name":"White Violet","hex":"#F0EEF9","rgb":[240,238,249]},
-    {"code":"28","name":"Eggplant Medium Light","hex":"#9086A9","rgb":[144,134,169]},
-    {"code":"29","name":"Eggplant","hex":"#674076","rgb":[103,64,118]},
-    {"code":"30","name":"Blueberry Medium Light","hex":"#7D77A5","rgb":[125,119,165]},
-    {"code":"31","name":"Blueberry","hex":"#50518D","rgb":[80,81,141]},
-    {"code":"32","name":"Blueberry Dark","hex":"#4D2E8A","rgb":[77,46,138]},
-    {"code":"33","name":"Fuschia","hex":"#9C599E","rgb":[156,89,158]},
-    {"code":"34","name":"Fuschia Dark","hex":"#7D3064","rgb":[125,48,100]},
-    {"code":"35","name":"Fuschia Very Dark","hex":"#46052D","rgb":[70,5,45]}
+    {
+      "code": "3713",
+      "name": "Salmon Very Light",
+      "hex": "#E2C0B9",
+      "rgb": [
+        226,
+        192,
+        185
+      ],
+      "hex_web": "#FFE2E2"
+    },
+    {
+      "code": "761",
+      "name": "Salmon Light",
+      "hex": "#DAABA6",
+      "rgb": [
+        218,
+        171,
+        166
+      ],
+      "hex_web": "#FFC9C9"
+    },
+    {
+      "code": "760",
+      "name": "Salmon",
+      "hex": "#C17D7D",
+      "rgb": [
+        193,
+        125,
+        125
+      ],
+      "hex_web": "#F5ADAD"
+    },
+    {
+      "code": "3712",
+      "name": "Salmon Medium",
+      "hex": "#AF6361",
+      "rgb": [
+        175,
+        99,
+        97
+      ],
+      "hex_web": "#F18787"
+    },
+    {
+      "code": "3328",
+      "name": "Salmon Dark",
+      "hex": "#9B4B48",
+      "rgb": [
+        155,
+        75,
+        72
+      ],
+      "hex_web": "#E36D6D"
+    },
+    {
+      "code": "347",
+      "name": "Salmon Very Dark",
+      "hex": "#8F3235",
+      "rgb": [
+        143,
+        50,
+        53
+      ],
+      "hex_web": "#BF2D2D"
+    },
+    {
+      "code": "353",
+      "name": "Peach",
+      "hex": "#E9BCA1",
+      "rgb": [
+        233,
+        188,
+        161
+      ],
+      "hex_web": "#FED7CC"
+    },
+    {
+      "code": "352",
+      "name": "Coral Light",
+      "hex": "#D7896E",
+      "rgb": [
+        215,
+        137,
+        110
+      ],
+      "hex_web": "#FD9C97"
+    },
+    {
+      "code": "351",
+      "name": "Coral",
+      "hex": "#B9513C",
+      "rgb": [
+        185,
+        81,
+        60
+      ],
+      "hex_web": "#E96A67"
+    },
+    {
+      "code": "350",
+      "name": "Coral Medium",
+      "hex": "#B14536",
+      "rgb": [
+        177,
+        69,
+        54
+      ],
+      "hex_web": "#E04848"
+    },
+    {
+      "code": "349",
+      "name": "Coral Dark",
+      "hex": "#A93537",
+      "rgb": [
+        169,
+        53,
+        55
+      ],
+      "hex_web": "#D21035"
+    },
+    {
+      "code": "817",
+      "name": "Coral Red Very Dark",
+      "hex": "#942626",
+      "rgb": [
+        148,
+        38,
+        38
+      ],
+      "hex_web": "#BB051F"
+    },
+    {
+      "code": "3708",
+      "name": "Melon Light",
+      "hex": "#EFA3AA",
+      "rgb": [
+        239,
+        163,
+        170
+      ],
+      "hex_web": "#FFCBD5"
+    },
+    {
+      "code": "3706",
+      "name": "Melon Medium",
+      "hex": "#E7878A",
+      "rgb": [
+        231,
+        135,
+        138
+      ],
+      "hex_web": "#FFADBC"
+    },
+    {
+      "code": "3705",
+      "name": "Melon Dark",
+      "hex": "#CF564C",
+      "rgb": [
+        207,
+        86,
+        76
+      ],
+      "hex_web": "#FF7992"
+    },
+    {
+      "code": "3801",
+      "name": "Melon Very Dark",
+      "hex": "#A4332F",
+      "rgb": [
+        164,
+        51,
+        47
+      ],
+      "hex_web": "#E74967"
+    },
+    {
+      "code": "666",
+      "name": "Bright Red",
+      "hex": "#952220",
+      "rgb": [
+        149,
+        34,
+        32
+      ],
+      "hex_web": "#E31D42"
+    },
+    {
+      "code": "321",
+      "name": "Red",
+      "hex": "#7F1A26",
+      "rgb": [
+        127,
+        26,
+        38
+      ],
+      "hex_web": "#C72B3B"
+    },
+    {
+      "code": "304",
+      "name": "Red Medium",
+      "hex": "#812335",
+      "rgb": [
+        129,
+        35,
+        53
+      ],
+      "hex_web": "#B71F33"
+    },
+    {
+      "code": "498",
+      "name": "Red Dark",
+      "hex": "#641827",
+      "rgb": [
+        100,
+        24,
+        39
+      ],
+      "hex_web": "#A7132B"
+    },
+    {
+      "code": "816",
+      "name": "Garnet",
+      "hex": "#651B26",
+      "rgb": [
+        101,
+        27,
+        38
+      ],
+      "hex_web": "#970B23"
+    },
+    {
+      "code": "815",
+      "name": "Garnet Medium",
+      "hex": "#511B28",
+      "rgb": [
+        81,
+        27,
+        40
+      ],
+      "hex_web": "#87071F"
+    },
+    {
+      "code": "814",
+      "name": "Garnet Dark",
+      "hex": "#3F1721",
+      "rgb": [
+        63,
+        23,
+        33
+      ],
+      "hex_web": "#7B001B"
+    },
+    {
+      "code": "894",
+      "name": "Carnation Very Light",
+      "hex": "#EE9FA6",
+      "rgb": [
+        238,
+        159,
+        166
+      ],
+      "hex_web": "#FFB2BB"
+    },
+    {
+      "code": "893",
+      "name": "Carnation Light",
+      "hex": "#DA6B75",
+      "rgb": [
+        218,
+        107,
+        117
+      ],
+      "hex_web": "#FC90A2"
+    },
+    {
+      "code": "892",
+      "name": "Carnation Medium",
+      "hex": "#D35A5E",
+      "rgb": [
+        211,
+        90,
+        94
+      ],
+      "hex_web": "#FF798C"
+    },
+    {
+      "code": "891",
+      "name": "Carnation Dark",
+      "hex": "#CE4A51",
+      "rgb": [
+        206,
+        74,
+        81
+      ],
+      "hex_web": "#FF5773"
+    },
+    {
+      "code": "818",
+      "name": "Baby Pink",
+      "hex": "#F3D9D2",
+      "rgb": [
+        243,
+        217,
+        210
+      ],
+      "hex_web": "#FFDFD9"
+    },
+    {
+      "code": "957",
+      "name": "Geranium Pale",
+      "hex": "#F0A6AF",
+      "rgb": [
+        240,
+        166,
+        175
+      ],
+      "hex_web": "#FDB5B5"
+    },
+    {
+      "code": "956",
+      "name": "Geranium",
+      "hex": "#DF687C",
+      "rgb": [
+        223,
+        104,
+        124
+      ],
+      "hex_web": "#FF9191"
+    },
+    {
+      "code": "309",
+      "name": "Rose Dark",
+      "hex": "#8E3643",
+      "rgb": [
+        142,
+        54,
+        67
+      ],
+      "hex_web": "#C12041"
+    },
+    {
+      "code": "963",
+      "name": "Dusty Rose Ultra Very Light",
+      "hex": "#F0CDCA",
+      "rgb": [
+        240,
+        205,
+        202
+      ],
+      "hex_web": "#FFD7D7"
+    },
+    {
+      "code": "3716",
+      "name": "Dusty Rose Medium Very Light",
+      "hex": "#E0A6AD",
+      "rgb": [
+        224,
+        166,
+        173
+      ],
+      "hex_web": "#FFBDBD"
+    },
+    {
+      "code": "962",
+      "name": "Dusty Rose Medium",
+      "hex": "#BF7C87",
+      "rgb": [
+        191,
+        124,
+        135
+      ],
+      "hex_web": "#E68A8A"
+    },
+    {
+      "code": "961",
+      "name": "Dusty Rose Dark",
+      "hex": "#B55E70",
+      "rgb": [
+        181,
+        94,
+        112
+      ],
+      "hex_web": "#CF7373"
+    },
+    {
+      "code": "3833",
+      "name": "Raspberry Light",
+      "hex": "#B56970",
+      "rgb": [
+        181,
+        105,
+        112
+      ],
+      "hex_web": "#EA8699"
+    },
+    {
+      "code": "3832",
+      "name": "Raspberry Medium",
+      "hex": "#9D464F",
+      "rgb": [
+        157,
+        70,
+        79
+      ],
+      "hex_web": "#DB556E"
+    },
+    {
+      "code": "3831",
+      "name": "Raspberry Dark",
+      "hex": "#7A2C35",
+      "rgb": [
+        122,
+        44,
+        53
+      ],
+      "hex_web": "#B32F48"
+    },
+    {
+      "code": "777",
+      "name": "Raspberry Very Dark",
+      "hex": "#4C1624",
+      "rgb": [
+        76,
+        22,
+        36
+      ],
+      "hex_web": "#913546"
+    },
+    {
+      "code": "819",
+      "name": "Baby Pink Light",
+      "hex": "#F8E5D6",
+      "rgb": [
+        248,
+        229,
+        214
+      ],
+      "hex_web": "#FFEEEB"
+    },
+    {
+      "code": "3326",
+      "name": "Rose Light",
+      "hex": "#D9999E",
+      "rgb": [
+        217,
+        153,
+        158
+      ],
+      "hex_web": "#FBADB4"
+    },
+    {
+      "code": "776",
+      "name": "Pink Medium",
+      "hex": "#FCB0B9",
+      "rgb": [
+        252,
+        176,
+        185
+      ]
+    },
+    {
+      "code": "899",
+      "name": "Rose Medium",
+      "hex": "#BE6978",
+      "rgb": [
+        190,
+        105,
+        120
+      ],
+      "hex_web": "#F27688"
+    },
+    {
+      "code": "335",
+      "name": "Rose",
+      "hex": "#AF5063",
+      "rgb": [
+        175,
+        80,
+        99
+      ],
+      "hex_web": "#EE546E"
+    },
+    {
+      "code": "326",
+      "name": "Rose Very Dark",
+      "hex": "#821E36",
+      "rgb": [
+        130,
+        30,
+        54
+      ],
+      "hex_web": "#B33B4B"
+    },
+    {
+      "code": "151",
+      "name": "Dusty Rose Very Light",
+      "hex": "#E2B4BA",
+      "rgb": [
+        226,
+        180,
+        186
+      ],
+      "hex_web": "#F0CED4"
+    },
+    {
+      "code": "3354",
+      "name": "Dusty Rose Light",
+      "hex": "#CC969D",
+      "rgb": [
+        204,
+        150,
+        157
+      ],
+      "hex_web": "#E4A6AC"
+    },
+    {
+      "code": "3733",
+      "name": "Dusty Rose",
+      "hex": "#BD7482",
+      "rgb": [
+        189,
+        116,
+        130
+      ],
+      "hex_web": "#E8879B"
+    },
+    {
+      "code": "3731",
+      "name": "Dusty Rose Very Dark",
+      "hex": "#A44D5F",
+      "rgb": [
+        164,
+        77,
+        95
+      ],
+      "hex_web": "#DA6783"
+    },
+    {
+      "code": "3350",
+      "name": "Dusty Rose Ultra Dark",
+      "hex": "#883548",
+      "rgb": [
+        136,
+        53,
+        72
+      ],
+      "hex_web": "#BC4365"
+    },
+    {
+      "code": "150",
+      "name": "Dusty Rose Ultra Very Dark",
+      "hex": "#742435",
+      "rgb": [
+        116,
+        36,
+        53
+      ],
+      "hex_web": "#AB0249"
+    },
+    {
+      "code": "3689",
+      "name": "Mauve Light",
+      "hex": "#E4BDC7",
+      "rgb": [
+        228,
+        189,
+        199
+      ],
+      "hex_web": "#FBBFC2"
+    },
+    {
+      "code": "3688",
+      "name": "Mauve Medium",
+      "hex": "#BB7B8C",
+      "rgb": [
+        187,
+        123,
+        140
+      ],
+      "hex_web": "#E7A9AC"
+    },
+    {
+      "code": "3687",
+      "name": "Mauve",
+      "hex": "#A25869",
+      "rgb": [
+        162,
+        88,
+        105
+      ],
+      "hex_web": "#C96B70"
+    },
+    {
+      "code": "3803",
+      "name": "Mauve Dark",
+      "hex": "#693042",
+      "rgb": [
+        105,
+        48,
+        66
+      ],
+      "hex_web": "#AB3357"
+    },
+    {
+      "code": "3685",
+      "name": "Mauve Very Dark",
+      "hex": "#572230",
+      "rgb": [
+        87,
+        34,
+        48
+      ],
+      "hex_web": "#881531"
+    },
+    {
+      "code": "605",
+      "name": "Cranberry Very Light",
+      "hex": "#E6B7C0",
+      "rgb": [
+        230,
+        183,
+        192
+      ],
+      "hex_web": "#FFC0CD"
+    },
+    {
+      "code": "604",
+      "name": "Cranberry Light",
+      "hex": "#E0A0AE",
+      "rgb": [
+        224,
+        160,
+        174
+      ],
+      "hex_web": "#FFB0BE"
+    },
+    {
+      "code": "603",
+      "name": "Cranberry",
+      "hex": "#D78A9E",
+      "rgb": [
+        215,
+        138,
+        158
+      ],
+      "hex_web": "#FFA4BE"
+    },
+    {
+      "code": "602",
+      "name": "Cranberry Medium",
+      "hex": "#BA5371",
+      "rgb": [
+        186,
+        83,
+        113
+      ],
+      "hex_web": "#E24874"
+    },
+    {
+      "code": "601",
+      "name": "Cranberry Dark",
+      "hex": "#A23B58",
+      "rgb": [
+        162,
+        59,
+        88
+      ],
+      "hex_web": "#D1286A"
+    },
+    {
+      "code": "600",
+      "name": "Cranberry Very Dark",
+      "hex": "#9C334E",
+      "rgb": [
+        156,
+        51,
+        78
+      ],
+      "hex_web": "#CD2F63"
+    },
+    {
+      "code": "3806",
+      "name": "Cyclamen Pink Light",
+      "hex": "#D3859D",
+      "rgb": [
+        211,
+        133,
+        157
+      ],
+      "hex_web": "#FF8CAE"
+    },
+    {
+      "code": "3805",
+      "name": "Cyclamen Pink",
+      "hex": "#AD4D74",
+      "rgb": [
+        173,
+        77,
+        116
+      ],
+      "hex_web": "#F3478B"
+    },
+    {
+      "code": "3804",
+      "name": "Cyclamen Pink Dark",
+      "hex": "#A43F64",
+      "rgb": [
+        164,
+        63,
+        100
+      ],
+      "hex_web": "#E02876"
+    },
+    {
+      "code": "3609",
+      "name": "Plum Ultra Light",
+      "hex": "#E4B6D5",
+      "rgb": [
+        228,
+        182,
+        213
+      ],
+      "hex_web": "#F4AED5"
+    },
+    {
+      "code": "3608",
+      "name": "Plum Very Light",
+      "hex": "#D399B9",
+      "rgb": [
+        211,
+        153,
+        185
+      ],
+      "hex_web": "#EA9CC4"
+    },
+    {
+      "code": "3607",
+      "name": "Plum Light",
+      "hex": "#A6538D",
+      "rgb": [
+        166,
+        83,
+        141
+      ],
+      "hex_web": "#C54989"
+    },
+    {
+      "code": "718",
+      "name": "Plum",
+      "hex": "#892E67",
+      "rgb": [
+        137,
+        46,
+        103
+      ],
+      "hex_web": "#9C2462"
+    },
+    {
+      "code": "917",
+      "name": "Plum Medium",
+      "hex": "#873068",
+      "rgb": [
+        135,
+        48,
+        104
+      ],
+      "hex_web": "#9B1359"
+    },
+    {
+      "code": "915",
+      "name": "Plum Dark",
+      "hex": "#641D3E",
+      "rgb": [
+        100,
+        29,
+        62
+      ],
+      "hex_web": "#820043"
+    },
+    {
+      "code": "225",
+      "name": "Shell Pink Ultra Very Light",
+      "hex": "#D9ADA5",
+      "rgb": [
+        217,
+        173,
+        165
+      ],
+      "hex_web": "#FFDFD5"
+    },
+    {
+      "code": "224",
+      "name": "Shell Pink Very Light",
+      "hex": "#BE867E",
+      "rgb": [
+        190,
+        134,
+        126
+      ],
+      "hex_web": "#EBB7AF"
+    },
+    {
+      "code": "152",
+      "name": "Shell Pink Medium Light",
+      "hex": "#AD6E6A",
+      "rgb": [
+        173,
+        110,
+        106
+      ],
+      "hex_web": "#E2A099"
+    },
+    {
+      "code": "223",
+      "name": "Shell Pink Light",
+      "hex": "#843F42",
+      "rgb": [
+        132,
+        63,
+        66
+      ],
+      "hex_web": "#CC847C"
+    },
+    {
+      "code": "3722",
+      "name": "Shell Pink Medium",
+      "hex": "#793134",
+      "rgb": [
+        121,
+        49,
+        52
+      ],
+      "hex_web": "#BC6C64"
+    },
+    {
+      "code": "3721",
+      "name": "Shell Pink Dark",
+      "hex": "#621F21",
+      "rgb": [
+        98,
+        31,
+        33
+      ],
+      "hex_web": "#A14B51"
+    },
+    {
+      "code": "221",
+      "name": "Shell Pink Very Dark",
+      "hex": "#511417",
+      "rgb": [
+        81,
+        20,
+        23
+      ],
+      "hex_web": "#883E43"
+    },
+    {
+      "code": "778",
+      "name": "Antique Mauve Very Light",
+      "hex": "#C29F9E",
+      "rgb": [
+        194,
+        159,
+        158
+      ],
+      "hex_web": "#DFB3BB"
+    },
+    {
+      "code": "3727",
+      "name": "Antique Mauve Light",
+      "hex": "#C19CA2",
+      "rgb": [
+        193,
+        156,
+        162
+      ],
+      "hex_web": "#DBA9B2"
+    },
+    {
+      "code": "316",
+      "name": "Antique Mauve Medium",
+      "hex": "#A97A87",
+      "rgb": [
+        169,
+        122,
+        135
+      ],
+      "hex_web": "#B7737F"
+    },
+    {
+      "code": "3726",
+      "name": "Antique Mauve Dark",
+      "hex": "#86565A",
+      "rgb": [
+        134,
+        86,
+        90
+      ],
+      "hex_web": "#9B5B66"
+    },
+    {
+      "code": "315",
+      "name": "Antique Mauve Medium Dark",
+      "hex": "#66393D",
+      "rgb": [
+        102,
+        57,
+        61
+      ],
+      "hex_web": "#814952"
+    },
+    {
+      "code": "3802",
+      "name": "Antique Mauve Very Darkv",
+      "hex": "#5A2D35",
+      "rgb": [
+        90,
+        45,
+        53
+      ],
+      "hex_web": "#714149"
+    },
+    {
+      "code": "902",
+      "name": "Garnet Very Dark",
+      "hex": "#57212A",
+      "rgb": [
+        87,
+        33,
+        42
+      ],
+      "hex_web": "#822637"
+    },
+    {
+      "code": "3743",
+      "name": "Antique Violet Very Light",
+      "hex": "#C2B3B5",
+      "rgb": [
+        194,
+        179,
+        181
+      ],
+      "hex_web": "#D7CBD3"
+    },
+    {
+      "code": "3042",
+      "name": "Antique Violet Light",
+      "hex": "#A99399",
+      "rgb": [
+        169,
+        147,
+        153
+      ],
+      "hex_web": "#B79DA7"
+    },
+    {
+      "code": "3041",
+      "name": "Antique Violet Medium",
+      "hex": "#745760",
+      "rgb": [
+        116,
+        87,
+        96
+      ],
+      "hex_web": "#956F7C"
+    },
+    {
+      "code": "3740",
+      "name": "Antique Violet Dark",
+      "hex": "#593C44",
+      "rgb": [
+        89,
+        60,
+        68
+      ],
+      "hex_web": "#785762"
+    },
+    {
+      "code": "3836",
+      "name": "Grape Light",
+      "hex": "#A48599",
+      "rgb": [
+        164,
+        133,
+        153
+      ],
+      "hex_web": "#BA91AA"
+    },
+    {
+      "code": "3835",
+      "name": "Grape Medium",
+      "hex": "#77536C",
+      "rgb": [
+        119,
+        83,
+        108
+      ],
+      "hex_web": "#946083"
+    },
+    {
+      "code": "3834",
+      "name": "Grape Dark",
+      "hex": "#573347",
+      "rgb": [
+        87,
+        51,
+        71
+      ],
+      "hex_web": "#72375D"
+    },
+    {
+      "code": "154",
+      "name": "Grape Very Dark",
+      "hex": "#2D1A26",
+      "rgb": [
+        45,
+        26,
+        38
+      ],
+      "hex_web": "#572433"
+    },
+    {
+      "code": "211",
+      "name": "Lavender Light",
+      "hex": "#CCBFD6",
+      "rgb": [
+        204,
+        191,
+        214
+      ],
+      "hex_web": "#E3CBE3"
+    },
+    {
+      "code": "210",
+      "name": "Lavender Medium",
+      "hex": "#AD9CC3",
+      "rgb": [
+        173,
+        156,
+        195
+      ],
+      "hex_web": "#C39FC3"
+    },
+    {
+      "code": "209",
+      "name": "Lavender Dark",
+      "hex": "#917BA7",
+      "rgb": [
+        145,
+        123,
+        167
+      ],
+      "hex_web": "#A37BA7"
+    },
+    {
+      "code": "208",
+      "name": "Lavender Very Dark",
+      "hex": "#715492",
+      "rgb": [
+        113,
+        84,
+        146
+      ],
+      "hex_web": "#835B8B"
+    },
+    {
+      "code": "3837",
+      "name": "Lavender Ultra Dark",
+      "hex": "#593D7D",
+      "rgb": [
+        89,
+        61,
+        125
+      ],
+      "hex_web": "#6C3A6E"
+    },
+    {
+      "code": "327",
+      "name": "Violet Dark",
+      "hex": "#593F60",
+      "rgb": [
+        89,
+        63,
+        96
+      ],
+      "hex_web": "#633666"
+    },
+    {
+      "code": "153",
+      "name": "Violet Very Light",
+      "hex": "#CDB7CC",
+      "rgb": [
+        205,
+        183,
+        204
+      ],
+      "hex_web": "#E6CCD9"
+    },
+    {
+      "code": "554",
+      "name": "Violet Light",
+      "hex": "#B397B6",
+      "rgb": [
+        179,
+        151,
+        182
+      ],
+      "hex_web": "#DBB3CB"
+    },
+    {
+      "code": "553",
+      "name": "Violet",
+      "hex": "#7E6194",
+      "rgb": [
+        126,
+        97,
+        148
+      ],
+      "hex_web": "#A3638B"
+    },
+    {
+      "code": "552",
+      "name": "Violet  Medium",
+      "hex": "#71508D",
+      "rgb": [
+        113,
+        80,
+        141
+      ],
+      "hex_web": "#803A6B"
+    },
+    {
+      "code": "550",
+      "name": "Violet Very Dark",
+      "hex": "#3E2253",
+      "rgb": [
+        62,
+        34,
+        83
+      ],
+      "hex_web": "#5C184E"
+    },
+    {
+      "code": "3747",
+      "name": "Blue Violet Very Light",
+      "hex": "#B9BAC0",
+      "rgb": [
+        185,
+        186,
+        192
+      ],
+      "hex_web": "#D3D7ED"
+    },
+    {
+      "code": "341",
+      "name": "Blue Violet Light",
+      "hex": "#9294AD",
+      "rgb": [
+        146,
+        148,
+        173
+      ],
+      "hex_web": "#B7BFDD"
+    },
+    {
+      "code": "156",
+      "name": "Blue Violet Medium Light",
+      "hex": "#7F7DA1",
+      "rgb": [
+        127,
+        125,
+        161
+      ],
+      "hex_web": "#A3AED1"
+    },
+    {
+      "code": "340",
+      "name": "Blue Violet Medium",
+      "hex": "#7A71A3",
+      "rgb": [
+        122,
+        113,
+        163
+      ],
+      "hex_web": "#ADA7C7"
+    },
+    {
+      "code": "155",
+      "name": "Blue Violet Medium Dark",
+      "hex": "#746498",
+      "rgb": [
+        116,
+        100,
+        152
+      ],
+      "hex_web": "#9891B6"
+    },
+    {
+      "code": "3746",
+      "name": "Blue Violet Dark",
+      "hex": "#544482",
+      "rgb": [
+        84,
+        68,
+        130
+      ],
+      "hex_web": "#776B98"
+    },
+    {
+      "code": "333",
+      "name": "Blue Violet Very Dark",
+      "hex": "#432E6C",
+      "rgb": [
+        67,
+        46,
+        108
+      ],
+      "hex_web": "#5C5478"
+    },
+    {
+      "code": "157",
+      "name": "Cornflower Blue Very Light",
+      "hex": "#9AA0B5",
+      "rgb": [
+        154,
+        160,
+        181
+      ],
+      "hex_web": "#BBC3D9"
+    },
+    {
+      "code": "794",
+      "name": "Cornflower Blue Light",
+      "hex": "#787E9B",
+      "rgb": [
+        120,
+        126,
+        155
+      ],
+      "hex_web": "#8F9CC1"
+    },
+    {
+      "code": "793",
+      "name": "Cornflower Blue Medium",
+      "hex": "#5E5D80",
+      "rgb": [
+        94,
+        93,
+        128
+      ],
+      "hex_web": "#707DA2"
+    },
+    {
+      "code": "3807",
+      "name": "Cornflower Blue",
+      "hex": "#433E6C",
+      "rgb": [
+        67,
+        62,
+        108
+      ],
+      "hex_web": "#60678C"
+    },
+    {
+      "code": "792",
+      "name": "Cornflower Blue Dark",
+      "hex": "#302A66",
+      "rgb": [
+        48,
+        42,
+        102
+      ],
+      "hex_web": "#555B7B"
+    },
+    {
+      "code": "158",
+      "name": "Cornflower Blue  Very Dark",
+      "hex": "#241F51",
+      "rgb": [
+        36,
+        31,
+        81
+      ],
+      "hex_web": "#4C526E"
+    },
+    {
+      "code": "791",
+      "name": "Cornflower Blue Very Dark",
+      "hex": "#1B1342",
+      "rgb": [
+        27,
+        19,
+        66
+      ],
+      "hex_web": "#464563"
+    },
+    {
+      "code": "3840",
+      "name": "Lavender Blue Light",
+      "hex": "#AEB7D1",
+      "rgb": [
+        174,
+        183,
+        209
+      ],
+      "hex_web": "#B0C0DA"
+    },
+    {
+      "code": "3839",
+      "name": "Lavender Blue Medium",
+      "hex": "#797EB3",
+      "rgb": [
+        121,
+        126,
+        179
+      ],
+      "hex_web": "#7B8EAB"
+    },
+    {
+      "code": "3838",
+      "name": "Lavender Blue Dark",
+      "hex": "#5D60A1",
+      "rgb": [
+        93,
+        96,
+        161
+      ],
+      "hex_web": "#5C7294"
+    },
+    {
+      "code": "800",
+      "name": "Delft Blue Pale",
+      "hex": "#A9B5C8",
+      "rgb": [
+        169,
+        181,
+        200
+      ],
+      "hex_web": "#C0CCDE"
+    },
+    {
+      "code": "809",
+      "name": "Delft Blue",
+      "hex": "#8B97BB",
+      "rgb": [
+        139,
+        151,
+        187
+      ],
+      "hex_web": "#94A8C6"
+    },
+    {
+      "code": "799",
+      "name": "Delft Blue Medium",
+      "hex": "#7583AB",
+      "rgb": [
+        117,
+        131,
+        171
+      ],
+      "hex_web": "#748EB6"
+    },
+    {
+      "code": "798",
+      "name": "Delft Blue Dark",
+      "hex": "#3F4E8B",
+      "rgb": [
+        63,
+        78,
+        139
+      ],
+      "hex_web": "#466A8E"
+    },
+    {
+      "code": "797",
+      "name": "Royal Blue",
+      "hex": "#2C2B66",
+      "rgb": [
+        44,
+        43,
+        102
+      ],
+      "hex_web": "#13477D"
+    },
+    {
+      "code": "796",
+      "name": "Royal Blue Dark",
+      "hex": "#18174C",
+      "rgb": [
+        24,
+        23,
+        76
+      ],
+      "hex_web": "#11416D"
+    },
+    {
+      "code": "820",
+      "name": "Royal Blue Very Dark",
+      "hex": "#110C38",
+      "rgb": [
+        17,
+        12,
+        56
+      ],
+      "hex_web": "#0E365C"
+    },
+    {
+      "code": "162",
+      "name": "Blue Ultra Very Light",
+      "hex": "#B0BBC1",
+      "rgb": [
+        176,
+        187,
+        193
+      ],
+      "hex_web": "#DBECF5"
+    },
+    {
+      "code": "827",
+      "name": "Blue Very Light",
+      "hex": "#95A3B3",
+      "rgb": [
+        149,
+        163,
+        179
+      ],
+      "hex_web": "#BDDDED"
+    },
+    {
+      "code": "813",
+      "name": "Blue Light",
+      "hex": "#6A7A96",
+      "rgb": [
+        106,
+        122,
+        150
+      ],
+      "hex_web": "#A1C2D7"
+    },
+    {
+      "code": "826",
+      "name": "Blue Medium",
+      "hex": "#3A4977",
+      "rgb": [
+        58,
+        73,
+        119
+      ],
+      "hex_web": "#6B9EBF"
+    },
+    {
+      "code": "825",
+      "name": "Blue Dark",
+      "hex": "#222C5C",
+      "rgb": [
+        34,
+        44,
+        92
+      ],
+      "hex_web": "#4781A5"
+    },
+    {
+      "code": "824",
+      "name": "Blue Very Dark",
+      "hex": "#131942",
+      "rgb": [
+        19,
+        25,
+        66
+      ],
+      "hex_web": "#396987"
+    },
+    {
+      "code": "996",
+      "name": "Electric Blue Medium",
+      "hex": "#4977B9",
+      "rgb": [
+        73,
+        119,
+        185
+      ],
+      "hex_web": "#30C2EC"
+    },
+    {
+      "code": "3843",
+      "name": "Electric Blue",
+      "hex": "#1E54A5",
+      "rgb": [
+        30,
+        84,
+        165
+      ],
+      "hex_web": "#14AAD0"
+    },
+    {
+      "code": "995",
+      "name": "Electric Blue Dark",
+      "hex": "#0A3F91",
+      "rgb": [
+        10,
+        63,
+        145
+      ],
+      "hex_web": "#2696B6"
+    },
+    {
+      "code": "3846",
+      "name": "Turquoise Bright Light",
+      "hex": "#488CB1",
+      "rgb": [
+        72,
+        140,
+        177
+      ],
+      "hex_web": "#06E3E6"
+    },
+    {
+      "code": "3845",
+      "name": "Turquoise Bright Medium",
+      "hex": "#2C74A3",
+      "rgb": [
+        44,
+        116,
+        163
+      ],
+      "hex_web": "#04C4CA"
+    },
+    {
+      "code": "3844",
+      "name": "Turquoise Bright Dark",
+      "hex": "#0A477F",
+      "rgb": [
+        10,
+        71,
+        127
+      ],
+      "hex_web": "#12AEBA"
+    },
+    {
+      "code": "159",
+      "name": "Blue Gray Light",
+      "hex": "#B9BCC9",
+      "rgb": [
+        185,
+        188,
+        201
+      ],
+      "hex_web": "#C7CAD7"
+    },
+    {
+      "code": "160",
+      "name": "Blue Gray Medium",
+      "hex": "#8E8DA5",
+      "rgb": [
+        142,
+        141,
+        165
+      ],
+      "hex_web": "#999FB7"
+    },
+    {
+      "code": "161",
+      "name": "Blue Gray",
+      "hex": "#605D7A",
+      "rgb": [
+        96,
+        93,
+        122
+      ],
+      "hex_web": "#7880A4"
+    },
+    {
+      "code": "3756",
+      "name": "Baby Blue Ultra Very Light",
+      "hex": "#EAE9DE",
+      "rgb": [
+        234,
+        233,
+        222
+      ],
+      "hex_web": "#EEFCFC"
+    },
+    {
+      "code": "775",
+      "name": "Baby Blue Very Light",
+      "hex": "#CAD4D4",
+      "rgb": [
+        202,
+        212,
+        212
+      ],
+      "hex_web": "#D9EBF1"
+    },
+    {
+      "code": "3841",
+      "name": "Baby Blue Pale",
+      "hex": "#BECACD",
+      "rgb": [
+        190,
+        202,
+        205
+      ],
+      "hex_web": "#CDDFED"
+    },
+    {
+      "code": "3325",
+      "name": "Baby Blue Light",
+      "hex": "#ABB6C7",
+      "rgb": [
+        171,
+        182,
+        199
+      ],
+      "hex_web": "#B8D2E6"
+    },
+    {
+      "code": "3755",
+      "name": "Baby Blue",
+      "hex": "#93A1BA",
+      "rgb": [
+        147,
+        161,
+        186
+      ],
+      "hex_web": "#93B4CE"
+    },
+    {
+      "code": "334",
+      "name": "Baby Blue Medium",
+      "hex": "#677699",
+      "rgb": [
+        103,
+        118,
+        153
+      ],
+      "hex_web": "#739FC1"
+    },
+    {
+      "code": "322",
+      "name": "Baby Blue Dark",
+      "hex": "#67739C",
+      "rgb": [
+        103,
+        115,
+        156
+      ],
+      "hex_web": "#5A8FB8"
+    },
+    {
+      "code": "312",
+      "name": "Baby Blue Very Dark",
+      "hex": "#333C6C",
+      "rgb": [
+        51,
+        60,
+        108
+      ],
+      "hex_web": "#35668B"
+    },
+    {
+      "code": "803",
+      "name": "Baby Blue Ultra Very Dark",
+      "hex": "#282E55",
+      "rgb": [
+        40,
+        46,
+        85
+      ],
+      "hex_web": "#2C597C"
+    },
+    {
+      "code": "336",
+      "name": "Navy Blue",
+      "hex": "#282642",
+      "rgb": [
+        40,
+        38,
+        66
+      ],
+      "hex_web": "#253B73"
+    },
+    {
+      "code": "823",
+      "name": "Navy Blue Dark",
+      "hex": "#1C162D",
+      "rgb": [
+        28,
+        22,
+        45
+      ],
+      "hex_web": "#213063"
+    },
+    {
+      "code": "939",
+      "name": "Navy Blue Very Dark",
+      "hex": "#130E19",
+      "rgb": [
+        19,
+        14,
+        25
+      ],
+      "hex_web": "#1B2853"
+    },
+    {
+      "code": "3753",
+      "name": "Antique Blue Ultra Very Light",
+      "hex": "#CFD9D8",
+      "rgb": [
+        207,
+        217,
+        216
+      ],
+      "hex_web": "#DBE2E9"
+    },
+    {
+      "code": "3752",
+      "name": "Antique Blue Very Light",
+      "hex": "#B6BFC4",
+      "rgb": [
+        182,
+        191,
+        196
+      ],
+      "hex_web": "#C7D1DB"
+    },
+    {
+      "code": "932",
+      "name": "Antique Blue Light",
+      "hex": "#9197A2",
+      "rgb": [
+        145,
+        151,
+        162
+      ],
+      "hex_web": "#A2B5C6"
+    },
+    {
+      "code": "931",
+      "name": "Antique Blue Medium",
+      "hex": "#5F687E",
+      "rgb": [
+        95,
+        104,
+        126
+      ],
+      "hex_web": "#6A859E"
+    },
+    {
+      "code": "930",
+      "name": "Antique Blue Dark",
+      "hex": "#323241",
+      "rgb": [
+        50,
+        50,
+        65
+      ],
+      "hex_web": "#455C71"
+    },
+    {
+      "code": "3750",
+      "name": "Antique Blue Very Dark",
+      "hex": "#1E2235",
+      "rgb": [
+        30,
+        34,
+        53
+      ],
+      "hex_web": "#384C5E"
+    },
+    {
+      "code": "828",
+      "name": "Sky Blue Very Light",
+      "hex": "#DAE8E6",
+      "rgb": [
+        218,
+        232,
+        230
+      ],
+      "hex_web": "#C5E8ED"
+    },
+    {
+      "code": "3761",
+      "name": "Sky Blue Light",
+      "hex": "#CADCE3",
+      "rgb": [
+        202,
+        220,
+        227
+      ],
+      "hex_web": "#ACD8E2"
+    },
+    {
+      "code": "519",
+      "name": "Sky Blue",
+      "hex": "#B1C3D6",
+      "rgb": [
+        177,
+        195,
+        214
+      ],
+      "hex_web": "#7EB1C8"
+    },
+    {
+      "code": "518",
+      "name": "Wedgewood Light",
+      "hex": "#7A94B0",
+      "rgb": [
+        122,
+        148,
+        176
+      ],
+      "hex_web": "#4F93A7"
+    },
+    {
+      "code": "3760",
+      "name": "Wedgewood Medium",
+      "hex": "#657CA8",
+      "rgb": [
+        101,
+        124,
+        168
+      ],
+      "hex_web": "#3E85A2"
+    },
+    {
+      "code": "517",
+      "name": "Wedgewood Dark",
+      "hex": "#495F98",
+      "rgb": [
+        73,
+        95,
+        152
+      ],
+      "hex_web": "#3B768F"
+    },
+    {
+      "code": "3842",
+      "name": "Wedgewood Very Dark",
+      "hex": "#394E80",
+      "rgb": [
+        57,
+        78,
+        128
+      ],
+      "hex_web": "#32667C"
+    },
+    {
+      "code": "311",
+      "name": "Wedgewood Ultra Very Dark",
+      "hex": "#323A5A",
+      "rgb": [
+        50,
+        58,
+        90
+      ],
+      "hex_web": "#1C5066"
+    },
+    {
+      "code": "747",
+      "name": "Peacock Blue Very Light",
+      "hex": "#DBE8E7",
+      "rgb": [
+        219,
+        232,
+        231
+      ],
+      "hex_web": "#E5FCFD"
+    },
+    {
+      "code": "3766",
+      "name": "Peacock Blue Light",
+      "hex": "#ACC4CC",
+      "rgb": [
+        172,
+        196,
+        204
+      ],
+      "hex_web": "#99CFD9"
+    },
+    {
+      "code": "807",
+      "name": "Peacock Blue",
+      "hex": "#7B98AD",
+      "rgb": [
+        123,
+        152,
+        173
+      ],
+      "hex_web": "#64ABBA"
+    },
+    {
+      "code": "806",
+      "name": "Peacock Blue Dark",
+      "hex": "#3D95A5",
+      "rgb": [
+        61,
+        149,
+        165
+      ]
+    },
+    {
+      "code": "3765",
+      "name": "Peacock Blue Very Dark",
+      "hex": "#3E5583",
+      "rgb": [
+        62,
+        85,
+        131
+      ],
+      "hex_web": "#347F8C"
+    },
+    {
+      "code": "3811",
+      "name": "Turquoise Very Light",
+      "hex": "#CBDBD8",
+      "rgb": [
+        203,
+        219,
+        216
+      ],
+      "hex_web": "#BCE3E6"
+    },
+    {
+      "code": "598",
+      "name": "Turquoise Light",
+      "hex": "#B8CDCA",
+      "rgb": [
+        184,
+        205,
+        202
+      ],
+      "hex_web": "#90C3CC"
+    },
+    {
+      "code": "597",
+      "name": "Turquoise",
+      "hex": "#93ACB6",
+      "rgb": [
+        147,
+        172,
+        182
+      ],
+      "hex_web": "#5BA3B3"
+    },
+    {
+      "code": "3810",
+      "name": "Turquoise Dark",
+      "hex": "#6C8897",
+      "rgb": [
+        108,
+        136,
+        151
+      ],
+      "hex_web": "#488E9A"
+    },
+    {
+      "code": "3809",
+      "name": "Turquoise Vy Dark",
+      "hex": "#445E6E",
+      "rgb": [
+        68,
+        94,
+        110
+      ],
+      "hex_web": "#3F7C85"
+    },
+    {
+      "code": "3808",
+      "name": "Turquoise Ultra Very Dark",
+      "hex": "#304658",
+      "rgb": [
+        48,
+        70,
+        88
+      ],
+      "hex_web": "#366970"
+    },
+    {
+      "code": "928",
+      "name": "Gray Green Very Light",
+      "hex": "#E4E6DD",
+      "rgb": [
+        228,
+        230,
+        221
+      ],
+      "hex_web": "#DDE3E3"
+    },
+    {
+      "code": "927",
+      "name": "Gray Green Light",
+      "hex": "#BDC9C1",
+      "rgb": [
+        189,
+        201,
+        193
+      ],
+      "hex_web": "#BDCBCB"
+    },
+    {
+      "code": "926",
+      "name": "Gray Green Medium",
+      "hex": "#8D9898",
+      "rgb": [
+        141,
+        152,
+        152
+      ],
+      "hex_web": "#98AEAE"
+    },
+    {
+      "code": "3768",
+      "name": "Gray Green Dark",
+      "hex": "#5D626B",
+      "rgb": [
+        93,
+        98,
+        107
+      ],
+      "hex_web": "#657F7F"
+    },
+    {
+      "code": "924",
+      "name": "Gray Green Vy Dark",
+      "hex": "#3B424B",
+      "rgb": [
+        59,
+        66,
+        75
+      ],
+      "hex_web": "#566A6A"
+    },
+    {
+      "code": "3849",
+      "name": "Teal Green Light",
+      "hex": "#8AB0AA",
+      "rgb": [
+        138,
+        176,
+        170
+      ],
+      "hex_web": "#52B3A4"
+    },
+    {
+      "code": "3848",
+      "name": "Teal Green Medium",
+      "hex": "#59827F",
+      "rgb": [
+        89,
+        130,
+        127
+      ],
+      "hex_web": "#559392"
+    },
+    {
+      "code": "3847",
+      "name": "Teal Green Dark",
+      "hex": "#2E504F",
+      "rgb": [
+        46,
+        80,
+        79
+      ],
+      "hex_web": "#347D75"
+    },
+    {
+      "code": "964",
+      "name": "Sea Green Light",
+      "hex": "#8EB0AF",
+      "rgb": [
+        142,
+        176,
+        175
+      ],
+      "hex_web": "#A9E2D8"
+    },
+    {
+      "code": "959",
+      "name": "Sea Green Medium",
+      "hex": "#5D8A87",
+      "rgb": [
+        93,
+        138,
+        135
+      ],
+      "hex_web": "#59C7B4"
+    },
+    {
+      "code": "958",
+      "name": "Sea Green Dark",
+      "hex": "#4E7D74",
+      "rgb": [
+        78,
+        125,
+        116
+      ],
+      "hex_web": "#3EB6A1"
+    },
+    {
+      "code": "3812",
+      "name": "Sea Green Very Dark",
+      "hex": "#24615D",
+      "rgb": [
+        36,
+        97,
+        93
+      ],
+      "hex_web": "#2F8C84"
+    },
+    {
+      "code": "3851",
+      "name": "Green Bright Light",
+      "hex": "#477F71",
+      "rgb": [
+        71,
+        127,
+        113
+      ],
+      "hex_web": "#49B3A1"
+    },
+    {
+      "code": "943",
+      "name": "Green Bright Medium",
+      "hex": "#266054",
+      "rgb": [
+        38,
+        96,
+        84
+      ],
+      "hex_web": "#3D9384"
+    },
+    {
+      "code": "3850",
+      "name": "Green Bright Dark",
+      "hex": "#1A4E40",
+      "rgb": [
+        26,
+        78,
+        64
+      ],
+      "hex_web": "#378477"
+    },
+    {
+      "code": "993",
+      "name": "Aquamarine Very Light",
+      "hex": "#60877E",
+      "rgb": [
+        96,
+        135,
+        126
+      ],
+      "hex_web": "#90C0B4"
+    },
+    {
+      "code": "992",
+      "name": "Aquamarine Light",
+      "hex": "#476B60",
+      "rgb": [
+        71,
+        107,
+        96
+      ],
+      "hex_web": "#6FAE9F"
+    },
+    {
+      "code": "3814",
+      "name": "Aquamarine",
+      "hex": "#234744",
+      "rgb": [
+        35,
+        71,
+        68
+      ],
+      "hex_web": "#508B7D"
+    },
+    {
+      "code": "991",
+      "name": "Aquamarine Dark",
+      "hex": "#0F312C",
+      "rgb": [
+        15,
+        49,
+        44
+      ],
+      "hex_web": "#477B6E"
+    },
+    {
+      "code": "966",
+      "name": "Jade Ultra Very Light",
+      "hex": "#798C73",
+      "rgb": [
+        121,
+        140,
+        115
+      ],
+      "hex_web": "#B9D7C0"
+    },
+    {
+      "code": "564",
+      "name": "Jade Very Light",
+      "hex": "#81977B",
+      "rgb": [
+        129,
+        151,
+        123
+      ],
+      "hex_web": "#A7CDAF"
+    },
+    {
+      "code": "563",
+      "name": "Jade Light",
+      "hex": "#66846D",
+      "rgb": [
+        102,
+        132,
+        109
+      ],
+      "hex_web": "#8FC098"
+    },
+    {
+      "code": "562",
+      "name": "Jade Medium",
+      "hex": "#38563D",
+      "rgb": [
+        56,
+        86,
+        61
+      ],
+      "hex_web": "#53976A"
+    },
+    {
+      "code": "505",
+      "name": "Jade Green",
+      "hex": "#243D27",
+      "rgb": [
+        36,
+        61,
+        39
+      ],
+      "hex_web": "#338362"
+    },
+    {
+      "code": "3817",
+      "name": "Celadon Green Light",
+      "hex": "#8FA396",
+      "rgb": [
+        143,
+        163,
+        150
+      ],
+      "hex_web": "#99C3AA"
+    },
+    {
+      "code": "3816",
+      "name": "Celadon Green",
+      "hex": "#587466",
+      "rgb": [
+        88,
+        116,
+        102
+      ],
+      "hex_web": "#65A57D"
+    },
+    {
+      "code": "163",
+      "name": "Celadon Green Medium",
+      "hex": "#425A49",
+      "rgb": [
+        66,
+        90,
+        73
+      ],
+      "hex_web": "#4D8361"
+    },
+    {
+      "code": "3815",
+      "name": "Celadon Green Dark",
+      "hex": "#3B5444",
+      "rgb": [
+        59,
+        84,
+        68
+      ],
+      "hex_web": "#477759"
+    },
+    {
+      "code": "561",
+      "name": "Celadon Green VD",
+      "hex": "#243A2D",
+      "rgb": [
+        36,
+        58,
+        45
+      ],
+      "hex_web": "#2C6A45"
+    },
+    {
+      "code": "504",
+      "name": "Blue Green Very Light",
+      "hex": "#C4DECC",
+      "rgb": [
+        196,
+        222,
+        204
+      ]
+    },
+    {
+      "code": "3813",
+      "name": "Blue Green Light",
+      "hex": "#99A79D",
+      "rgb": [
+        153,
+        167,
+        157
+      ],
+      "hex_web": "#B2D4BD"
+    },
+    {
+      "code": "503",
+      "name": "Blue Green Medium",
+      "hex": "#3D4F43",
+      "rgb": [
+        61,
+        79,
+        67
+      ],
+      "hex_web": "#7BAC94"
+    },
+    {
+      "code": "502",
+      "name": "Blue Green",
+      "hex": "#425148",
+      "rgb": [
+        66,
+        81,
+        72
+      ],
+      "hex_web": "#5B9071"
+    },
+    {
+      "code": "501",
+      "name": "Blue Green Dark",
+      "hex": "#273431",
+      "rgb": [
+        39,
+        52,
+        49
+      ],
+      "hex_web": "#396F52"
+    },
+    {
+      "code": "500",
+      "name": "Blue Green Very Dark",
+      "hex": "#0A0F0F",
+      "rgb": [
+        10,
+        15,
+        15
+      ],
+      "hex_web": "#044D33"
+    },
+    {
+      "code": "955",
+      "name": "Nile Green Light",
+      "hex": "#B1C8A3",
+      "rgb": [
+        177,
+        200,
+        163
+      ],
+      "hex_web": "#A2D6AD"
+    },
+    {
+      "code": "954",
+      "name": "Nile Green",
+      "hex": "#97B48F",
+      "rgb": [
+        151,
+        180,
+        143
+      ],
+      "hex_web": "#88BA91"
+    },
+    {
+      "code": "913",
+      "name": "Nile Green Medium",
+      "hex": "#7A9C76",
+      "rgb": [
+        122,
+        156,
+        118
+      ],
+      "hex_web": "#6DAB77"
+    },
+    {
+      "code": "912",
+      "name": "Emerald Green Light",
+      "hex": "#658D64",
+      "rgb": [
+        101,
+        141,
+        100
+      ],
+      "hex_web": "#1B9D6B"
+    },
+    {
+      "code": "911",
+      "name": "Emerald Green Medium",
+      "hex": "#447248",
+      "rgb": [
+        68,
+        114,
+        72
+      ],
+      "hex_web": "#189065"
+    },
+    {
+      "code": "910",
+      "name": "Emerald Green Dark",
+      "hex": "#315D35",
+      "rgb": [
+        49,
+        93,
+        53
+      ],
+      "hex_web": "#187E56"
+    },
+    {
+      "code": "909",
+      "name": "Emerald Green Very Dark",
+      "hex": "#21472A",
+      "rgb": [
+        33,
+        71,
+        42
+      ],
+      "hex_web": "#156F49"
+    },
+    {
+      "code": "3818",
+      "name": "Emerald Green Ultra Very Dark",
+      "hex": "#173521",
+      "rgb": [
+        23,
+        53,
+        33
+      ],
+      "hex_web": "#115A3B"
+    },
+    {
+      "code": "369",
+      "name": "Pistachio Green Very Light",
+      "hex": "#B8BD95",
+      "rgb": [
+        184,
+        189,
+        149
+      ],
+      "hex_web": "#D7EDCC"
+    },
+    {
+      "code": "368",
+      "name": "Pistachio Green Light",
+      "hex": "#828C62",
+      "rgb": [
+        130,
+        140,
+        98
+      ],
+      "hex_web": "#A6C298"
+    },
+    {
+      "code": "320",
+      "name": "Pistachio Green Medium",
+      "hex": "#5B6A4F",
+      "rgb": [
+        91,
+        106,
+        79
+      ],
+      "hex_web": "#69885A"
+    },
+    {
+      "code": "367",
+      "name": "Pistachio Green Dark",
+      "hex": "#3C4934",
+      "rgb": [
+        60,
+        73,
+        52
+      ],
+      "hex_web": "#617A52"
+    },
+    {
+      "code": "319",
+      "name": "Pistachio Grn Very Dark",
+      "hex": "#171F18",
+      "rgb": [
+        23,
+        31,
+        24
+      ],
+      "hex_web": "#205F2E"
+    },
+    {
+      "code": "890",
+      "name": "Pistachio Grn Ultra Very Dark",
+      "hex": "#111C12",
+      "rgb": [
+        17,
+        28,
+        18
+      ],
+      "hex_web": "#174923"
+    },
+    {
+      "code": "164",
+      "name": "Forest Green Light",
+      "hex": "#848F64",
+      "rgb": [
+        132,
+        143,
+        100
+      ],
+      "hex_web": "#C8D8B8"
+    },
+    {
+      "code": "989",
+      "name": "Forest Green",
+      "hex": "#60693B",
+      "rgb": [
+        96,
+        105,
+        59
+      ],
+      "hex_web": "#8DA675"
+    },
+    {
+      "code": "988",
+      "name": "Forest Green Medium",
+      "hex": "#555D32",
+      "rgb": [
+        85,
+        93,
+        50
+      ],
+      "hex_web": "#738B5B"
+    },
+    {
+      "code": "987",
+      "name": "Forest Green Dark",
+      "hex": "#384424",
+      "rgb": [
+        56,
+        68,
+        36
+      ],
+      "hex_web": "#587141"
+    },
+    {
+      "code": "986",
+      "name": "Forest Green Very Dark",
+      "hex": "#1D2B13",
+      "rgb": [
+        29,
+        43,
+        19
+      ],
+      "hex_web": "#405230"
+    },
+    {
+      "code": "772",
+      "name": "Yellow Green Very Light",
+      "hex": "#B7B68D",
+      "rgb": [
+        183,
+        182,
+        141
+      ],
+      "hex_web": "#E4ECD4"
+    },
+    {
+      "code": "3348",
+      "name": "Yellow Green Light",
+      "hex": "#948B51",
+      "rgb": [
+        148,
+        139,
+        81
+      ],
+      "hex_web": "#CCD9B1"
+    },
+    {
+      "code": "3347",
+      "name": "Yellow Green Medium",
+      "hex": "#4E5225",
+      "rgb": [
+        78,
+        82,
+        37
+      ],
+      "hex_web": "#71935C"
+    },
+    {
+      "code": "3346",
+      "name": "Hunter Green",
+      "hex": "#393E19",
+      "rgb": [
+        57,
+        62,
+        25
+      ],
+      "hex_web": "#406A3A"
+    },
+    {
+      "code": "3345",
+      "name": "Hunter Green Dark",
+      "hex": "#1E2811",
+      "rgb": [
+        30,
+        40,
+        17
+      ],
+      "hex_web": "#1B5915"
+    },
+    {
+      "code": "895",
+      "name": "Hunter Green Very Dark",
+      "hex": "#192313",
+      "rgb": [
+        25,
+        35,
+        19
+      ],
+      "hex_web": "#1B5300"
+    },
+    {
+      "code": "704",
+      "name": "Chartreuse Bright",
+      "hex": "#A5B64D",
+      "rgb": [
+        165,
+        182,
+        77
+      ],
+      "hex_web": "#9ECF34"
+    },
+    {
+      "code": "703",
+      "name": "Chartreuse",
+      "hex": "#98B25B",
+      "rgb": [
+        152,
+        178,
+        91
+      ],
+      "hex_web": "#7BB547"
+    },
+    {
+      "code": "702",
+      "name": "Kelly Green",
+      "hex": "#7BA14D",
+      "rgb": [
+        123,
+        161,
+        77
+      ],
+      "hex_web": "#47A72F"
+    },
+    {
+      "code": "701",
+      "name": "Green Light",
+      "hex": "#568640",
+      "rgb": [
+        86,
+        134,
+        64
+      ],
+      "hex_web": "#3F8F29"
+    },
+    {
+      "code": "700",
+      "name": "Green Bright",
+      "hex": "#46783C",
+      "rgb": [
+        70,
+        120,
+        60
+      ],
+      "hex_web": "#07731B"
+    },
+    {
+      "code": "699",
+      "name": "Green",
+      "hex": "#285B2F",
+      "rgb": [
+        40,
+        91,
+        47
+      ],
+      "hex_web": "#056517"
+    },
+    {
+      "code": "907",
+      "name": "Parrot Green Light",
+      "hex": "#BFC73D",
+      "rgb": [
+        191,
+        199,
+        61
+      ],
+      "hex_web": "#C7E666"
+    },
+    {
+      "code": "906",
+      "name": "Parrot Green Medium",
+      "hex": "#78971B",
+      "rgb": [
+        120,
+        151,
+        27
+      ],
+      "hex_web": "#7FB335"
+    },
+    {
+      "code": "905",
+      "name": "Parrot Green Dark",
+      "hex": "#5D7422",
+      "rgb": [
+        93,
+        116,
+        34
+      ],
+      "hex_web": "#628A28"
+    },
+    {
+      "code": "904",
+      "name": "Parrot Green Very Dark",
+      "hex": "#4A5A21",
+      "rgb": [
+        74,
+        90,
+        33
+      ],
+      "hex_web": "#557822"
+    },
+    {
+      "code": "472",
+      "name": "Avocado Green Ultra Light",
+      "hex": "#E2D274",
+      "rgb": [
+        226,
+        210,
+        116
+      ],
+      "hex_web": "#D8E498"
+    },
+    {
+      "code": "471",
+      "name": "Avocado Grn Very Light",
+      "hex": "#A8A043",
+      "rgb": [
+        168,
+        160,
+        67
+      ],
+      "hex_web": "#AEBF79"
+    },
+    {
+      "code": "470",
+      "name": "Avocado Grn Light",
+      "hex": "#899336",
+      "rgb": [
+        137,
+        147,
+        54
+      ],
+      "hex_web": "#94AB4F"
+    },
+    {
+      "code": "469",
+      "name": "Avocado Green",
+      "hex": "#716920",
+      "rgb": [
+        113,
+        105,
+        32
+      ],
+      "hex_web": "#72843C"
+    },
+    {
+      "code": "937",
+      "name": "Avocado Green Medium",
+      "hex": "#697335",
+      "rgb": [
+        105,
+        115,
+        53
+      ],
+      "hex_web": "#627133"
+    },
+    {
+      "code": "936",
+      "name": "Avocado Green Very Dark",
+      "hex": "#55512A",
+      "rgb": [
+        85,
+        81,
+        42
+      ],
+      "hex_web": "#4C5826"
+    },
+    {
+      "code": "935",
+      "name": "Avocado Green Dark",
+      "hex": "#403F28",
+      "rgb": [
+        64,
+        63,
+        40
+      ],
+      "hex_web": "#424D21"
+    },
+    {
+      "code": "934",
+      "name": "Avocado Grn Black",
+      "hex": "#2F2E1C",
+      "rgb": [
+        47,
+        46,
+        28
+      ],
+      "hex_web": "#313919"
+    },
+    {
+      "code": "523",
+      "name": "Fern Green Light",
+      "hex": "#9E9E85",
+      "rgb": [
+        158,
+        158,
+        133
+      ],
+      "hex_web": "#ABB197"
+    },
+    {
+      "code": "3053",
+      "name": "Green Gray",
+      "hex": "#989574",
+      "rgb": [
+        152,
+        149,
+        116
+      ],
+      "hex_web": "#9CA482"
+    },
+    {
+      "code": "3052",
+      "name": "Green Gray Medium",
+      "hex": "#7F7E5D",
+      "rgb": [
+        127,
+        126,
+        93
+      ],
+      "hex_web": "#889268"
+    },
+    {
+      "code": "3051",
+      "name": "Green Gray Dark",
+      "hex": "#4E4E31",
+      "rgb": [
+        78,
+        78,
+        49
+      ],
+      "hex_web": "#5F6648"
+    },
+    {
+      "code": "524",
+      "name": "Fern Green Very Light",
+      "hex": "#A7A48D",
+      "rgb": [
+        167,
+        164,
+        141
+      ],
+      "hex_web": "#C4CDAC"
+    },
+    {
+      "code": "522",
+      "name": "Fern Green",
+      "hex": "#848772",
+      "rgb": [
+        132,
+        135,
+        114
+      ],
+      "hex_web": "#969E7E"
+    },
+    {
+      "code": "520",
+      "name": "Fern Green Dark",
+      "hex": "#424839",
+      "rgb": [
+        66,
+        72,
+        57
+      ],
+      "hex_web": "#666D4F"
+    },
+    {
+      "code": "3364",
+      "name": "Pine Green",
+      "hex": "#A1A267",
+      "rgb": [
+        161,
+        162,
+        103
+      ],
+      "hex_web": "#83975F"
+    },
+    {
+      "code": "3363",
+      "name": "Pine Green Medium",
+      "hex": "#606348",
+      "rgb": [
+        96,
+        99,
+        72
+      ],
+      "hex_web": "#728256"
+    },
+    {
+      "code": "3362",
+      "name": "Pine Green Dark",
+      "hex": "#3B4230",
+      "rgb": [
+        59,
+        66,
+        48
+      ],
+      "hex_web": "#5E6B47"
+    },
+    {
+      "code": "165",
+      "name": "Moss Green Very Light",
+      "hex": "#DAC971",
+      "rgb": [
+        218,
+        201,
+        113
+      ],
+      "hex_web": "#EFF4A4"
+    },
+    {
+      "code": "3819",
+      "name": "Moss Green Light",
+      "hex": "#D3C662",
+      "rgb": [
+        211,
+        198,
+        98
+      ],
+      "hex_web": "#E0E868"
+    },
+    {
+      "code": "166",
+      "name": "Moss Green Medium Light",
+      "hex": "#B2A537",
+      "rgb": [
+        178,
+        165,
+        55
+      ],
+      "hex_web": "#C0C840"
+    },
+    {
+      "code": "581",
+      "name": "Moss Green",
+      "hex": "#83822B",
+      "rgb": [
+        131,
+        130,
+        43
+      ],
+      "hex_web": "#A7AE38"
+    },
+    {
+      "code": "580",
+      "name": "Moss Green Dark",
+      "hex": "#6F6C2F",
+      "rgb": [
+        111,
+        108,
+        47
+      ],
+      "hex_web": "#888D33"
+    },
+    {
+      "code": "734",
+      "name": "Olive Green Light",
+      "hex": "#A89146",
+      "rgb": [
+        168,
+        145,
+        70
+      ],
+      "hex_web": "#C7C077"
+    },
+    {
+      "code": "733",
+      "name": "Olive Green Medium",
+      "hex": "#8F792E",
+      "rgb": [
+        143,
+        121,
+        46
+      ],
+      "hex_web": "#BCB34C"
+    },
+    {
+      "code": "732",
+      "name": "Olive Green",
+      "hex": "#60531E",
+      "rgb": [
+        96,
+        83,
+        30
+      ],
+      "hex_web": "#948C36"
+    },
+    {
+      "code": "731",
+      "name": "Olive Green Dark",
+      "hex": "#938B37",
+      "rgb": [
+        147,
+        139,
+        55
+      ]
+    },
+    {
+      "code": "730",
+      "name": "Olive Green Very Dark",
+      "hex": "#4C421A",
+      "rgb": [
+        76,
+        66,
+        26
+      ],
+      "hex_web": "#827B30"
+    },
+    {
+      "code": "3013",
+      "name": "Khaki Green Light",
+      "hex": "#948A61",
+      "rgb": [
+        148,
+        138,
+        97
+      ],
+      "hex_web": "#B9B982"
+    },
+    {
+      "code": "3012",
+      "name": "Khaki Green Medium",
+      "hex": "#6F6136",
+      "rgb": [
+        111,
+        97,
+        54
+      ],
+      "hex_web": "#A6A75D"
+    },
+    {
+      "code": "3011",
+      "name": "Khaki Green Dark",
+      "hex": "#4C4426",
+      "rgb": [
+        76,
+        68,
+        38
+      ],
+      "hex_web": "#898A58"
+    },
+    {
+      "code": "372",
+      "name": "Mustard Light",
+      "hex": "#92845D",
+      "rgb": [
+        146,
+        132,
+        93
+      ],
+      "hex_web": "#CCB784"
+    },
+    {
+      "code": "371",
+      "name": "Mustard",
+      "hex": "#7E6B44",
+      "rgb": [
+        126,
+        107,
+        68
+      ],
+      "hex_web": "#BFA671"
+    },
+    {
+      "code": "370",
+      "name": "Mustard Medium",
+      "hex": "#7A683F",
+      "rgb": [
+        122,
+        104,
+        63
+      ],
+      "hex_web": "#B89D64"
+    },
+    {
+      "code": "834",
+      "name": "Golden Olive Very Light",
+      "hex": "#D0AE60",
+      "rgb": [
+        208,
+        174,
+        96
+      ],
+      "hex_web": "#DBBE7F"
+    },
+    {
+      "code": "833",
+      "name": "Golden Olive Light",
+      "hex": "#B99645",
+      "rgb": [
+        185,
+        150,
+        69
+      ],
+      "hex_web": "#C8AB6C"
+    },
+    {
+      "code": "832",
+      "name": "Golden Olive",
+      "hex": "#A27E32",
+      "rgb": [
+        162,
+        126,
+        50
+      ],
+      "hex_web": "#BD9B51"
+    },
+    {
+      "code": "831",
+      "name": "Golden Olive Medium",
+      "hex": "#826428",
+      "rgb": [
+        130,
+        100,
+        40
+      ],
+      "hex_web": "#AA8F56"
+    },
+    {
+      "code": "830",
+      "name": "Golden Olive Dark",
+      "hex": "#735824",
+      "rgb": [
+        115,
+        88,
+        36
+      ],
+      "hex_web": "#8D784B"
+    },
+    {
+      "code": "829",
+      "name": "Golden Olive Very Dark",
+      "hex": "#6B4D26",
+      "rgb": [
+        107,
+        77,
+        38
+      ],
+      "hex_web": "#7E6B42"
+    },
+    {
+      "code": "613",
+      "name": "Drab Brown Very Light",
+      "hex": "#CFC2A6",
+      "rgb": [
+        207,
+        194,
+        166
+      ],
+      "hex_web": "#DCC4AA"
+    },
+    {
+      "code": "612",
+      "name": "Drab Brown Light",
+      "hex": "#A18A64",
+      "rgb": [
+        161,
+        138,
+        100
+      ],
+      "hex_web": "#BC9A78"
+    },
+    {
+      "code": "611",
+      "name": "Drab Brown",
+      "hex": "#755F42",
+      "rgb": [
+        117,
+        95,
+        66
+      ],
+      "hex_web": "#967656"
+    },
+    {
+      "code": "610",
+      "name": "Drab Brown Dark",
+      "hex": "#695133",
+      "rgb": [
+        105,
+        81,
+        51
+      ],
+      "hex_web": "#796047"
+    },
+    {
+      "code": "3047",
+      "name": "Yellow Beige Light",
+      "hex": "#DBC99C",
+      "rgb": [
+        219,
+        201,
+        156
+      ],
+      "hex_web": "#E7D6C1"
+    },
+    {
+      "code": "3046",
+      "name": "Yellow Beige Medium",
+      "hex": "#C2A86C",
+      "rgb": [
+        194,
+        168,
+        108
+      ],
+      "hex_web": "#D8BC9A"
+    },
+    {
+      "code": "3045",
+      "name": "Yellow Beige Dark",
+      "hex": "#A17A49",
+      "rgb": [
+        161,
+        122,
+        73
+      ],
+      "hex_web": "#BC966A"
+    },
+    {
+      "code": "167",
+      "name": "Yellow Beige Very Dark",
+      "hex": "#835E36",
+      "rgb": [
+        131,
+        94,
+        54
+      ],
+      "hex_web": "#A77C49"
+    },
+    {
+      "code": "746",
+      "name": "Off White",
+      "hex": "#F4EBD4",
+      "rgb": [
+        244,
+        235,
+        212
+      ],
+      "hex_web": "#FCFCEE"
+    },
+    {
+      "code": "677",
+      "name": "Old Gold Very Light",
+      "hex": "#EFDAA5",
+      "rgb": [
+        239,
+        218,
+        165
+      ],
+      "hex_web": "#F5ECCB"
+    },
+    {
+      "code": "422",
+      "name": "Hazelnut Brown Light",
+      "hex": "#C5A472",
+      "rgb": [
+        197,
+        164,
+        114
+      ],
+      "hex_web": "#C69F7B"
+    },
+    {
+      "code": "3828",
+      "name": "Hazelnut Brown",
+      "hex": "#AA844F",
+      "rgb": [
+        170,
+        132,
+        79
+      ],
+      "hex_web": "#B78B61"
+    },
+    {
+      "code": "420",
+      "name": "Hazelnut Brown Dark",
+      "hex": "#906534",
+      "rgb": [
+        144,
+        101,
+        52
+      ],
+      "hex_web": "#A07042"
+    },
+    {
+      "code": "869",
+      "name": "Hazelnut Brown Very Dark",
+      "hex": "#715029",
+      "rgb": [
+        113,
+        80,
+        41
+      ],
+      "hex_web": "#835E39"
+    },
+    {
+      "code": "728",
+      "name": "Topaz",
+      "hex": "#ECB33C",
+      "rgb": [
+        236,
+        179,
+        60
+      ],
+      "hex_web": "#E4B468"
+    },
+    {
+      "code": "783",
+      "name": "Topaz Medium",
+      "hex": "#C7882A",
+      "rgb": [
+        199,
+        136,
+        42
+      ],
+      "hex_web": "#CE9124"
+    },
+    {
+      "code": "782",
+      "name": "Topaz Dark",
+      "hex": "#A06822",
+      "rgb": [
+        160,
+        104,
+        34
+      ],
+      "hex_web": "#AE7720"
+    },
+    {
+      "code": "781",
+      "name": "Topaz Very Dark",
+      "hex": "#A26D20",
+      "rgb": [
+        162,
+        109,
+        32
+      ]
+    },
+    {
+      "code": "780",
+      "name": "Topaz Ultra Very Dark",
+      "hex": "#874F1E",
+      "rgb": [
+        135,
+        79,
+        30
+      ],
+      "hex_web": "#94631A"
+    },
+    {
+      "code": "676",
+      "name": "Old Gold Light",
+      "hex": "#E3BA6E",
+      "rgb": [
+        227,
+        186,
+        110
+      ],
+      "hex_web": "#E5CE97"
+    },
+    {
+      "code": "729",
+      "name": "Old Gold Medium",
+      "hex": "#C09447",
+      "rgb": [
+        192,
+        148,
+        71
+      ],
+      "hex_web": "#D0A53E"
+    },
+    {
+      "code": "680",
+      "name": "Old Gold Dark",
+      "hex": "#A87A34",
+      "rgb": [
+        168,
+        122,
+        52
+      ],
+      "hex_web": "#BC8D0E"
+    },
+    {
+      "code": "3829",
+      "name": "Old Gold Vy Dark",
+      "hex": "#A47530",
+      "rgb": [
+        164,
+        117,
+        48
+      ],
+      "hex_web": "#A98204"
+    },
+    {
+      "code": "3822",
+      "name": "Straw Light",
+      "hex": "#F5D06F",
+      "rgb": [
+        245,
+        208,
+        111
+      ],
+      "hex_web": "#F6DC98"
+    },
+    {
+      "code": "3821",
+      "name": "Straw",
+      "hex": "#E8BA4D",
+      "rgb": [
+        232,
+        186,
+        77
+      ],
+      "hex_web": "#F3CE75"
+    },
+    {
+      "code": "3820",
+      "name": "Straw Dark",
+      "hex": "#DBA837",
+      "rgb": [
+        219,
+        168,
+        55
+      ],
+      "hex_web": "#DFB65F"
+    },
+    {
+      "code": "3852",
+      "name": "Straw Very Dark",
+      "hex": "#C78920",
+      "rgb": [
+        199,
+        137,
+        32
+      ],
+      "hex_web": "#CD9D37"
+    },
+    {
+      "code": "445",
+      "name": "Lemon Light",
+      "hex": "#FFF095",
+      "rgb": [
+        255,
+        240,
+        149
+      ],
+      "hex_web": "#FFFB8B"
+    },
+    {
+      "code": "307",
+      "name": "Lemon",
+      "hex": "#FFE13F",
+      "rgb": [
+        255,
+        225,
+        63
+      ],
+      "hex_web": "#FDED54"
+    },
+    {
+      "code": "973",
+      "name": "Canary Bright",
+      "hex": "#FCD230",
+      "rgb": [
+        252,
+        210,
+        48
+      ],
+      "hex_web": "#FFE300"
+    },
+    {
+      "code": "444",
+      "name": "Lemon Dark",
+      "hex": "#F9C61B",
+      "rgb": [
+        249,
+        198,
+        27
+      ],
+      "hex_web": "#FFD600"
+    },
+    {
+      "code": "3078",
+      "name": "Golden Yellow Very Light",
+      "hex": "#FEEBA7",
+      "rgb": [
+        254,
+        235,
+        167
+      ],
+      "hex_web": "#FDF9CD"
+    },
+    {
+      "code": "727",
+      "name": "Topaz Very Light",
+      "hex": "#FFE787",
+      "rgb": [
+        255,
+        231,
+        135
+      ],
+      "hex_web": "#FFF1AF"
+    },
+    {
+      "code": "726",
+      "name": "Topaz Light",
+      "hex": "#FFD453",
+      "rgb": [
+        255,
+        212,
+        83
+      ],
+      "hex_web": "#FDD755"
+    },
+    {
+      "code": "725",
+      "name": "Topaz Medium Light",
+      "hex": "#F9C14F",
+      "rgb": [
+        249,
+        193,
+        79
+      ],
+      "hex_web": "#FFC840"
+    },
+    {
+      "code": "972",
+      "name": "Canary Deep",
+      "hex": "#FAAC26",
+      "rgb": [
+        250,
+        172,
+        38
+      ],
+      "hex_web": "#FFB515"
+    },
+    {
+      "code": "745",
+      "name": "Yellow Pale Light",
+      "hex": "#FFE6A6",
+      "rgb": [
+        255,
+        230,
+        166
+      ],
+      "hex_web": "#FFE9AD"
+    },
+    {
+      "code": "744",
+      "name": "Yellow Pale",
+      "hex": "#FFDD82",
+      "rgb": [
+        255,
+        221,
+        130
+      ],
+      "hex_web": "#FFE793"
+    },
+    {
+      "code": "743",
+      "name": "Yellow Medium",
+      "hex": "#FFCD52",
+      "rgb": [
+        255,
+        205,
+        82
+      ],
+      "hex_web": "#FED376"
+    },
+    {
+      "code": "742",
+      "name": "Tangerine Light",
+      "hex": "#FAAE32",
+      "rgb": [
+        250,
+        174,
+        50
+      ],
+      "hex_web": "#FFBF57"
+    },
+    {
+      "code": "741",
+      "name": "Tangerine Medium",
+      "hex": "#FC9724",
+      "rgb": [
+        252,
+        151,
+        36
+      ],
+      "hex_web": "#FFA32B"
+    },
+    {
+      "code": "740",
+      "name": "Tangerine",
+      "hex": "#F77D21",
+      "rgb": [
+        247,
+        125,
+        33
+      ],
+      "hex_web": "#FF8B00"
+    },
+    {
+      "code": "970",
+      "name": "Pumpkin Light",
+      "hex": "#FF802C",
+      "rgb": [
+        255,
+        128,
+        44
+      ],
+      "hex_web": "#F78B13"
+    },
+    {
+      "code": "971",
+      "name": "Pumpkin",
+      "hex": "#F67F00",
+      "rgb": [
+        246,
+        127,
+        0
+      ]
+    },
+    {
+      "code": "947",
+      "name": "Burnt Orange",
+      "hex": "#FA6622",
+      "rgb": [
+        250,
+        102,
+        34
+      ],
+      "hex_web": "#FF7B4D"
+    },
+    {
+      "code": "946",
+      "name": "Burnt Orange Medium",
+      "hex": "#E15D27",
+      "rgb": [
+        225,
+        93,
+        39
+      ],
+      "hex_web": "#EB6307"
+    },
+    {
+      "code": "900",
+      "name": "Burnt Orange Dark",
+      "hex": "#C34725",
+      "rgb": [
+        195,
+        71,
+        37
+      ],
+      "hex_web": "#D15807"
+    },
+    {
+      "code": "967",
+      "name": "Apricot Very Light",
+      "hex": "#FFD7BE",
+      "rgb": [
+        255,
+        215,
+        190
+      ],
+      "hex_web": "#FFDED5"
+    },
+    {
+      "code": "3824",
+      "name": "Apricot Light",
+      "hex": "#FFB799",
+      "rgb": [
+        255,
+        183,
+        153
+      ],
+      "hex_web": "#FECDC2"
+    },
+    {
+      "code": "3341",
+      "name": "Apricot",
+      "hex": "#FF9C77",
+      "rgb": [
+        255,
+        156,
+        119
+      ],
+      "hex_web": "#FCAB98"
+    },
+    {
+      "code": "3340",
+      "name": "Apricot Medium",
+      "hex": "#FD7C4C",
+      "rgb": [
+        253,
+        124,
+        76
+      ],
+      "hex_web": "#FF836F"
+    },
+    {
+      "code": "608",
+      "name": "Burnt Orange Bright",
+      "hex": "#FA5B25",
+      "rgb": [
+        250,
+        91,
+        37
+      ],
+      "hex_web": "#FD5D35"
+    },
+    {
+      "code": "606",
+      "name": "Orange Red Bright",
+      "hex": "#DC3E28",
+      "rgb": [
+        220,
+        62,
+        40
+      ],
+      "hex_web": "#FA3203"
+    },
+    {
+      "code": "951",
+      "name": "Tawny Light",
+      "hex": "#DBB391",
+      "rgb": [
+        219,
+        179,
+        145
+      ],
+      "hex_web": "#FFE2CF"
+    },
+    {
+      "code": "3856",
+      "name": "Mahogany Ultra Very Light",
+      "hex": "#DD9B5F",
+      "rgb": [
+        221,
+        155,
+        95
+      ],
+      "hex_web": "#FFD3B5"
+    },
+    {
+      "code": "722",
+      "name": "Orange Spice Light",
+      "hex": "#E6763E",
+      "rgb": [
+        230,
+        118,
+        62
+      ],
+      "hex_web": "#F7976F"
+    },
+    {
+      "code": "721",
+      "name": "Orange Spice Medium",
+      "hex": "#D35321",
+      "rgb": [
+        211,
+        83,
+        33
+      ],
+      "hex_web": "#F27842"
+    },
+    {
+      "code": "720",
+      "name": "Orange Spice Dark",
+      "hex": "#AF3612",
+      "rgb": [
+        175,
+        54,
+        18
+      ],
+      "hex_web": "#E55C1F"
+    },
+    {
+      "code": "3825",
+      "name": "Pumpkin Pale",
+      "hex": "#EB8A52",
+      "rgb": [
+        235,
+        138,
+        82
+      ],
+      "hex_web": "#FDBD96"
+    },
+    {
+      "code": "922",
+      "name": "Copper Light",
+      "hex": "#B84E29",
+      "rgb": [
+        184,
+        78,
+        41
+      ],
+      "hex_web": "#E27323"
+    },
+    {
+      "code": "921",
+      "name": "Copper",
+      "hex": "#A33C20",
+      "rgb": [
+        163,
+        60,
+        32
+      ],
+      "hex_web": "#C66218"
+    },
+    {
+      "code": "920",
+      "name": "Copper Medium",
+      "hex": "#872B19",
+      "rgb": [
+        135,
+        43,
+        25
+      ],
+      "hex_web": "#AC5414"
+    },
+    {
+      "code": "919",
+      "name": "Red Copper",
+      "hex": "#6F1E12",
+      "rgb": [
+        111,
+        30,
+        18
+      ],
+      "hex_web": "#A64510"
+    },
+    {
+      "code": "918",
+      "name": "Red Copper Dark",
+      "hex": "#5F1F17",
+      "rgb": [
+        95,
+        31,
+        23
+      ],
+      "hex_web": "#82340A"
+    },
+    {
+      "code": "3770",
+      "name": "Tawny Vy Light",
+      "hex": "#EBCAB0",
+      "rgb": [
+        235,
+        202,
+        176
+      ],
+      "hex_web": "#FFEEE3"
+    },
+    {
+      "code": "945",
+      "name": "Tawny",
+      "hex": "#CFA07A",
+      "rgb": [
+        207,
+        160,
+        122
+      ],
+      "hex_web": "#FBD5BB"
+    },
+    {
+      "code": "402",
+      "name": "Mahogany Very Light",
+      "hex": "#BC6644",
+      "rgb": [
+        188,
+        102,
+        68
+      ],
+      "hex_web": "#F7A777"
+    },
+    {
+      "code": "3776",
+      "name": "Mahogany Light",
+      "hex": "#A24726",
+      "rgb": [
+        162,
+        71,
+        38
+      ],
+      "hex_web": "#CF7939"
+    },
+    {
+      "code": "301",
+      "name": "Mahogany Medium",
+      "hex": "#80351B",
+      "rgb": [
+        128,
+        53,
+        27
+      ],
+      "hex_web": "#B35F2B"
+    },
+    {
+      "code": "400",
+      "name": "Mahogany Dark",
+      "hex": "#591F0F",
+      "rgb": [
+        89,
+        31,
+        15
+      ],
+      "hex_web": "#8F430F"
+    },
+    {
+      "code": "300",
+      "name": "Mahogany Very Dark",
+      "hex": "#44190F",
+      "rgb": [
+        68,
+        25,
+        15
+      ],
+      "hex_web": "#6F2F00"
+    },
+    {
+      "code": "3823",
+      "name": "Yellow Ultra Pale",
+      "hex": "#FFEFC1",
+      "rgb": [
+        255,
+        239,
+        193
+      ],
+      "hex_web": "#FFFDE3"
+    },
+    {
+      "code": "3855",
+      "name": "Autumn Gold Light",
+      "hex": "#FFD487",
+      "rgb": [
+        255,
+        212,
+        135
+      ],
+      "hex_web": "#FAD396"
+    },
+    {
+      "code": "3854",
+      "name": "Autumn Gold Medium",
+      "hex": "#F7AB5A",
+      "rgb": [
+        247,
+        171,
+        90
+      ],
+      "hex_web": "#F2AF68"
+    },
+    {
+      "code": "3853",
+      "name": "Autumn Gold Dark",
+      "hex": "#D77633",
+      "rgb": [
+        215,
+        118,
+        51
+      ],
+      "hex_web": "#F29746"
+    },
+    {
+      "code": "3827",
+      "name": "Golden Brown Pale",
+      "hex": "#EFB26C",
+      "rgb": [
+        239,
+        178,
+        108
+      ],
+      "hex_web": "#F7BB77"
+    },
+    {
+      "code": "977",
+      "name": "Golden Brown Light",
+      "hex": "#E29B55",
+      "rgb": [
+        226,
+        155,
+        85
+      ],
+      "hex_web": "#DC9C56"
+    },
+    {
+      "code": "976",
+      "name": "Golden Brown Medium",
+      "hex": "#C27633",
+      "rgb": [
+        194,
+        118,
+        51
+      ],
+      "hex_web": "#C28142"
+    },
+    {
+      "code": "3826",
+      "name": "Golden Brown",
+      "hex": "#A45C2B",
+      "rgb": [
+        164,
+        92,
+        43
+      ],
+      "hex_web": "#AD7239"
+    },
+    {
+      "code": "975",
+      "name": "Golden Brown Dark",
+      "hex": "#713921",
+      "rgb": [
+        113,
+        57,
+        33
+      ],
+      "hex_web": "#914F12"
+    },
+    {
+      "code": "948",
+      "name": "Peach Very Light",
+      "hex": "#EDCCB3",
+      "rgb": [
+        237,
+        204,
+        179
+      ],
+      "hex_web": "#FEE7DA"
+    },
+    {
+      "code": "754",
+      "name": "Peach Light",
+      "hex": "#E6A988",
+      "rgb": [
+        230,
+        169,
+        136
+      ],
+      "hex_web": "#F7CBBF"
+    },
+    {
+      "code": "3771",
+      "name": "Terra Cotta Ultra Very Light",
+      "hex": "#DB9974",
+      "rgb": [
+        219,
+        153,
+        116
+      ],
+      "hex_web": "#F4BBA9"
+    },
+    {
+      "code": "758",
+      "name": "Terra Cotta Very Light",
+      "hex": "#D49179",
+      "rgb": [
+        212,
+        145,
+        121
+      ],
+      "hex_web": "#EEAA9B"
+    },
+    {
+      "code": "3778",
+      "name": "Terra Cotta Light",
+      "hex": "#B66453",
+      "rgb": [
+        182,
+        100,
+        83
+      ],
+      "hex_web": "#D98978"
+    },
+    {
+      "code": "356",
+      "name": "Terra Cotta Medium",
+      "hex": "#9C493B",
+      "rgb": [
+        156,
+        73,
+        59
+      ],
+      "hex_web": "#C56A5B"
+    },
+    {
+      "code": "3830",
+      "name": "Terra Cotta",
+      "hex": "#90382F",
+      "rgb": [
+        144,
+        56,
+        47
+      ],
+      "hex_web": "#B95544"
+    },
+    {
+      "code": "355",
+      "name": "Terra Cotta Dark",
+      "hex": "#7B2823",
+      "rgb": [
+        123,
+        40,
+        35
+      ],
+      "hex_web": "#984436"
+    },
+    {
+      "code": "3777",
+      "name": "Terra Cotta Very Dark",
+      "hex": "#6C1C1B",
+      "rgb": [
+        108,
+        28,
+        27
+      ],
+      "hex_web": "#863022"
+    },
+    {
+      "code": "3779",
+      "name": "Rosewood Ultra Very Light",
+      "hex": "#E0A28D",
+      "rgb": [
+        224,
+        162,
+        141
+      ],
+      "hex_web": "#F8CAC8"
+    },
+    {
+      "code": "3859",
+      "name": "Rosewood Light",
+      "hex": "#A16352",
+      "rgb": [
+        161,
+        99,
+        82
+      ],
+      "hex_web": "#BA8B7C"
+    },
+    {
+      "code": "3858",
+      "name": "Rosewood Medium",
+      "hex": "#6B302B",
+      "rgb": [
+        107,
+        48,
+        43
+      ],
+      "hex_web": "#964A3F"
+    },
+    {
+      "code": "3857",
+      "name": "Rosewood Dark",
+      "hex": "#451917",
+      "rgb": [
+        69,
+        25,
+        23
+      ],
+      "hex_web": "#68251A"
+    },
+    {
+      "code": "3774",
+      "name": "Desert Sand Very Light",
+      "hex": "#D0AC92",
+      "rgb": [
+        208,
+        172,
+        146
+      ],
+      "hex_web": "#F3E1D7"
+    },
+    {
+      "code": "950",
+      "name": "Desert Sand Light",
+      "hex": "#C89F81",
+      "rgb": [
+        200,
+        159,
+        129
+      ],
+      "hex_web": "#EED3C4"
+    },
+    {
+      "code": "3064",
+      "name": "Desert Sand",
+      "hex": "#965E47",
+      "rgb": [
+        150,
+        94,
+        71
+      ],
+      "hex_web": "#C48E70"
+    },
+    {
+      "code": "407",
+      "name": "Desert Sand Medium",
+      "hex": "#96624E",
+      "rgb": [
+        150,
+        98,
+        78
+      ],
+      "hex_web": "#BB8161"
+    },
+    {
+      "code": "3773",
+      "name": "Desert Sand Dark",
+      "hex": "#B67552",
+      "rgb": [
+        182,
+        117,
+        82
+      ]
+    },
+    {
+      "code": "3772",
+      "name": "Desert Sand Very Dark",
+      "hex": "#764435",
+      "rgb": [
+        118,
+        68,
+        53
+      ],
+      "hex_web": "#A06C50"
+    },
+    {
+      "code": "632",
+      "name": "Desert Sand Ultra Very Dark",
+      "hex": "#562921",
+      "rgb": [
+        86,
+        41,
+        33
+      ],
+      "hex_web": "#875539"
+    },
+    {
+      "code": "453",
+      "name": "Shell Gray Light",
+      "hex": "#D6CBC5",
+      "rgb": [
+        214,
+        203,
+        197
+      ],
+      "hex_web": "#D7CECB"
+    },
+    {
+      "code": "452",
+      "name": "Shell Gray Medium",
+      "hex": "#B9A4A1",
+      "rgb": [
+        185,
+        164,
+        161
+      ],
+      "hex_web": "#C0B3AE"
+    },
+    {
+      "code": "451",
+      "name": "Shell Gray Dark",
+      "hex": "#8D7771",
+      "rgb": [
+        141,
+        119,
+        113
+      ],
+      "hex_web": "#917B73"
+    },
+    {
+      "code": "3861",
+      "name": "Cocoa Light",
+      "hex": "#A1827C",
+      "rgb": [
+        161,
+        130,
+        124
+      ],
+      "hex_web": "#A68881"
+    },
+    {
+      "code": "3860",
+      "name": "Cocoa",
+      "hex": "#74504A",
+      "rgb": [
+        116,
+        80,
+        74
+      ],
+      "hex_web": "#7D5D57"
+    },
+    {
+      "code": "779",
+      "name": "Cocoa Dark",
+      "hex": "#66433D",
+      "rgb": [
+        102,
+        67,
+        61
+      ],
+      "hex_web": "#624B45"
+    },
+    {
+      "code": "712",
+      "name": "Cream",
+      "hex": "#EFDDBF",
+      "rgb": [
+        239,
+        221,
+        191
+      ],
+      "hex_web": "#FFFBEF"
+    },
+    {
+      "code": "739",
+      "name": "Tan Ultra Very Light",
+      "hex": "#EBCFA2",
+      "rgb": [
+        235,
+        207,
+        162
+      ],
+      "hex_web": "#F8E4C8"
+    },
+    {
+      "code": "738",
+      "name": "Tan Very Light",
+      "hex": "#D5AD78",
+      "rgb": [
+        213,
+        173,
+        120
+      ],
+      "hex_web": "#ECCC9E"
+    },
+    {
+      "code": "437",
+      "name": "Tan Light",
+      "hex": "#D69D66",
+      "rgb": [
+        214,
+        157,
+        102
+      ],
+      "hex_web": "#E4BB8E"
+    },
+    {
+      "code": "436",
+      "name": "Tan",
+      "hex": "#B87B46",
+      "rgb": [
+        184,
+        123,
+        70
+      ],
+      "hex_web": "#CB9051"
+    },
+    {
+      "code": "435",
+      "name": "Brown Very Light",
+      "hex": "#9B5D2D",
+      "rgb": [
+        155,
+        93,
+        45
+      ],
+      "hex_web": "#B87748"
+    },
+    {
+      "code": "434",
+      "name": "Brown Light",
+      "hex": "#824721",
+      "rgb": [
+        130,
+        71,
+        33
+      ],
+      "hex_web": "#985E33"
+    },
+    {
+      "code": "433",
+      "name": "Brown Medium",
+      "hex": "#5B2E1A",
+      "rgb": [
+        91,
+        46,
+        26
+      ],
+      "hex_web": "#7A451F"
+    },
+    {
+      "code": "801",
+      "name": "Coffee Brown Dark",
+      "hex": "#49281A",
+      "rgb": [
+        73,
+        40,
+        26
+      ],
+      "hex_web": "#653919"
+    },
+    {
+      "code": "898",
+      "name": "Coffee Brown Very Dark",
+      "hex": "#3E2116",
+      "rgb": [
+        62,
+        33,
+        22
+      ],
+      "hex_web": "#492A13"
+    },
+    {
+      "code": "938",
+      "name": "Coffee Brown Ultra Dark",
+      "hex": "#2A1712",
+      "rgb": [
+        42,
+        23,
+        18
+      ],
+      "hex_web": "#361F0E"
+    },
+    {
+      "code": "3371",
+      "name": "Black Brown",
+      "hex": "#190F0E",
+      "rgb": [
+        25,
+        15,
+        14
+      ],
+      "hex_web": "#1E1108"
+    },
+    {
+      "code": "543",
+      "name": "Beige Brown Ultra Very Light",
+      "hex": "#C3AA97",
+      "rgb": [
+        195,
+        170,
+        151
+      ],
+      "hex_web": "#F2E3CE"
+    },
+    {
+      "code": "3864",
+      "name": "Mocha Beige Light",
+      "hex": "#A68369",
+      "rgb": [
+        166,
+        131,
+        105
+      ],
+      "hex_web": "#CBB69C"
+    },
+    {
+      "code": "3863",
+      "name": "Mocha Beige Medium",
+      "hex": "#845D44",
+      "rgb": [
+        132,
+        93,
+        68
+      ],
+      "hex_web": "#A4835C"
+    },
+    {
+      "code": "3862",
+      "name": "Mocha Beige Dark",
+      "hex": "#66412C",
+      "rgb": [
+        102,
+        65,
+        44
+      ],
+      "hex_web": "#8A6E4E"
+    },
+    {
+      "code": "3031",
+      "name": "Mocha Brown Very Dark",
+      "hex": "#291813",
+      "rgb": [
+        41,
+        24,
+        19
+      ],
+      "hex_web": "#4B3C2A"
+    },
+    {
+      "code": "B5200",
+      "name": "Snow White",
+      "hex": "#F6F7F6",
+      "rgb": [
+        246,
+        247,
+        246
+      ],
+      "hex_web": "#FFFFFF"
+    },
+    {
+      "code": "Blanc",
+      "name": "White",
+      "hex": "#F3F4F3",
+      "rgb": [
+        243,
+        244,
+        243
+      ],
+      "hex_web": "#FCFBF8"
+    },
+    {
+      "code": "3865",
+      "name": "Winter White",
+      "hex": "#F9F7EE",
+      "rgb": [
+        249,
+        247,
+        238
+      ],
+      "hex_web": "#F9F7F1"
+    },
+    {
+      "code": "Ecru",
+      "name": "Ecru",
+      "hex": "#F4E3C9",
+      "rgb": [
+        244,
+        227,
+        201
+      ],
+      "hex_web": "#F0EADA"
+    },
+    {
+      "code": "822",
+      "name": "Beige Gray Light",
+      "hex": "#E2D0B8",
+      "rgb": [
+        226,
+        208,
+        184
+      ],
+      "hex_web": "#E7E2D3"
+    },
+    {
+      "code": "644",
+      "name": "Beige Gray Medium",
+      "hex": "#D5C9AF",
+      "rgb": [
+        213,
+        201,
+        175
+      ],
+      "hex_web": "#DDD8CB"
+    },
+    {
+      "code": "642",
+      "name": "Beige Gray Dark",
+      "hex": "#A6977B",
+      "rgb": [
+        166,
+        151,
+        123
+      ],
+      "hex_web": "#A49878"
+    },
+    {
+      "code": "640",
+      "name": "Beige Gray Very Dark",
+      "hex": "#8F7E5F",
+      "rgb": [
+        143,
+        126,
+        95
+      ],
+      "hex_web": "#857B61"
+    },
+    {
+      "code": "3787",
+      "name": "Brown Gray Dark",
+      "hex": "#6B6252",
+      "rgb": [
+        107,
+        98,
+        82
+      ],
+      "hex_web": "#625D50"
+    },
+    {
+      "code": "3021",
+      "name": "Brown Gray Very Dark",
+      "hex": "#4E3F35",
+      "rgb": [
+        78,
+        63,
+        53
+      ],
+      "hex_web": "#4F4B41"
+    },
+    {
+      "code": "3024",
+      "name": "Brown Gray Very Light",
+      "hex": "#DAD7CD",
+      "rgb": [
+        218,
+        215,
+        205
+      ],
+      "hex_web": "#EBEAE7"
+    },
+    {
+      "code": "3023",
+      "name": "Brown Gray Light",
+      "hex": "#B7AB96",
+      "rgb": [
+        183,
+        171,
+        150
+      ],
+      "hex_web": "#B1AA97"
+    },
+    {
+      "code": "3022",
+      "name": "Brown Gray Medium",
+      "hex": "#97917A",
+      "rgb": [
+        151,
+        145,
+        122
+      ],
+      "hex_web": "#8E9078"
+    },
+    {
+      "code": "535",
+      "name": "Ash Gray Very Light",
+      "hex": "#605F5E",
+      "rgb": [
+        96,
+        95,
+        94
+      ],
+      "hex_web": "#636458"
+    },
+    {
+      "code": "3033",
+      "name": "Mocha Brown Very Light",
+      "hex": "#E3D4BD",
+      "rgb": [
+        227,
+        212,
+        189
+      ],
+      "hex_web": "#E3D8CC"
+    },
+    {
+      "code": "3782",
+      "name": "Mocha Brown Light",
+      "hex": "#BFA588",
+      "rgb": [
+        191,
+        165,
+        136
+      ],
+      "hex_web": "#D2BCA6"
+    },
+    {
+      "code": "3032",
+      "name": "Mocha Brown Medium",
+      "hex": "#A18D6D",
+      "rgb": [
+        161,
+        141,
+        109
+      ],
+      "hex_web": "#B39F8B"
+    },
+    {
+      "code": "3790",
+      "name": "Beige Gray Ultra Dark",
+      "hex": "#866952",
+      "rgb": [
+        134,
+        105,
+        82
+      ],
+      "hex_web": "#7F6A55"
+    },
+    {
+      "code": "3781",
+      "name": "Mocha Brown Dark",
+      "hex": "#5C4132",
+      "rgb": [
+        92,
+        65,
+        50
+      ],
+      "hex_web": "#6B5743"
+    },
+    {
+      "code": "3866",
+      "name": "Mocha Brown Ultra Very Light",
+      "hex": "#E8DBCB",
+      "rgb": [
+        232,
+        219,
+        203
+      ],
+      "hex_web": "#FAF6F0"
+    },
+    {
+      "code": "842",
+      "name": "Beige Brown Very Light",
+      "hex": "#C9AB91",
+      "rgb": [
+        201,
+        171,
+        145
+      ],
+      "hex_web": "#D1BAA1"
+    },
+    {
+      "code": "841",
+      "name": "Beige Brown Light",
+      "hex": "#A8846D",
+      "rgb": [
+        168,
+        132,
+        109
+      ],
+      "hex_web": "#B69B7E"
+    },
+    {
+      "code": "840",
+      "name": "Beige Brown Medium",
+      "hex": "#866149",
+      "rgb": [
+        134,
+        97,
+        73
+      ],
+      "hex_web": "#9A7C5C"
+    },
+    {
+      "code": "839",
+      "name": "Beige Brown Dark",
+      "hex": "#513426",
+      "rgb": [
+        81,
+        52,
+        38
+      ],
+      "hex_web": "#675541"
+    },
+    {
+      "code": "838",
+      "name": "Beige Brown Very Dark",
+      "hex": "#3D261F",
+      "rgb": [
+        61,
+        38,
+        31
+      ],
+      "hex_web": "#594937"
+    },
+    {
+      "code": "3072",
+      "name": "Beaver Gray Very Light",
+      "hex": "#DCDDD8",
+      "rgb": [
+        220,
+        221,
+        216
+      ],
+      "hex_web": "#E6E8E8"
+    },
+    {
+      "code": "648",
+      "name": "Beaver Gray Light",
+      "hex": "#C4BAAE",
+      "rgb": [
+        196,
+        186,
+        174
+      ],
+      "hex_web": "#BCB4AC"
+    },
+    {
+      "code": "647",
+      "name": "Beaver Gray Medium",
+      "hex": "#ACA898",
+      "rgb": [
+        172,
+        168,
+        152
+      ],
+      "hex_web": "#B0A69C"
+    },
+    {
+      "code": "646",
+      "name": "Beaver Gray Dark",
+      "hex": "#928575",
+      "rgb": [
+        146,
+        133,
+        117
+      ],
+      "hex_web": "#877D73"
+    },
+    {
+      "code": "645",
+      "name": "Beaver Gray Very Dark",
+      "hex": "#6F645D",
+      "rgb": [
+        111,
+        100,
+        93
+      ],
+      "hex_web": "#6E655C"
+    },
+    {
+      "code": "844",
+      "name": "Beaver Gray Ultra Dark",
+      "hex": "#463E3D",
+      "rgb": [
+        70,
+        62,
+        61
+      ],
+      "hex_web": "#484848"
+    },
+    {
+      "code": "762",
+      "name": "Pearl Gray Very Light",
+      "hex": "#DEE1DF",
+      "rgb": [
+        222,
+        225,
+        223
+      ],
+      "hex_web": "#ECECEC"
+    },
+    {
+      "code": "415",
+      "name": "Pearl Gray",
+      "hex": "#C1BEC9",
+      "rgb": [
+        193,
+        190,
+        201
+      ],
+      "hex_web": "#D3D3D6"
+    },
+    {
+      "code": "318",
+      "name": "Steel Gray Light",
+      "hex": "#9F99AA",
+      "rgb": [
+        159,
+        153,
+        170
+      ],
+      "hex_web": "#ABABAB"
+    },
+    {
+      "code": "414",
+      "name": "Steel Gray Dark",
+      "hex": "#7D7988",
+      "rgb": [
+        125,
+        121,
+        136
+      ],
+      "hex_web": "#8C8C8C"
+    },
+    {
+      "code": "168",
+      "name": "Pewter Very Light",
+      "hex": "#CBD0D2",
+      "rgb": [
+        203,
+        208,
+        210
+      ],
+      "hex_web": "#D1D1D1"
+    },
+    {
+      "code": "169",
+      "name": "Pewter Light",
+      "hex": "#A1A5A6",
+      "rgb": [
+        161,
+        165,
+        166
+      ],
+      "hex_web": "#848484"
+    },
+    {
+      "code": "317",
+      "name": "Pewter Gray",
+      "hex": "#686675",
+      "rgb": [
+        104,
+        102,
+        117
+      ],
+      "hex_web": "#6C6C6C"
+    },
+    {
+      "code": "413",
+      "name": "Pewter Gray Dark",
+      "hex": "#56575D",
+      "rgb": [
+        86,
+        87,
+        93
+      ],
+      "hex_web": "#565656"
+    },
+    {
+      "code": "3799",
+      "name": "Pewter Gray Very Dark",
+      "hex": "#3F3D41",
+      "rgb": [
+        63,
+        61,
+        65
+      ],
+      "hex_web": "#424242"
+    },
+    {
+      "code": "310",
+      "name": "Black",
+      "hex": "#17161A",
+      "rgb": [
+        23,
+        22,
+        26
+      ],
+      "hex_web": "#000000"
+    },
+    {
+      "code": "01",
+      "name": "White Tin",
+      "hex": "#D9D8D6",
+      "rgb": [
+        217,
+        216,
+        214
+      ],
+      "hex_web": "#E3E3E6"
+    },
+    {
+      "code": "02",
+      "name": "Tin",
+      "hex": "#CBCCCB",
+      "rgb": [
+        203,
+        204,
+        203
+      ],
+      "hex_web": "#D7D7D8"
+    },
+    {
+      "code": "03",
+      "name": "Tin Medium",
+      "hex": "#ACACAF",
+      "rgb": [
+        172,
+        172,
+        175
+      ],
+      "hex_web": "#B8B8BB"
+    },
+    {
+      "code": "04",
+      "name": "Tin Dark",
+      "hex": "#938D8F",
+      "rgb": [
+        147,
+        141,
+        143
+      ],
+      "hex_web": "#AEAEB1"
+    },
+    {
+      "code": "05",
+      "name": "Driftwood Light",
+      "hex": "#D4C2B6",
+      "rgb": [
+        212,
+        194,
+        182
+      ],
+      "hex_web": "#E3CCBE"
+    },
+    {
+      "code": "06",
+      "name": "Driftwood Medium Light",
+      "hex": "#C7B3A5",
+      "rgb": [
+        199,
+        179,
+        165
+      ],
+      "hex_web": "#DCC6B8"
+    },
+    {
+      "code": "07",
+      "name": "Driftwood",
+      "hex": "#A08879",
+      "rgb": [
+        160,
+        136,
+        121
+      ],
+      "hex_web": "#8F7B6E"
+    },
+    {
+      "code": "08",
+      "name": "Driftwood Dark",
+      "hex": "#654D41",
+      "rgb": [
+        101,
+        77,
+        65
+      ],
+      "hex_web": "#6A5046"
+    },
+    {
+      "code": "09",
+      "name": "Cocoa Very Dark",
+      "hex": "#503738",
+      "rgb": [
+        80,
+        55,
+        56
+      ],
+      "hex_web": "#55200E"
+    },
+    {
+      "code": "10",
+      "name": "Tender Green Very Light",
+      "hex": "#E7DEB8",
+      "rgb": [
+        231,
+        222,
+        184
+      ],
+      "hex_web": "#EDFED9"
+    },
+    {
+      "code": "11",
+      "name": "Tender Green Light",
+      "hex": "#EBDC7D",
+      "rgb": [
+        235,
+        220,
+        125
+      ],
+      "hex_web": "#E2EDB5"
+    },
+    {
+      "code": "12",
+      "name": "Tender Green",
+      "hex": "#E0D261",
+      "rgb": [
+        224,
+        210,
+        97
+      ],
+      "hex_web": "#CDD99A"
+    },
+    {
+      "code": "13",
+      "name": "Nile Green Medium Light",
+      "hex": "#B7C99E",
+      "rgb": [
+        183,
+        201,
+        158
+      ],
+      "hex_web": "#BFF6E0"
+    },
+    {
+      "code": "14",
+      "name": "Apple Green Pale",
+      "hex": "#CED18E",
+      "rgb": [
+        206,
+        209,
+        142
+      ],
+      "hex_web": "#D0FBB2"
+    },
+    {
+      "code": "15",
+      "name": "Apple Green",
+      "hex": "#C3C57C",
+      "rgb": [
+        195,
+        197,
+        124
+      ],
+      "hex_web": "#D1EDA4"
+    },
+    {
+      "code": "16",
+      "name": "Chartreuse Light",
+      "hex": "#B5BA56",
+      "rgb": [
+        181,
+        186,
+        86
+      ],
+      "hex_web": "#C9C258"
+    },
+    {
+      "code": "17",
+      "name": "Yellow Plum Light",
+      "hex": "#F0D065",
+      "rgb": [
+        240,
+        208,
+        101
+      ],
+      "hex_web": "#E5E272"
+    },
+    {
+      "code": "18",
+      "name": "Yellow Plum",
+      "hex": "#E7C44D",
+      "rgb": [
+        231,
+        196,
+        77
+      ],
+      "hex_web": "#D9D56D"
+    },
+    {
+      "code": "19",
+      "name": "Autumn Gold medium Light",
+      "hex": "#FFD07C",
+      "rgb": [
+        255,
+        208,
+        124
+      ],
+      "hex_web": "#F7C95F"
+    },
+    {
+      "code": "20",
+      "name": "Shrimp",
+      "hex": "#EEA986",
+      "rgb": [
+        238,
+        169,
+        134
+      ],
+      "hex_web": "#F7AF93"
+    },
+    {
+      "code": "21",
+      "name": "Alizarin Light",
+      "hex": "#B15342",
+      "rgb": [
+        177,
+        83,
+        66
+      ],
+      "hex_web": "#D79982"
+    },
+    {
+      "code": "22",
+      "name": "Alizarin",
+      "hex": "#7E221F",
+      "rgb": [
+        126,
+        34,
+        31
+      ],
+      "hex_web": "#BC604E"
+    },
+    {
+      "code": "23",
+      "name": "Apple Blossom",
+      "hex": "#EAE1DC",
+      "rgb": [
+        234,
+        225,
+        220
+      ],
+      "hex_web": "#EDE2ED"
+    },
+    {
+      "code": "24",
+      "name": "White Lavender",
+      "hex": "#E5DBDF",
+      "rgb": [
+        229,
+        219,
+        223
+      ],
+      "hex_web": "#E0D7EE"
+    },
+    {
+      "code": "25",
+      "name": "Lavender Ultra Light",
+      "hex": "#D2CDD4",
+      "rgb": [
+        210,
+        205,
+        212
+      ],
+      "hex_web": "#DAD2E9"
+    },
+    {
+      "code": "26",
+      "name": "Lavender Pale",
+      "hex": "#C6C2D3",
+      "rgb": [
+        198,
+        194,
+        211
+      ],
+      "hex_web": "#D7CAE6"
+    },
+    {
+      "code": "27",
+      "name": "White Violet",
+      "hex": "#D5CFCF",
+      "rgb": [
+        213,
+        207,
+        207
+      ],
+      "hex_web": "#F0EEF9"
+    },
+    {
+      "code": "28",
+      "name": "Eggplant Medium Light",
+      "hex": "#706574",
+      "rgb": [
+        112,
+        101,
+        116
+      ],
+      "hex_web": "#9086A9"
+    },
+    {
+      "code": "29",
+      "name": "Eggplant",
+      "hex": "#402C42",
+      "rgb": [
+        64,
+        44,
+        66
+      ],
+      "hex_web": "#674076"
+    },
+    {
+      "code": "30",
+      "name": "Blueberry Medium Light",
+      "hex": "#746587",
+      "rgb": [
+        116,
+        101,
+        135
+      ],
+      "hex_web": "#7D77A5"
+    },
+    {
+      "code": "31",
+      "name": "Blueberry",
+      "hex": "#4A3E61",
+      "rgb": [
+        74,
+        62,
+        97
+      ],
+      "hex_web": "#50518D"
+    },
+    {
+      "code": "32",
+      "name": "Blueberry Dark",
+      "hex": "#3D3155",
+      "rgb": [
+        61,
+        49,
+        85
+      ],
+      "hex_web": "#4D2E8A"
+    },
+    {
+      "code": "33",
+      "name": "Fuschia",
+      "hex": "#84528C",
+      "rgb": [
+        132,
+        82,
+        140
+      ],
+      "hex_web": "#9C599E"
+    },
+    {
+      "code": "34",
+      "name": "Fuschia Dark",
+      "hex": "#6C2E62",
+      "rgb": [
+        108,
+        46,
+        98
+      ],
+      "hex_web": "#7D3064"
+    },
+    {
+      "code": "35",
+      "name": "Fuschia Very Dark",
+      "hex": "#501C43",
+      "rgb": [
+        80,
+        28,
+        67
+      ],
+      "hex_web": "#46052D"
+    }
   ]
 }
