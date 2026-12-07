@@ -8,13 +8,43 @@ paths after that prefix (/health, /api/projects, ...). Step by step:
   3. thread palettes.
 The AI and learning routes stay off on the web (the desktop app keeps them)."""
 
-from flask import jsonify
+from flask import jsonify, request
 
 PREFIX = "/api/needlepoint"
 VERSION = "web-1"
 
 
 def register_routes(app, *, login_required):
+
+    @app.route(f"{PREFIX}/ai-logo", methods=["POST"])
+    @login_required
+    def needlepoint_ai_logo():
+        """Logo to needlepoint: 3 AI drafts, each snapped to the stitch grid and to DMC threads."""
+        import needlepoint_ai
+        f = request.files.get("file")
+        if not f:
+            return jsonify({"error": "Add a logo first."}), 400
+        raw = f.read()
+        if len(raw) > 15 * 1024 * 1024:
+            return jsonify({"error": "That logo file is too big."}), 400
+        product = (request.form.get("product") or "belt").strip()
+        try:
+            rows = int(request.form.get("rows") or 0) or None
+        except ValueError:
+            rows = None
+        try:
+            return jsonify(needlepoint_ai.make_drafts(raw, product, rows))
+        except needlepoint_ai.NeedlepointAIError as e:
+            return jsonify({"error": str(e)}), 502
+        except Exception:
+            app.logger.exception("Needlepoint AI logo failed")
+            return jsonify({"error": "Something went wrong making the drafts. Try again."}), 500
+
+    @app.route(f"{PREFIX}/ai-logo/status", methods=["GET"])
+    @login_required
+    def needlepoint_ai_logo_status():
+        import needlepoint_ai
+        return jsonify({"ready": bool(needlepoint_ai.api_key())})
 
     @app.route(f"{PREFIX}/health", methods=["GET"])
     def needlepoint_health():
