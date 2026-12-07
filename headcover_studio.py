@@ -1245,3 +1245,11 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] save sheet failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
+
+    # ---- Needlepoint logo library: every logo from every saved Needlepoint Studio design, by customer ----
+    try:
+        import needlepoint_library
+        needlepoint_library.register(app, login_required=login_required, get_drive=get_drive, folder_id=_folder_id,
+                                     download=_download, logger=logger, needlepoint_folder=NEEDLEPOINT_FOLDER)
+    except Exception:   # pragma: no cover
+        logger.exception("[headcover-studio] needlepoint logo library failed to load")
