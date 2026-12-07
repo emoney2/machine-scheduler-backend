@@ -703,6 +703,16 @@ class DesignPageTests(unittest.TestCase):
         self.assertEqual(set(od), {"D2001", "D2002"})
         self.assertEqual(od["D2001"]["opens"], 2)
         self.assertEqual(od["D2001"]["opensSinceSaved"], 2)
+        self.assertIsNone(od["D2001"]["remind"])                      # opened today: no nudge yet
+        # the two reminder drafts, and sending one (personal greeting, logged so it isn't due again for a week)
+        dr = p.reminder_draft(m["club_id"], "D2001", "unopened")
+        self.assertIn("{first}", dr["body"]); self.assertTrue(dr["people"])
+        self.assertIn("favorites", p.reminder_draft(m["club_id"], "D2001", "quiet")["subject"])
+        n0 = len(out.sent)
+        r = p.send_reminder(m["club_id"], "D2001", "unopened", [x["id"] for x in dr["people"]], dr["subject"], dr["body"])
+        self.assertEqual(len(out.sent) - n0, len(r["sent"]))
+        self.assertNotIn("{first}", out.sent[-1]["html"])
+        self.assertTrue([a for a in p.s.find("portal_alerts") if a["kind"] == "design_reminder"])
         self.assertEqual(od["D2002"]["club"]["name"], "Brand New Club")   # added on its own
         self.assertIsNone(p.studio_company_sent("Test"))
         t = od["D2002"]["thumbUrl"].split("t=")[1]

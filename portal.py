@@ -1244,6 +1244,86 @@ class Portal:
             out.append({"number": d["number"], "club": d.get("club", ""), "updated": d.get("updated")})
         return out
 
+    REMIND_DAYS = 7
+
+    def _reminder_due(self, club, d, status, opened, reminders) -> dict:
+        """A nudge for a design they haven't answered: 'unopened' when nobody has opened it a week after it was sent,
+        'quiet' when it was opened but not in the last week. Never once they've answered (approved, changes)."""
+        if not club or status not in ("waiting", "updated"):
+            return {"remind": None, "lastReminded": None}
+        mine = sorted([r for r in reminders if r.get("club_id") == club["id"] and (r.get("payload") or {}).get("designNo") == d["number"]],
+                      key=lambda r: r.get("created_at") or "")
+        last_rem = mine[-1].get("created_at") if mine else None
+        week = now() - _dt.timedelta(days=self.REMIND_DAYS)
+        since = lambda t: parse_iso(t) if t else None
+        sent, last_open = since(d.get("updated")), since(opened[-1].get("created_at")) if opened else None
+        kind = None
+        if not opened and sent and sent <= week:
+            kind = "unopened"
+        elif opened and last_open and last_open <= week:
+            kind = "quiet"
+        if kind and last_rem and (since(last_rem) or now()) > week:
+            kind = None   # reminded in the last week: wait before another
+        return {"remind": kind, "lastReminded": last_rem}
+
+    def reminder_draft(self, club_id, design_no, kind) -> dict:
+        """The two reminder emails, ready for Justin to edit before they go. {first} becomes each person's first name."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        name = club.get("name") or "your club"
+        people = [r for r in self._club_people(club) if not self._is_jr(r)]
+        seen = lambda r: (r.get("last_seen_at") or r.get("last_login_at") or "", r.get("created_at") or "")
+        pick = {max(people, key=seen)["id"]} if people else set()
+        if kind == "quiet":
+            subject = f"Any favorites in your {name} designs?"
+            body = (f"Hi {{first}},\n\nThanks for taking a look at the headcover designs we put together for {name}. "
+                    "Have you had a chance to pick your favorites?\n\n"
+                    "In your portal you can mark each design as love it or change it. If something isn't quite right, "
+                    "a quick note on that design is all we need, and we'll send back a new version. When you're ready, "
+                    "pick your quantities and approve it right there.\n\n"
+                    "If you have a date you need them by, let me know and we'll plan around it.")
+        else:
+            subject = f"Your {name} headcover designs are ready to see"
+            body = (f"Hi {{first}},\n\nI wanted to make sure you saw the new headcover designs we put together for {name}. "
+                    "They're waiting in your JR & Co. Client Portal, where you can see each one in 3D on every product.\n\n"
+                    "To get in, go to jrclientportal.com and enter this email address. We'll send you a sign in code "
+                    "from info@jrcogolf.com, so there's no password to remember.\n\n"
+                    "Happy to walk through them on a quick call if that's easier.")
+        return {"club": {"id": club["id"], "name": name}, "kind": "quiet" if kind == "quiet" else "unopened",
+                "subject": subject, "body": body,
+                "people": [{"id": r["id"], "email": r["email"], "checked": r["id"] in pick,
+                            "name": f"{r.get('first_name') or ''} {r.get('last_name') or ''}".strip(),
+                            "signedIn": bool(r.get("last_login_at"))} for r in people]}
+
+    def send_reminder(self, club_id, design_no, kind, member_ids, subject, body, sample=False) -> dict:
+        """Send the reminder (as Justin edited it) to each ticked person, from the portal, signed by Justin.
+        sample: only to Justin, nothing logged."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        subject, body = clean(subject, 200), str(body or "").strip()[:5000]
+        if not subject or not body:
+            raise PortalError("Write a subject and a message first.")
+        people = [r for r in self._club_people(club) if r["id"] in set(member_ids or []) and not self._is_jr(r)]
+        if not people and not sample:
+            raise PortalError("Tick at least one person to email.")
+        def one(to, first):
+            text = body.replace("{first}", first or "there")
+            inner = "".join(para(html.escape(x).replace("\n", "<br>")) for x in text.split("\n\n") if x.strip())
+            inner += button(self.portal_url, "See your designs")
+            inner += para("Thanks,<br>Justin Eckard<br>JR &amp; Co.")
+            self.mail(to, subject, "Your designs", inner, f"{text}\n\nSee your designs: {self.portal_url}\n\nThanks,\nJustin Eckard\nJR & Co.")
+        if sample:
+            one(self.admin_email, (people[0].get("first_name") if people else "") or "Justin")
+            return {"sent": [self.admin_email]}
+        for r in people:
+            one(r["email"], (r.get("first_name") or "").strip())
+        design_no = clean(design_no, 20)
+        self.s.insert("portal_alerts", {"kind": "design_reminder", "club_id": club["id"], "member_id": None, "status": "done",
+                                        "payload": {"designNo": design_no, "kind": kind, "to": [r["email"] for r in people]}})
+        return {"sent": [r["email"] for r in people]}
+
     def admin_open_designs(self) -> dict:
         """Every design sent from the Studio that hasn't been ordered yet, newest first: which club it's
         matched to in the portal (or none yet), where it stands, and how often they've opened it."""
@@ -1253,6 +1333,7 @@ class Portal:
         names = [(c, tuple(self._studio_names(c))) for c in clubs]
         people = {m["id"]: m for m in self.s.find("portal_members")}
         reviews, views = self.s.find("portal_design_reviews"), self._customer_views(self.s.find("portal_design_views"), people)
+        reminders = [r for r in self.s.find("portal_alerts") if r.get("kind") == "design_reminder"]
         out = []
         for d in self.studio.sessions():
             if d.get("orders"):
@@ -1283,6 +1364,7 @@ class Portal:
                 "lastOpened": opened[-1].get("created_at") if opened else None,
                 # opened since Justin last saved it (the version they're looking at now)
                 "opensSinceSaved": len([v for v in opened if v.get("version") == d["updated"]]),
+                **self._reminder_due(club, d, status, opened, reminders),
                 "lastBy": f"{by.get('first_name') or ''} {by.get('last_name') or ''}".strip() or None,
                 "thumbUrl": (self._pic_url(d["thumbId"], f"{self.api_url}/api/portal/admin-thumb/{d['thumbId']}"
                                            f"?t={self.pic_ser.dumps({'a': d['thumbId']})}") if d.get("thumbId") else None),
@@ -2812,6 +2894,20 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_design_recipients():
         return ok(portal.design_recipients(request.args.get("club", ""), request.args.get("alert") or None))
+
+    @bp.route("/api/portal/admin/reminder-draft", methods=["GET"])
+    @login_required
+    @handle
+    def admin_reminder_draft():
+        return ok(portal.reminder_draft(request.args.get("clubId"), request.args.get("designNo"), request.args.get("kind")))
+
+    @bp.route("/api/portal/admin/send-reminder", methods=["POST"])
+    @login_required
+    @handle
+    def admin_send_reminder():
+        b = body()
+        return ok(portal.send_reminder(b.get("clubId"), b.get("designNo"), b.get("kind"), b.get("memberIds"),
+                                       b.get("subject"), b.get("body"), sample=bool(b.get("sample"))))
 
     @bp.route("/api/portal/admin/notify-designs", methods=["POST"])
     @login_required
