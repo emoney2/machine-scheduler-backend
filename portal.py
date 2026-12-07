@@ -1031,12 +1031,20 @@ class Portal:
         items = [x for x in p.get("items") or [] if isinstance(x, dict)]
         lines = [x for x in items if x.get("reaction") == "love" and (x.get("qty") or 0) > 0]
         m = self.s.get("portal_members", id=a.get("member_id")) if a.get("member_id") else None
+        pics = {}   # the 3D picture the customer approved, per design and product: the record of what it looks like
+        try:
+            for pg in (self._design_pages(club, d) if d else []):
+                for x in pg.get("products") or []:
+                    pics[(pg["letter"], x["product"])] = x.get("url")
+        except Exception:
+            log.exception("[portal] approval pictures")
         return {
             "alertId": a["id"], "status": a.get("status"), "designNo": number,
             "club": club.get("name") or "", "studioClub": (d or {}).get("club") or club.get("studio_name") or club.get("name") or "",
             "company": club.get("directory_company") or club.get("name") or "",
             "lines": [{"letter": x.get("letter") or "", "design": x.get("design") or "", "product": x.get("product") or "",
-                       "qty": x.get("qty") or 0, "note": x.get("note") or ""} for x in lines],
+                       "qty": x.get("qty") or 0, "note": x.get("note") or "",
+                       "picUrl": pics.get((x.get("letter") or "", x.get("product") or ""))} for x in lines],
             # products they want changed first: listed, not ordered
             "notOrdered": [{"letter": x.get("letter") or "", "design": x.get("design") or "", "product": x.get("product") or "",
                             "reaction": x.get("reaction"), "note": x.get("note") or ""}
