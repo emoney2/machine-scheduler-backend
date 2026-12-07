@@ -75,6 +75,10 @@ def prepare_logo(raw: bytes) -> tuple[bytes, float]:
 
 def grid_size(product: str, aspect: float, rows: int | None = None) -> tuple[int, int]:
     """(rows, cols) of the blank chart for this product."""
+    if product == "headcover":   # a needlepoint logo sewn on a headcover: 38 stitches wide (2"), as tall as it needs
+        cols = 38
+        r = int(round(cols / max(aspect, 0.25)))
+        return max(10, min(90, r)), cols
     if product == "key-fob":
         cols = 17
         r = int(round(cols / max(aspect, 0.2))) + 2
@@ -100,13 +104,13 @@ def blank_chart(rows: int, cols: int):
 
 
 def prompt_for(rows: int, cols: int, product: str) -> str:
-    what = "key fob" if product == "key-fob" else "belt"
+    what = {"key-fob": "key fob", "headcover": "needlepoint logo sewn onto a golf headcover (the logo only, no background patch)"}.get(product, "belt")
     return (
         f"Image 1 is a golf club logo. Image 2 is a blank needlepoint chart: a grid of exactly {cols} columns by "
         f"{rows} rows of squares. Chart the logo onto this grid the way a needlepoint designer charts a {what}: "
         "fill whole squares only, one flat color per square, keep the grid lines and the grid size exactly as given, "
         "do not add or remove rows or columns, and leave unused squares white. "
-        f"Make the logo as large as the grid allows. Use the logo's own colors, at most {MAX_COLORS - 1} of them. "
+        f"Make the logo as large as the grid allows, filling the full width. Use the logo's own colors, at most {MAX_COLORS - 1} of them. "
         "Make it bold and readable at this small size: solid shapes, strokes one or two squares thick and always "
         "connected, smooth stepped curves, simplify tiny details to a few squares, and drop thin outer rings or "
         "badges around the logo. Keep any letters clearly readable."
@@ -238,7 +242,7 @@ def to_dmc(grid, chart):
 
 
 def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None, chart=None) -> dict:
-    product = "key-fob" if product == "key-fob" else "belt"
+    product = product if product in ("key-fob", "headcover") else "belt"
     logo_png, aspect = prepare_logo(raw_logo)
     r, c = grid_size(product, aspect, rows)
     chart_png, geo = blank_chart(r, c)

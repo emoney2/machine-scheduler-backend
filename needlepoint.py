@@ -40,6 +40,13 @@ def register_routes(app, *, login_required):
             app.logger.exception("Needlepoint AI logo failed")
             return jsonify({"error": "Something went wrong making the drafts. Try again."}), 500
 
+    @app.route(f"{PREFIX}/dmc", methods=["GET"])
+    @login_required
+    def needlepoint_dmc_chart():
+        """Every DMC thread with the colors measured from JR & Co.'s own card, for thread pickers."""
+        from dmc_colors import load_dmc_chart
+        return jsonify({"threads": [{"code": c["code"], "name": c["name"], "hex": c["hex"]} for c in load_dmc_chart()]})
+
     @app.route(f"{PREFIX}/ai-logo/status", methods=["GET"])
     @login_required
     def needlepoint_ai_logo_status():
