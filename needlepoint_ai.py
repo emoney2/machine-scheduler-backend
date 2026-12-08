@@ -184,6 +184,25 @@ def read_chart(png: bytes, geo: dict, coverage: float = 0.4):
     return grid
 
 
+def drop_background(grid, tol: float = 16.0):
+    """The AI sometimes tints the empty squares (cream paper, grey, the belt colour) instead of leaving them white,
+    so every square reads as a stitch and the logo comes back as one solid block. The outer ring is meant to be
+    empty: if most of it is one colour, clear that colour."""
+    h, w = len(grid), len(grid[0]) if grid else 0
+    if h < 3 or w < 3:
+        return grid
+    ring = [(y, x) for y in range(h) for x in range(w) if y in (0, h - 1) or x in (0, w - 1)]
+    filled = [grid[y][x] for y, x in ring if grid[y][x]]
+    if len(filled) < len(ring) * 0.5:
+        return grid
+    labs = [_lab(c) for c in filled]
+    best = max(labs, key=lambda a: sum(1 for b in labs if _dist(a, b) < tol))
+    if sum(1 for b in labs if _dist(best, b) < tol) < len(ring) * 0.5:
+        return grid
+    # the tint is "unused square", so it goes everywhere (the counters inside letters too), not just round the edge
+    return [[None if (c and _dist(_lab(c), best) < tol) else c for c in row] for row in grid]
+
+
 def to_dmc(grid, chart):
     """Merge the draft's colors to a few, match each to DMC; returns (cells, palette) trimmed to the logo."""
     counts = Counter(c for row in grid for c in row if c)
@@ -257,7 +276,7 @@ def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None,
     options = []
     for png in images:
         try:
-            got = to_dmc(read_chart(png, geo), chart)
+            got = to_dmc(drop_background(read_chart(png, geo)), chart)
         except Exception:
             logger.exception("[needlepoint-ai] couldn't read a draft")
             got = None
