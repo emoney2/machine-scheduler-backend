@@ -110,7 +110,8 @@ def prompt_for(rows: int, cols: int, product: str) -> str:
         f"{rows} rows of squares. Chart the logo onto this grid the way a needlepoint designer charts a {what}: "
         "fill whole squares only, one flat color per square, keep the grid lines and the grid size exactly as given, "
         "do not add or remove rows or columns, and leave unused squares white. "
-        f"Make the logo as large as the grid allows, filling the full width. Use the logo's own colors, at most {MAX_COLORS - 1} of them. "
+        "Leave the outermost ring of squares white so the whole logo is inside the grid, nothing cut off at any edge, "
+        f"and make the logo as large as it can be inside that border. Use the logo's own colors, at most {MAX_COLORS - 1} of them. "
         "Make it bold and readable at this small size: solid shapes, strokes one or two squares thick and always "
         "connected, smooth stepped curves, simplify tiny details to a few squares, and drop thin outer rings or "
         "badges around the logo. Keep any letters clearly readable."
@@ -245,9 +246,9 @@ def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None,
     product = product if product in ("key-fob", "headcover") else "belt"
     logo_png, aspect = prepare_logo(raw_logo)
     r, c = grid_size(product, aspect, rows)
-    chart_png, geo = blank_chart(r, c)
+    chart_png, geo = blank_chart(r + 2, c + 2)   # a spare square all round: a logo that runs to the edge isn't cut off
     size = f"{geo['w']}x{geo['h']}"
-    images = ask_ai(logo_png, chart_png, prompt_for(r, c, product), size)
+    images = ask_ai(logo_png, chart_png, prompt_for(r + 2, c + 2, product), size)
     if chart is None:
         from dmc_colors import load_dmc_chart
         chart = load_dmc_chart()
