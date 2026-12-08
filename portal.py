@@ -379,6 +379,40 @@ def smtp_send(to_email: str, subject: str, html_body: str, text_body: str) -> bo
         return False
 
 
+def portal_sender() -> str:
+    """The address portal emails actually go out from (same choice smtp_send makes)."""
+    p_user = (os.environ.get("PORTAL_SMTP_USER") or "").strip()
+    p_pw = (os.environ.get("PORTAL_SMTP_PASSWORD") or "").replace(" ", "").strip()
+    if p_user and p_pw:
+        return p_user.lower()
+    user = (os.environ.get("SMTP_USER") or "").strip()
+    return (os.environ.get("PORTAL_FROM_EMAIL") or os.environ.get("DESIGN_CONFIRMATION_FROM_EMAIL") or user).strip().lower()
+
+
+SIGNATURE_LINKS = [
+    ("www.jrcogolf.com", "https://www.jrcogolf.com"),
+    ("Instagram", "https://www.instagram.com/jrcogolf/"),
+    ("Book PGA Show Appointment",
+     "https://apptbook.onrender.com/?event=36de4ba4-8af1-47d5-82fa-a2fe15db20a2&ref=9fe40494d07e4664ab6a7e9eff04703a"),
+    ("JR & Co. Catalog", "https://jrcogolf.com/pages/wholesale-catalog"),
+]
+
+
+def email_signature(sender: str = None) -> dict:
+    """Sign-off that matches who it comes from: the shared info@ inbox signs as the team, Justin's own address as
+    Justin. Justin's signature links go under it either way. Returns {"text", "html"}."""
+    sender = (portal_sender() if sender is None else sender or "").lower()
+    if sender.startswith("info@"):
+        lines = ["Thanks,", "The JR & Co. Team", "678.294.5350"]
+    else:
+        lines = ["Thanks,", "Justin Eckard", "JR & Co.", "678.294.5350"]
+    text = "\n".join(lines) + "\n\n" + "\n".join(f"{label}: {url}" for label, url in SIGNATURE_LINKS)
+    links = "<br>".join(f'<a href="{html.escape(url)}" style="color:#000">{html.escape(label)}</a>'
+                        for label, url in SIGNATURE_LINKS)
+    body = "<br>".join(html.escape(x) for x in lines)
+    return {"text": text, "html": para(body) + f'<p style="line-height:1.6;margin:0 0 14px;font-size:14px">{links}</p>'}
+
+
 def email_shell(title: str, inner: str, logo_url: str = "") -> str:
     """Every portal email: black band with the white JR & Co. logo, white card, same footer."""
     logo = (f'<img src="{html.escape(logo_url)}" alt="JR &amp; Co." width="64" height="74" '
@@ -1291,13 +1325,13 @@ class Portal:
                     "from info@jrcogolf.com, so there's no password to remember.\n\n"
                     "Happy to walk through them on a quick call if that's easier.")
         return {"club": {"id": club["id"], "name": name}, "kind": "quiet" if kind == "quiet" else "unopened",
-                "subject": subject, "body": body,
+                "subject": subject, "body": body, "signature": email_signature()["text"], "from": portal_sender(),
                 "people": [{"id": r["id"], "email": r["email"], "checked": r["id"] in pick,
                             "name": f"{r.get('first_name') or ''} {r.get('last_name') or ''}".strip(),
                             "signedIn": bool(r.get("last_login_at"))} for r in people]}
 
     def send_reminder(self, club_id, design_no, kind, member_ids, subject, body, sample=False) -> dict:
-        """Send the reminder (as Justin edited it) to each ticked person, from the portal, signed by Justin.
+        """Send the reminder (as Justin edited it) to each ticked person, from the portal, signed to match the sender.
         sample: only to Justin, nothing logged."""
         club = self.s.get("portal_clubs", id=club_id)
         if not club:
@@ -1311,9 +1345,10 @@ class Portal:
         def one(to, first):
             text = body.replace("{first}", first or "there")
             inner = "".join(para(html.escape(x).replace("\n", "<br>")) for x in text.split("\n\n") if x.strip())
+            sig = email_signature()
             inner += button(self.portal_url, "See your designs")
-            inner += para("Thanks,<br>Justin Eckard<br>JR &amp; Co.")
-            self.mail(to, subject, "Your designs", inner, f"{text}\n\nSee your designs: {self.portal_url}\n\nThanks,\nJustin Eckard\nJR & Co.")
+            inner += sig["html"]
+            self.mail(to, subject, "Your designs", inner, f"{text}\n\nSee your designs: {self.portal_url}\n\n{sig['text']}")
         if sample:
             one(self.admin_email, (people[0].get("first_name") if people else "") or "Justin")
             return {"sent": [self.admin_email]}

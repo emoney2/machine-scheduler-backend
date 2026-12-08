@@ -712,6 +712,10 @@ class DesignPageTests(unittest.TestCase):
         r = p.send_reminder(m["club_id"], "D2001", "unopened", [x["id"] for x in dr["people"]], dr["subject"], dr["body"])
         self.assertEqual(len(out.sent) - n0, len(r["sent"]))
         self.assertNotIn("{first}", out.sent[-1]["html"])
+        self.assertIn("Book PGA Show Appointment", out.sent[-1]["html"])   # signature links under the sign-off
+        self.assertIn("signature", dr)
+        self.assertIn("The JR & Co. Team", P.email_signature("info@jrcogolf.com")["text"])
+        self.assertIn("Justin Eckard", P.email_signature("justin.eckard@jrcogolf.com")["text"])
         self.assertTrue([a for a in p.s.find("portal_alerts") if a["kind"] == "design_reminder"])
         self.assertEqual(od["D2002"]["club"]["name"], "Brand New Club")   # added on its own
         self.assertIsNone(p.studio_company_sent("Test"))
