@@ -33,7 +33,8 @@
         192,
         185
       ],
-      "hex_web": "#FFE2E2"
+      "hex_web": "#FFE2E2",
+      "hex_measured": "#E2C0B9"
     },
     {
       "code": "761",
@@ -44,7 +45,8 @@
         171,
         166
       ],
-      "hex_web": "#FFC9C9"
+      "hex_web": "#FFC9C9",
+      "hex_measured": "#DAABA6"
     },
     {
       "code": "760",
@@ -55,7 +57,8 @@
         125,
         125
       ],
-      "hex_web": "#F5ADAD"
+      "hex_web": "#F5ADAD",
+      "hex_measured": "#C17D7D"
     },
     {
       "code": "3712",
@@ -66,7 +69,8 @@
         99,
         97
       ],
-      "hex_web": "#F18787"
+      "hex_web": "#F18787",
+      "hex_measured": "#AF6361"
     },
     {
       "code": "3328",
@@ -77,18 +81,20 @@
         75,
         72
       ],
-      "hex_web": "#E36D6D"
+      "hex_web": "#E36D6D",
+      "hex_measured": "#9B4B48"
     },
     {
       "code": "347",
       "name": "Salmon Very Dark",
-      "hex": "#8F3235",
+      "hex": "#903235",
       "rgb": [
-        143,
+        144,
         50,
         53
       ],
-      "hex_web": "#BF2D2D"
+      "hex_web": "#BF2D2D",
+      "hex_measured": "#8F3235"
     },
     {
       "code": "353",
@@ -99,7 +105,8 @@
         188,
         161
       ],
-      "hex_web": "#FED7CC"
+      "hex_web": "#FED7CC",
+      "hex_measured": "#E9BCA1"
     },
     {
       "code": "352",
@@ -110,7 +117,8 @@
         137,
         110
       ],
-      "hex_web": "#FD9C97"
+      "hex_web": "#FD9C97",
+      "hex_measured": "#D7896E"
     },
     {
       "code": "351",
@@ -121,7 +129,8 @@
         81,
         60
       ],
-      "hex_web": "#E96A67"
+      "hex_web": "#E96A67",
+      "hex_measured": "#B9513C"
     },
     {
       "code": "350",
@@ -132,7 +141,8 @@
         69,
         54
       ],
-      "hex_web": "#E04848"
+      "hex_web": "#E04848",
+      "hex_measured": "#B14536"
     },
     {
       "code": "349",
@@ -143,18 +153,20 @@
         53,
         55
       ],
-      "hex_web": "#D21035"
+      "hex_web": "#D21035",
+      "hex_measured": "#A93537"
     },
     {
       "code": "817",
       "name": "Coral Red Very Dark",
-      "hex": "#942626",
+      "hex": "#982325",
       "rgb": [
-        148,
-        38,
-        38
+        152,
+        35,
+        37
       ],
-      "hex_web": "#BB051F"
+      "hex_web": "#BB051F",
+      "hex_measured": "#942626"
     },
     {
       "code": "3708",
@@ -165,7 +177,8 @@
         163,
         170
       ],
-      "hex_web": "#FFCBD5"
+      "hex_web": "#FFCBD5",
+      "hex_measured": "#EFA3AA"
     },
     {
       "code": "3706",
@@ -176,7 +189,8 @@
         135,
         138
       ],
-      "hex_web": "#FFADBC"
+      "hex_web": "#FFADBC",
+      "hex_measured": "#E7878A"
     },
     {
       "code": "3705",
@@ -187,7 +201,8 @@
         86,
         76
       ],
-      "hex_web": "#FF7992"
+      "hex_web": "#FF7992",
+      "hex_measured": "#CF564C"
     },
     {
       "code": "3801",
@@ -198,84 +213,92 @@
         51,
         47
       ],
-      "hex_web": "#E74967"
+      "hex_web": "#E74967",
+      "hex_measured": "#A4332F"
     },
     {
       "code": "666",
       "name": "Bright Red",
-      "hex": "#952220",
+      "hex": "#9E2124",
       "rgb": [
-        149,
-        34,
-        32
+        158,
+        33,
+        36
       ],
-      "hex_web": "#E31D42"
+      "hex_web": "#E31D42",
+      "hex_measured": "#952220"
     },
     {
       "code": "321",
       "name": "Red",
-      "hex": "#7F1A26",
+      "hex": "#A12230",
       "rgb": [
-        127,
-        26,
-        38
+        161,
+        34,
+        48
       ],
-      "hex_web": "#C72B3B"
+      "hex_web": "#C72B3B",
+      "hex_measured": "#7F1A26"
     },
     {
       "code": "304",
       "name": "Red Medium",
-      "hex": "#812335",
+      "hex": "#942234",
       "rgb": [
-        129,
-        35,
-        53
+        148,
+        34,
+        52
       ],
-      "hex_web": "#B71F33"
+      "hex_web": "#B71F33",
+      "hex_measured": "#812335"
     },
     {
       "code": "498",
       "name": "Red Dark",
-      "hex": "#641827",
+      "hex": "#9E142A",
       "rgb": [
-        100,
-        24,
-        39
+        158,
+        20,
+        42
       ],
-      "hex_web": "#A7132B"
+      "hex_web": "#A7132B",
+      "hex_measured": "#641827"
     },
     {
       "code": "816",
       "name": "Garnet",
-      "hex": "#651B26",
+      "hex": "#8E0E24",
       "rgb": [
-        101,
-        27,
-        38
+        142,
+        14,
+        36
       ],
-      "hex_web": "#970B23"
+      "hex_web": "#970B23",
+      "hex_measured": "#651B26"
     },
     {
       "code": "815",
       "name": "Garnet Medium",
-      "hex": "#511B28",
+      "hex": "#87071F",
       "rgb": [
-        81,
-        27,
-        40
+        135,
+        7,
+        31
       ],
-      "hex_web": "#87071F"
+      "hex_web": "#87071F",
+      "hex_measured": "#511B28"
     },
     {
       "code": "814",
       "name": "Garnet Dark",
-      "hex": "#3F1721",
+      "hex": "#7B001B",
       "rgb": [
-        63,
-        23,
-        33
+        123,
+        0,
+        27
       ],
-      "hex_web": "#7B001B"
+      "hex_web": "#7B001B",
+      "hex_measured": "#3F1721"
     },
     {
       "code": "894",
@@ -286,7 +309,8 @@
         159,
         166
       ],
-      "hex_web": "#FFB2BB"
+      "hex_web": "#FFB2BB",
+      "hex_measured": "#EE9FA6"
     },
     {
       "code": "893",
@@ -297,7 +321,8 @@
         107,
         117
       ],
-      "hex_web": "#FC90A2"
+      "hex_web": "#FC90A2",
+      "hex_measured": "#DA6B75"
     },
     {
       "code": "892",
@@ -308,7 +333,8 @@
         90,
         94
       ],
-      "hex_web": "#FF798C"
+      "hex_web": "#FF798C",
+      "hex_measured": "#D35A5E"
     },
     {
       "code": "891",
@@ -319,7 +345,8 @@
         74,
         81
       ],
-      "hex_web": "#FF5773"
+      "hex_web": "#FF5773",
+      "hex_measured": "#CE4A51"
     },
     {
       "code": "818",
@@ -330,7 +357,8 @@
         217,
         210
       ],
-      "hex_web": "#FFDFD9"
+      "hex_web": "#FFDFD9",
+      "hex_measured": "#F3D9D2"
     },
     {
       "code": "957",
@@ -341,7 +369,8 @@
         166,
         175
       ],
-      "hex_web": "#FDB5B5"
+      "hex_web": "#FDB5B5",
+      "hex_measured": "#F0A6AF"
     },
     {
       "code": "956",
@@ -352,7 +381,8 @@
         104,
         124
       ],
-      "hex_web": "#FF9191"
+      "hex_web": "#FF9191",
+      "hex_measured": "#DF687C"
     },
     {
       "code": "309",
@@ -363,7 +393,8 @@
         54,
         67
       ],
-      "hex_web": "#C12041"
+      "hex_web": "#C12041",
+      "hex_measured": "#8E3643"
     },
     {
       "code": "963",
@@ -374,7 +405,8 @@
         205,
         202
       ],
-      "hex_web": "#FFD7D7"
+      "hex_web": "#FFD7D7",
+      "hex_measured": "#F0CDCA"
     },
     {
       "code": "3716",
@@ -385,7 +417,8 @@
         166,
         173
       ],
-      "hex_web": "#FFBDBD"
+      "hex_web": "#FFBDBD",
+      "hex_measured": "#E0A6AD"
     },
     {
       "code": "962",
@@ -396,7 +429,8 @@
         124,
         135
       ],
-      "hex_web": "#E68A8A"
+      "hex_web": "#E68A8A",
+      "hex_measured": "#BF7C87"
     },
     {
       "code": "961",
@@ -407,7 +441,8 @@
         94,
         112
       ],
-      "hex_web": "#CF7373"
+      "hex_web": "#CF7373",
+      "hex_measured": "#B55E70"
     },
     {
       "code": "3833",
@@ -418,7 +453,8 @@
         105,
         112
       ],
-      "hex_web": "#EA8699"
+      "hex_web": "#EA8699",
+      "hex_measured": "#B56970"
     },
     {
       "code": "3832",
@@ -429,29 +465,32 @@
         70,
         79
       ],
-      "hex_web": "#DB556E"
+      "hex_web": "#DB556E",
+      "hex_measured": "#9D464F"
     },
     {
       "code": "3831",
       "name": "Raspberry Dark",
-      "hex": "#7A2C35",
+      "hex": "#8D2D3B",
       "rgb": [
-        122,
-        44,
-        53
+        141,
+        45,
+        59
       ],
-      "hex_web": "#B32F48"
+      "hex_web": "#B32F48",
+      "hex_measured": "#7A2C35"
     },
     {
       "code": "777",
       "name": "Raspberry Very Dark",
-      "hex": "#4C1624",
+      "hex": "#913546",
       "rgb": [
-        76,
-        22,
-        36
+        145,
+        53,
+        70
       ],
-      "hex_web": "#913546"
+      "hex_web": "#913546",
+      "hex_measured": "#4C1624"
     },
     {
       "code": "819",
@@ -462,7 +501,8 @@
         229,
         214
       ],
-      "hex_web": "#FFEEEB"
+      "hex_web": "#FFEEEB",
+      "hex_measured": "#F8E5D6"
     },
     {
       "code": "3326",
@@ -473,7 +513,8 @@
         153,
         158
       ],
-      "hex_web": "#FBADB4"
+      "hex_web": "#FBADB4",
+      "hex_measured": "#D9999E"
     },
     {
       "code": "776",
@@ -494,7 +535,8 @@
         105,
         120
       ],
-      "hex_web": "#F27688"
+      "hex_web": "#F27688",
+      "hex_measured": "#BE6978"
     },
     {
       "code": "335",
@@ -505,18 +547,20 @@
         80,
         99
       ],
-      "hex_web": "#EE546E"
+      "hex_web": "#EE546E",
+      "hex_measured": "#AF5063"
     },
     {
       "code": "326",
       "name": "Rose Very Dark",
-      "hex": "#821E36",
+      "hex": "#95293E",
       "rgb": [
-        130,
-        30,
-        54
+        149,
+        41,
+        62
       ],
-      "hex_web": "#B33B4B"
+      "hex_web": "#B33B4B",
+      "hex_measured": "#821E36"
     },
     {
       "code": "151",
@@ -527,7 +571,8 @@
         180,
         186
       ],
-      "hex_web": "#F0CED4"
+      "hex_web": "#F0CED4",
+      "hex_measured": "#E2B4BA"
     },
     {
       "code": "3354",
@@ -538,7 +583,8 @@
         150,
         157
       ],
-      "hex_web": "#E4A6AC"
+      "hex_web": "#E4A6AC",
+      "hex_measured": "#CC969D"
     },
     {
       "code": "3733",
@@ -549,7 +595,8 @@
         116,
         130
       ],
-      "hex_web": "#E8879B"
+      "hex_web": "#E8879B",
+      "hex_measured": "#BD7482"
     },
     {
       "code": "3731",
@@ -560,29 +607,32 @@
         77,
         95
       ],
-      "hex_web": "#DA6783"
+      "hex_web": "#DA6783",
+      "hex_measured": "#A44D5F"
     },
     {
       "code": "3350",
       "name": "Dusty Rose Ultra Dark",
-      "hex": "#883548",
+      "hex": "#8A3549",
       "rgb": [
-        136,
+        138,
         53,
-        72
+        73
       ],
-      "hex_web": "#BC4365"
+      "hex_web": "#BC4365",
+      "hex_measured": "#883548"
     },
     {
       "code": "150",
       "name": "Dusty Rose Ultra Very Dark",
-      "hex": "#742435",
+      "hex": "#90133F",
       "rgb": [
-        116,
-        36,
-        53
+        144,
+        19,
+        63
       ],
-      "hex_web": "#AB0249"
+      "hex_web": "#AB0249",
+      "hex_measured": "#742435"
     },
     {
       "code": "3689",
@@ -593,7 +643,8 @@
         189,
         199
       ],
-      "hex_web": "#FBBFC2"
+      "hex_web": "#FBBFC2",
+      "hex_measured": "#E4BDC7"
     },
     {
       "code": "3688",
@@ -604,7 +655,8 @@
         123,
         140
       ],
-      "hex_web": "#E7A9AC"
+      "hex_web": "#E7A9AC",
+      "hex_measured": "#BB7B8C"
     },
     {
       "code": "3687",
@@ -615,29 +667,32 @@
         88,
         105
       ],
-      "hex_web": "#C96B70"
+      "hex_web": "#C96B70",
+      "hex_measured": "#A25869"
     },
     {
       "code": "3803",
       "name": "Mauve Dark",
-      "hex": "#693042",
+      "hex": "#87314C",
       "rgb": [
-        105,
-        48,
-        66
+        135,
+        49,
+        76
       ],
-      "hex_web": "#AB3357"
+      "hex_web": "#AB3357",
+      "hex_measured": "#693042"
     },
     {
       "code": "3685",
       "name": "Mauve Very Dark",
-      "hex": "#572230",
+      "hex": "#831631",
       "rgb": [
-        87,
-        34,
-        48
+        131,
+        22,
+        49
       ],
-      "hex_web": "#881531"
+      "hex_web": "#881531",
+      "hex_measured": "#572230"
     },
     {
       "code": "605",
@@ -648,7 +703,8 @@
         183,
         192
       ],
-      "hex_web": "#FFC0CD"
+      "hex_web": "#FFC0CD",
+      "hex_measured": "#E6B7C0"
     },
     {
       "code": "604",
@@ -659,7 +715,8 @@
         160,
         174
       ],
-      "hex_web": "#FFB0BE"
+      "hex_web": "#FFB0BE",
+      "hex_measured": "#E0A0AE"
     },
     {
       "code": "603",
@@ -670,7 +727,8 @@
         138,
         158
       ],
-      "hex_web": "#FFA4BE"
+      "hex_web": "#FFA4BE",
+      "hex_measured": "#D78A9E"
     },
     {
       "code": "602",
@@ -681,7 +739,8 @@
         83,
         113
       ],
-      "hex_web": "#E24874"
+      "hex_web": "#E24874",
+      "hex_measured": "#BA5371"
     },
     {
       "code": "601",
@@ -692,7 +751,8 @@
         59,
         88
       ],
-      "hex_web": "#D1286A"
+      "hex_web": "#D1286A",
+      "hex_measured": "#A23B58"
     },
     {
       "code": "600",
@@ -703,7 +763,8 @@
         51,
         78
       ],
-      "hex_web": "#CD2F63"
+      "hex_web": "#CD2F63",
+      "hex_measured": "#9C334E"
     },
     {
       "code": "3806",
@@ -714,7 +775,8 @@
         133,
         157
       ],
-      "hex_web": "#FF8CAE"
+      "hex_web": "#FF8CAE",
+      "hex_measured": "#D3859D"
     },
     {
       "code": "3805",
@@ -725,7 +787,8 @@
         77,
         116
       ],
-      "hex_web": "#F3478B"
+      "hex_web": "#F3478B",
+      "hex_measured": "#AD4D74"
     },
     {
       "code": "3804",
@@ -736,7 +799,8 @@
         63,
         100
       ],
-      "hex_web": "#E02876"
+      "hex_web": "#E02876",
+      "hex_measured": "#A43F64"
     },
     {
       "code": "3609",
@@ -747,7 +811,8 @@
         182,
         213
       ],
-      "hex_web": "#F4AED5"
+      "hex_web": "#F4AED5",
+      "hex_measured": "#E4B6D5"
     },
     {
       "code": "3608",
@@ -758,7 +823,8 @@
         153,
         185
       ],
-      "hex_web": "#EA9CC4"
+      "hex_web": "#EA9CC4",
+      "hex_measured": "#D399B9"
     },
     {
       "code": "3607",
@@ -769,40 +835,44 @@
         83,
         141
       ],
-      "hex_web": "#C54989"
+      "hex_web": "#C54989",
+      "hex_measured": "#A6538D"
     },
     {
       "code": "718",
       "name": "Plum",
-      "hex": "#892E67",
+      "hex": "#8A2E67",
       "rgb": [
-        137,
+        138,
         46,
         103
       ],
-      "hex_web": "#9C2462"
+      "hex_web": "#9C2462",
+      "hex_measured": "#892E67"
     },
     {
       "code": "917",
       "name": "Plum Medium",
-      "hex": "#873068",
+      "hex": "#882F68",
       "rgb": [
-        135,
-        48,
+        136,
+        47,
         104
       ],
-      "hex_web": "#9B1359"
+      "hex_web": "#9B1359",
+      "hex_measured": "#873068"
     },
     {
       "code": "915",
       "name": "Plum Dark",
-      "hex": "#641D3E",
+      "hex": "#7B0742",
       "rgb": [
-        100,
-        29,
-        62
+        123,
+        7,
+        66
       ],
-      "hex_web": "#820043"
+      "hex_web": "#820043",
+      "hex_measured": "#641D3E"
     },
     {
       "code": "225",
@@ -813,7 +883,8 @@
         173,
         165
       ],
-      "hex_web": "#FFDFD5"
+      "hex_web": "#FFDFD5",
+      "hex_measured": "#D9ADA5"
     },
     {
       "code": "224",
@@ -824,7 +895,8 @@
         134,
         126
       ],
-      "hex_web": "#EBB7AF"
+      "hex_web": "#EBB7AF",
+      "hex_measured": "#BE867E"
     },
     {
       "code": "152",
@@ -835,7 +907,8 @@
         110,
         106
       ],
-      "hex_web": "#E2A099"
+      "hex_web": "#E2A099",
+      "hex_measured": "#AD6E6A"
     },
     {
       "code": "223",
@@ -846,40 +919,44 @@
         63,
         66
       ],
-      "hex_web": "#CC847C"
+      "hex_web": "#CC847C",
+      "hex_measured": "#843F42"
     },
     {
       "code": "3722",
       "name": "Shell Pink Medium",
-      "hex": "#793134",
+      "hex": "#8C4242",
       "rgb": [
-        121,
-        49,
-        52
+        140,
+        66,
+        66
       ],
-      "hex_web": "#BC6C64"
+      "hex_web": "#BC6C64",
+      "hex_measured": "#793134"
     },
     {
       "code": "3721",
       "name": "Shell Pink Dark",
-      "hex": "#621F21",
+      "hex": "#964349",
       "rgb": [
-        98,
-        31,
-        33
+        150,
+        67,
+        73
       ],
-      "hex_web": "#A14B51"
+      "hex_web": "#A14B51",
+      "hex_measured": "#621F21"
     },
     {
       "code": "221",
       "name": "Shell Pink Very Dark",
-      "hex": "#511417",
+      "hex": "#883E43",
       "rgb": [
-        81,
-        20,
-        23
+        136,
+        62,
+        67
       ],
-      "hex_web": "#883E43"
+      "hex_web": "#883E43",
+      "hex_measured": "#511417"
     },
     {
       "code": "778",
@@ -890,7 +967,8 @@
         159,
         158
       ],
-      "hex_web": "#DFB3BB"
+      "hex_web": "#DFB3BB",
+      "hex_measured": "#C29F9E"
     },
     {
       "code": "3727",
@@ -901,7 +979,8 @@
         156,
         162
       ],
-      "hex_web": "#DBA9B2"
+      "hex_web": "#DBA9B2",
+      "hex_measured": "#C19CA2"
     },
     {
       "code": "316",
@@ -912,7 +991,8 @@
         122,
         135
       ],
-      "hex_web": "#B7737F"
+      "hex_web": "#B7737F",
+      "hex_measured": "#A97A87"
     },
     {
       "code": "3726",
@@ -923,40 +1003,44 @@
         86,
         90
       ],
-      "hex_web": "#9B5B66"
+      "hex_web": "#9B5B66",
+      "hex_measured": "#86565A"
     },
     {
       "code": "315",
       "name": "Antique Mauve Medium Dark",
-      "hex": "#66393D",
+      "hex": "#703F45",
       "rgb": [
-        102,
-        57,
-        61
+        112,
+        63,
+        69
       ],
-      "hex_web": "#814952"
+      "hex_web": "#814952",
+      "hex_measured": "#66393D"
     },
     {
       "code": "3802",
       "name": "Antique Mauve Very Darkv",
-      "hex": "#5A2D35",
+      "hex": "#6A3B43",
       "rgb": [
-        90,
-        45,
-        53
+        106,
+        59,
+        67
       ],
-      "hex_web": "#714149"
+      "hex_web": "#714149",
+      "hex_measured": "#5A2D35"
     },
     {
       "code": "902",
       "name": "Garnet Very Dark",
-      "hex": "#57212A",
+      "hex": "#7F2636",
       "rgb": [
-        87,
-        33,
-        42
+        127,
+        38,
+        54
       ],
-      "hex_web": "#822637"
+      "hex_web": "#822637",
+      "hex_measured": "#57212A"
     },
     {
       "code": "3743",
@@ -967,7 +1051,8 @@
         179,
         181
       ],
-      "hex_web": "#D7CBD3"
+      "hex_web": "#D7CBD3",
+      "hex_measured": "#C2B3B5"
     },
     {
       "code": "3042",
@@ -978,7 +1063,8 @@
         147,
         153
       ],
-      "hex_web": "#B79DA7"
+      "hex_web": "#B79DA7",
+      "hex_measured": "#A99399"
     },
     {
       "code": "3041",
@@ -989,18 +1075,20 @@
         87,
         96
       ],
-      "hex_web": "#956F7C"
+      "hex_web": "#956F7C",
+      "hex_measured": "#745760"
     },
     {
       "code": "3740",
       "name": "Antique Violet Dark",
-      "hex": "#593C44",
+      "hex": "#664750",
       "rgb": [
-        89,
-        60,
-        68
+        102,
+        71,
+        80
       ],
-      "hex_web": "#785762"
+      "hex_web": "#785762",
+      "hex_measured": "#593C44"
     },
     {
       "code": "3836",
@@ -1011,7 +1099,8 @@
         133,
         153
       ],
-      "hex_web": "#BA91AA"
+      "hex_web": "#BA91AA",
+      "hex_measured": "#A48599"
     },
     {
       "code": "3835",
@@ -1022,29 +1111,32 @@
         83,
         108
       ],
-      "hex_web": "#946083"
+      "hex_web": "#946083",
+      "hex_measured": "#77536C"
     },
     {
       "code": "3834",
       "name": "Grape Dark",
-      "hex": "#573347",
+      "hex": "#673554",
       "rgb": [
-        87,
-        51,
-        71
+        103,
+        53,
+        84
       ],
-      "hex_web": "#72375D"
+      "hex_web": "#72375D",
+      "hex_measured": "#573347"
     },
     {
       "code": "154",
       "name": "Grape Very Dark",
-      "hex": "#2D1A26",
+      "hex": "#572433",
       "rgb": [
-        45,
-        26,
-        38
+        87,
+        36,
+        51
       ],
-      "hex_web": "#572433"
+      "hex_web": "#572433",
+      "hex_measured": "#2D1A26"
     },
     {
       "code": "211",
@@ -1055,7 +1147,8 @@
         191,
         214
       ],
-      "hex_web": "#E3CBE3"
+      "hex_web": "#E3CBE3",
+      "hex_measured": "#CCBFD6"
     },
     {
       "code": "210",
@@ -1066,7 +1159,8 @@
         156,
         195
       ],
-      "hex_web": "#C39FC3"
+      "hex_web": "#C39FC3",
+      "hex_measured": "#AD9CC3"
     },
     {
       "code": "209",
@@ -1077,7 +1171,8 @@
         123,
         167
       ],
-      "hex_web": "#A37BA7"
+      "hex_web": "#A37BA7",
+      "hex_measured": "#917BA7"
     },
     {
       "code": "208",
@@ -1088,29 +1183,32 @@
         84,
         146
       ],
-      "hex_web": "#835B8B"
+      "hex_web": "#835B8B",
+      "hex_measured": "#715492"
     },
     {
       "code": "3837",
       "name": "Lavender Ultra Dark",
-      "hex": "#593D7D",
+      "hex": "#5D3C7A",
       "rgb": [
-        89,
-        61,
-        125
+        93,
+        60,
+        122
       ],
-      "hex_web": "#6C3A6E"
+      "hex_web": "#6C3A6E",
+      "hex_measured": "#593D7D"
     },
     {
       "code": "327",
       "name": "Violet Dark",
-      "hex": "#593F60",
+      "hex": "#5C3C62",
       "rgb": [
-        89,
-        63,
-        96
+        92,
+        60,
+        98
       ],
-      "hex_web": "#633666"
+      "hex_web": "#633666",
+      "hex_measured": "#593F60"
     },
     {
       "code": "153",
@@ -1121,7 +1219,8 @@
         183,
         204
       ],
-      "hex_web": "#E6CCD9"
+      "hex_web": "#E6CCD9",
+      "hex_measured": "#CDB7CC"
     },
     {
       "code": "554",
@@ -1132,7 +1231,8 @@
         151,
         182
       ],
-      "hex_web": "#DBB3CB"
+      "hex_web": "#DBB3CB",
+      "hex_measured": "#B397B6"
     },
     {
       "code": "553",
@@ -1143,7 +1243,8 @@
         97,
         148
       ],
-      "hex_web": "#A3638B"
+      "hex_web": "#A3638B",
+      "hex_measured": "#7E6194"
     },
     {
       "code": "552",
@@ -1154,18 +1255,20 @@
         80,
         141
       ],
-      "hex_web": "#803A6B"
+      "hex_web": "#803A6B",
+      "hex_measured": "#71508D"
     },
     {
       "code": "550",
       "name": "Violet Very Dark",
-      "hex": "#3E2253",
+      "hex": "#5C184E",
       "rgb": [
-        62,
-        34,
-        83
+        92,
+        24,
+        78
       ],
-      "hex_web": "#5C184E"
+      "hex_web": "#5C184E",
+      "hex_measured": "#3E2253"
     },
     {
       "code": "3747",
@@ -1176,7 +1279,8 @@
         186,
         192
       ],
-      "hex_web": "#D3D7ED"
+      "hex_web": "#D3D7ED",
+      "hex_measured": "#B9BAC0"
     },
     {
       "code": "341",
@@ -1187,7 +1291,8 @@
         148,
         173
       ],
-      "hex_web": "#B7BFDD"
+      "hex_web": "#B7BFDD",
+      "hex_measured": "#9294AD"
     },
     {
       "code": "156",
@@ -1198,7 +1303,8 @@
         125,
         161
       ],
-      "hex_web": "#A3AED1"
+      "hex_web": "#A3AED1",
+      "hex_measured": "#7F7DA1"
     },
     {
       "code": "340",
@@ -1209,7 +1315,8 @@
         113,
         163
       ],
-      "hex_web": "#ADA7C7"
+      "hex_web": "#ADA7C7",
+      "hex_measured": "#7A71A3"
     },
     {
       "code": "155",
@@ -1220,29 +1327,32 @@
         100,
         152
       ],
-      "hex_web": "#9891B6"
+      "hex_web": "#9891B6",
+      "hex_measured": "#746498"
     },
     {
       "code": "3746",
       "name": "Blue Violet Dark",
-      "hex": "#544482",
+      "hex": "#584985",
       "rgb": [
-        84,
-        68,
-        130
+        88,
+        73,
+        133
       ],
-      "hex_web": "#776B98"
+      "hex_web": "#776B98",
+      "hex_measured": "#544482"
     },
     {
       "code": "333",
       "name": "Blue Violet Very Dark",
-      "hex": "#432E6C",
+      "hex": "#554974",
       "rgb": [
-        67,
-        46,
-        108
+        85,
+        73,
+        116
       ],
-      "hex_web": "#5C5478"
+      "hex_web": "#5C5478",
+      "hex_measured": "#432E6C"
     },
     {
       "code": "157",
@@ -1253,7 +1363,8 @@
         160,
         181
       ],
-      "hex_web": "#BBC3D9"
+      "hex_web": "#BBC3D9",
+      "hex_measured": "#9AA0B5"
     },
     {
       "code": "794",
@@ -1264,7 +1375,8 @@
         126,
         155
       ],
-      "hex_web": "#8F9CC1"
+      "hex_web": "#8F9CC1",
+      "hex_measured": "#787E9B"
     },
     {
       "code": "793",
@@ -1275,51 +1387,56 @@
         93,
         128
       ],
-      "hex_web": "#707DA2"
+      "hex_web": "#707DA2",
+      "hex_measured": "#5E5D80"
     },
     {
       "code": "3807",
       "name": "Cornflower Blue",
-      "hex": "#433E6C",
+      "hex": "#4F4F79",
       "rgb": [
-        67,
-        62,
-        108
+        79,
+        79,
+        121
       ],
-      "hex_web": "#60678C"
+      "hex_web": "#60678C",
+      "hex_measured": "#433E6C"
     },
     {
       "code": "792",
       "name": "Cornflower Blue Dark",
-      "hex": "#302A66",
+      "hex": "#53587A",
       "rgb": [
-        48,
-        42,
-        102
+        83,
+        88,
+        122
       ],
-      "hex_web": "#555B7B"
+      "hex_web": "#555B7B",
+      "hex_measured": "#302A66"
     },
     {
       "code": "158",
       "name": "Cornflower Blue  Very Dark",
-      "hex": "#241F51",
+      "hex": "#4C526E",
       "rgb": [
-        36,
-        31,
-        81
+        76,
+        82,
+        110
       ],
-      "hex_web": "#4C526E"
+      "hex_web": "#4C526E",
+      "hex_measured": "#241F51"
     },
     {
       "code": "791",
       "name": "Cornflower Blue Very Dark",
-      "hex": "#1B1342",
+      "hex": "#464563",
       "rgb": [
-        27,
-        19,
-        66
+        70,
+        69,
+        99
       ],
-      "hex_web": "#464563"
+      "hex_web": "#464563",
+      "hex_measured": "#1B1342"
     },
     {
       "code": "3840",
@@ -1330,7 +1447,8 @@
         183,
         209
       ],
-      "hex_web": "#B0C0DA"
+      "hex_web": "#B0C0DA",
+      "hex_measured": "#AEB7D1"
     },
     {
       "code": "3839",
@@ -1341,7 +1459,8 @@
         126,
         179
       ],
-      "hex_web": "#7B8EAB"
+      "hex_web": "#7B8EAB",
+      "hex_measured": "#797EB3"
     },
     {
       "code": "3838",
@@ -1352,7 +1471,8 @@
         96,
         161
       ],
-      "hex_web": "#5C7294"
+      "hex_web": "#5C7294",
+      "hex_measured": "#5D60A1"
     },
     {
       "code": "800",
@@ -1363,7 +1483,8 @@
         181,
         200
       ],
-      "hex_web": "#C0CCDE"
+      "hex_web": "#C0CCDE",
+      "hex_measured": "#A9B5C8"
     },
     {
       "code": "809",
@@ -1374,7 +1495,8 @@
         151,
         187
       ],
-      "hex_web": "#94A8C6"
+      "hex_web": "#94A8C6",
+      "hex_measured": "#8B97BB"
     },
     {
       "code": "799",
@@ -1385,7 +1507,8 @@
         131,
         171
       ],
-      "hex_web": "#748EB6"
+      "hex_web": "#748EB6",
+      "hex_measured": "#7583AB"
     },
     {
       "code": "798",
@@ -1396,40 +1519,44 @@
         78,
         139
       ],
-      "hex_web": "#466A8E"
+      "hex_web": "#466A8E",
+      "hex_measured": "#3F4E8B"
     },
     {
       "code": "797",
       "name": "Royal Blue",
-      "hex": "#2C2B66",
+      "hex": "#15457C",
       "rgb": [
-        44,
-        43,
-        102
+        21,
+        69,
+        124
       ],
-      "hex_web": "#13477D"
+      "hex_web": "#13477D",
+      "hex_measured": "#2C2B66"
     },
     {
       "code": "796",
       "name": "Royal Blue Dark",
-      "hex": "#18174C",
+      "hex": "#11416D",
       "rgb": [
-        24,
-        23,
-        76
+        17,
+        65,
+        109
       ],
-      "hex_web": "#11416D"
+      "hex_web": "#11416D",
+      "hex_measured": "#18174C"
     },
     {
       "code": "820",
       "name": "Royal Blue Very Dark",
-      "hex": "#110C38",
+      "hex": "#0E365C",
       "rgb": [
-        17,
-        12,
-        56
+        14,
+        54,
+        92
       ],
-      "hex_web": "#0E365C"
+      "hex_web": "#0E365C",
+      "hex_measured": "#110C38"
     },
     {
       "code": "162",
@@ -1440,7 +1567,8 @@
         187,
         193
       ],
-      "hex_web": "#DBECF5"
+      "hex_web": "#DBECF5",
+      "hex_measured": "#B0BBC1"
     },
     {
       "code": "827",
@@ -1451,7 +1579,8 @@
         163,
         179
       ],
-      "hex_web": "#BDDDED"
+      "hex_web": "#BDDDED",
+      "hex_measured": "#95A3B3"
     },
     {
       "code": "813",
@@ -1462,40 +1591,44 @@
         122,
         150
       ],
-      "hex_web": "#A1C2D7"
+      "hex_web": "#A1C2D7",
+      "hex_measured": "#6A7A96"
     },
     {
       "code": "826",
       "name": "Blue Medium",
-      "hex": "#3A4977",
+      "hex": "#445B86",
       "rgb": [
-        58,
-        73,
-        119
+        68,
+        91,
+        134
       ],
-      "hex_web": "#6B9EBF"
+      "hex_web": "#6B9EBF",
+      "hex_measured": "#3A4977"
     },
     {
       "code": "825",
       "name": "Blue Dark",
-      "hex": "#222C5C",
+      "hex": "#4781A5",
       "rgb": [
-        34,
-        44,
-        92
+        71,
+        129,
+        165
       ],
-      "hex_web": "#4781A5"
+      "hex_web": "#4781A5",
+      "hex_measured": "#222C5C"
     },
     {
       "code": "824",
       "name": "Blue Very Dark",
-      "hex": "#131942",
+      "hex": "#396987",
       "rgb": [
-        19,
-        25,
-        66
+        57,
+        105,
+        135
       ],
-      "hex_web": "#396987"
+      "hex_web": "#396987",
+      "hex_measured": "#131942"
     },
     {
       "code": "996",
@@ -1506,7 +1639,8 @@
         119,
         185
       ],
-      "hex_web": "#30C2EC"
+      "hex_web": "#30C2EC",
+      "hex_measured": "#4977B9"
     },
     {
       "code": "3843",
@@ -1517,18 +1651,20 @@
         84,
         165
       ],
-      "hex_web": "#14AAD0"
+      "hex_web": "#14AAD0",
+      "hex_measured": "#1E54A5"
     },
     {
       "code": "995",
       "name": "Electric Blue Dark",
-      "hex": "#0A3F91",
+      "hex": "#1664A1",
       "rgb": [
-        10,
-        63,
-        145
+        22,
+        100,
+        161
       ],
-      "hex_web": "#2696B6"
+      "hex_web": "#2696B6",
+      "hex_measured": "#0A3F91"
     },
     {
       "code": "3846",
@@ -1539,7 +1675,8 @@
         140,
         177
       ],
-      "hex_web": "#06E3E6"
+      "hex_web": "#06E3E6",
+      "hex_measured": "#488CB1"
     },
     {
       "code": "3845",
@@ -1550,18 +1687,20 @@
         116,
         163
       ],
-      "hex_web": "#04C4CA"
+      "hex_web": "#04C4CA",
+      "hex_measured": "#2C74A3"
     },
     {
       "code": "3844",
       "name": "Turquoise Bright Dark",
-      "hex": "#0A477F",
+      "hex": "#0D6C94",
       "rgb": [
-        10,
-        71,
-        127
+        13,
+        108,
+        148
       ],
-      "hex_web": "#12AEBA"
+      "hex_web": "#12AEBA",
+      "hex_measured": "#0A477F"
     },
     {
       "code": "159",
@@ -1572,7 +1711,8 @@
         188,
         201
       ],
-      "hex_web": "#C7CAD7"
+      "hex_web": "#C7CAD7",
+      "hex_measured": "#B9BCC9"
     },
     {
       "code": "160",
@@ -1583,7 +1723,8 @@
         141,
         165
       ],
-      "hex_web": "#999FB7"
+      "hex_web": "#999FB7",
+      "hex_measured": "#8E8DA5"
     },
     {
       "code": "161",
@@ -1594,7 +1735,8 @@
         93,
         122
       ],
-      "hex_web": "#7880A4"
+      "hex_web": "#7880A4",
+      "hex_measured": "#605D7A"
     },
     {
       "code": "3756",
@@ -1605,7 +1747,8 @@
         233,
         222
       ],
-      "hex_web": "#EEFCFC"
+      "hex_web": "#EEFCFC",
+      "hex_measured": "#EAE9DE"
     },
     {
       "code": "775",
@@ -1616,7 +1759,8 @@
         212,
         212
       ],
-      "hex_web": "#D9EBF1"
+      "hex_web": "#D9EBF1",
+      "hex_measured": "#CAD4D4"
     },
     {
       "code": "3841",
@@ -1627,7 +1771,8 @@
         202,
         205
       ],
-      "hex_web": "#CDDFED"
+      "hex_web": "#CDDFED",
+      "hex_measured": "#BECACD"
     },
     {
       "code": "3325",
@@ -1638,7 +1783,8 @@
         182,
         199
       ],
-      "hex_web": "#B8D2E6"
+      "hex_web": "#B8D2E6",
+      "hex_measured": "#ABB6C7"
     },
     {
       "code": "3755",
@@ -1649,7 +1795,8 @@
         161,
         186
       ],
-      "hex_web": "#93B4CE"
+      "hex_web": "#93B4CE",
+      "hex_measured": "#93A1BA"
     },
     {
       "code": "334",
@@ -1660,7 +1807,8 @@
         118,
         153
       ],
-      "hex_web": "#739FC1"
+      "hex_web": "#739FC1",
+      "hex_measured": "#677699"
     },
     {
       "code": "322",
@@ -1671,62 +1819,68 @@
         115,
         156
       ],
-      "hex_web": "#5A8FB8"
+      "hex_web": "#5A8FB8",
+      "hex_measured": "#67739C"
     },
     {
       "code": "312",
       "name": "Baby Blue Very Dark",
-      "hex": "#333C6C",
+      "hex": "#34537D",
       "rgb": [
-        51,
-        60,
-        108
+        52,
+        83,
+        125
       ],
-      "hex_web": "#35668B"
+      "hex_web": "#35668B",
+      "hex_measured": "#333C6C"
     },
     {
       "code": "803",
       "name": "Baby Blue Ultra Very Dark",
-      "hex": "#282E55",
+      "hex": "#2C587B",
       "rgb": [
-        40,
-        46,
-        85
+        44,
+        88,
+        123
       ],
-      "hex_web": "#2C597C"
+      "hex_web": "#2C597C",
+      "hex_measured": "#282E55"
     },
     {
       "code": "336",
       "name": "Navy Blue",
-      "hex": "#282642",
+      "hex": "#253B73",
       "rgb": [
-        40,
-        38,
-        66
+        37,
+        59,
+        115
       ],
-      "hex_web": "#253B73"
+      "hex_web": "#253B73",
+      "hex_measured": "#282642"
     },
     {
       "code": "823",
       "name": "Navy Blue Dark",
-      "hex": "#1C162D",
+      "hex": "#213063",
       "rgb": [
-        28,
-        22,
-        45
+        33,
+        48,
+        99
       ],
-      "hex_web": "#213063"
+      "hex_web": "#213063",
+      "hex_measured": "#1C162D"
     },
     {
       "code": "939",
       "name": "Navy Blue Very Dark",
-      "hex": "#130E19",
+      "hex": "#1B2853",
       "rgb": [
-        19,
-        14,
-        25
+        27,
+        40,
+        83
       ],
-      "hex_web": "#1B2853"
+      "hex_web": "#1B2853",
+      "hex_measured": "#130E19"
     },
     {
       "code": "3753",
@@ -1737,7 +1891,8 @@
         217,
         216
       ],
-      "hex_web": "#DBE2E9"
+      "hex_web": "#DBE2E9",
+      "hex_measured": "#CFD9D8"
     },
     {
       "code": "3752",
@@ -1748,7 +1903,8 @@
         191,
         196
       ],
-      "hex_web": "#C7D1DB"
+      "hex_web": "#C7D1DB",
+      "hex_measured": "#B6BFC4"
     },
     {
       "code": "932",
@@ -1759,7 +1915,8 @@
         151,
         162
       ],
-      "hex_web": "#A2B5C6"
+      "hex_web": "#A2B5C6",
+      "hex_measured": "#9197A2"
     },
     {
       "code": "931",
@@ -1770,29 +1927,32 @@
         104,
         126
       ],
-      "hex_web": "#6A859E"
+      "hex_web": "#6A859E",
+      "hex_measured": "#5F687E"
     },
     {
       "code": "930",
       "name": "Antique Blue Dark",
-      "hex": "#323241",
+      "hex": "#43586D",
       "rgb": [
-        50,
-        50,
-        65
+        67,
+        88,
+        109
       ],
-      "hex_web": "#455C71"
+      "hex_web": "#455C71",
+      "hex_measured": "#323241"
     },
     {
       "code": "3750",
       "name": "Antique Blue Very Dark",
-      "hex": "#1E2235",
+      "hex": "#384C5E",
       "rgb": [
-        30,
-        34,
-        53
+        56,
+        76,
+        94
       ],
-      "hex_web": "#384C5E"
+      "hex_web": "#384C5E",
+      "hex_measured": "#1E2235"
     },
     {
       "code": "828",
@@ -1803,7 +1963,8 @@
         232,
         230
       ],
-      "hex_web": "#C5E8ED"
+      "hex_web": "#C5E8ED",
+      "hex_measured": "#DAE8E6"
     },
     {
       "code": "3761",
@@ -1814,7 +1975,8 @@
         220,
         227
       ],
-      "hex_web": "#ACD8E2"
+      "hex_web": "#ACD8E2",
+      "hex_measured": "#CADCE3"
     },
     {
       "code": "519",
@@ -1825,7 +1987,8 @@
         195,
         214
       ],
-      "hex_web": "#7EB1C8"
+      "hex_web": "#7EB1C8",
+      "hex_measured": "#B1C3D6"
     },
     {
       "code": "518",
@@ -1836,7 +1999,8 @@
         148,
         176
       ],
-      "hex_web": "#4F93A7"
+      "hex_web": "#4F93A7",
+      "hex_measured": "#7A94B0"
     },
     {
       "code": "3760",
@@ -1847,7 +2011,8 @@
         124,
         168
       ],
-      "hex_web": "#3E85A2"
+      "hex_web": "#3E85A2",
+      "hex_measured": "#657CA8"
     },
     {
       "code": "517",
@@ -1858,29 +2023,32 @@
         95,
         152
       ],
-      "hex_web": "#3B768F"
+      "hex_web": "#3B768F",
+      "hex_measured": "#495F98"
     },
     {
       "code": "3842",
       "name": "Wedgewood Very Dark",
-      "hex": "#394E80",
+      "hex": "#385080",
       "rgb": [
-        57,
-        78,
+        56,
+        80,
         128
       ],
-      "hex_web": "#32667C"
+      "hex_web": "#32667C",
+      "hex_measured": "#394E80"
     },
     {
       "code": "311",
       "name": "Wedgewood Ultra Very Dark",
-      "hex": "#323A5A",
+      "hex": "#234962",
       "rgb": [
-        50,
-        58,
-        90
+        35,
+        73,
+        98
       ],
-      "hex_web": "#1C5066"
+      "hex_web": "#1C5066",
+      "hex_measured": "#323A5A"
     },
     {
       "code": "747",
@@ -1891,7 +2059,8 @@
         232,
         231
       ],
-      "hex_web": "#E5FCFD"
+      "hex_web": "#E5FCFD",
+      "hex_measured": "#DBE8E7"
     },
     {
       "code": "3766",
@@ -1902,7 +2071,8 @@
         196,
         204
       ],
-      "hex_web": "#99CFD9"
+      "hex_web": "#99CFD9",
+      "hex_measured": "#ACC4CC"
     },
     {
       "code": "807",
@@ -1913,7 +2083,8 @@
         152,
         173
       ],
-      "hex_web": "#64ABBA"
+      "hex_web": "#64ABBA",
+      "hex_measured": "#7B98AD"
     },
     {
       "code": "806",
@@ -1934,7 +2105,8 @@
         85,
         131
       ],
-      "hex_web": "#347F8C"
+      "hex_web": "#347F8C",
+      "hex_measured": "#3E5583"
     },
     {
       "code": "3811",
@@ -1945,7 +2117,8 @@
         219,
         216
       ],
-      "hex_web": "#BCE3E6"
+      "hex_web": "#BCE3E6",
+      "hex_measured": "#CBDBD8"
     },
     {
       "code": "598",
@@ -1956,7 +2129,8 @@
         205,
         202
       ],
-      "hex_web": "#90C3CC"
+      "hex_web": "#90C3CC",
+      "hex_measured": "#B8CDCA"
     },
     {
       "code": "597",
@@ -1967,7 +2141,8 @@
         172,
         182
       ],
-      "hex_web": "#5BA3B3"
+      "hex_web": "#5BA3B3",
+      "hex_measured": "#93ACB6"
     },
     {
       "code": "3810",
@@ -1978,7 +2153,8 @@
         136,
         151
       ],
-      "hex_web": "#488E9A"
+      "hex_web": "#488E9A",
+      "hex_measured": "#6C8897"
     },
     {
       "code": "3809",
@@ -1989,18 +2165,20 @@
         94,
         110
       ],
-      "hex_web": "#3F7C85"
+      "hex_web": "#3F7C85",
+      "hex_measured": "#445E6E"
     },
     {
       "code": "3808",
       "name": "Turquoise Ultra Very Dark",
-      "hex": "#304658",
+      "hex": "#335562",
       "rgb": [
-        48,
-        70,
-        88
+        51,
+        85,
+        98
       ],
-      "hex_web": "#366970"
+      "hex_web": "#366970",
+      "hex_measured": "#304658"
     },
     {
       "code": "928",
@@ -2011,7 +2189,8 @@
         230,
         221
       ],
-      "hex_web": "#DDE3E3"
+      "hex_web": "#DDE3E3",
+      "hex_measured": "#E4E6DD"
     },
     {
       "code": "927",
@@ -2022,7 +2201,8 @@
         201,
         193
       ],
-      "hex_web": "#BDCBCB"
+      "hex_web": "#BDCBCB",
+      "hex_measured": "#BDC9C1"
     },
     {
       "code": "926",
@@ -2033,7 +2213,8 @@
         152,
         152
       ],
-      "hex_web": "#98AEAE"
+      "hex_web": "#98AEAE",
+      "hex_measured": "#8D9898"
     },
     {
       "code": "3768",
@@ -2044,18 +2225,20 @@
         98,
         107
       ],
-      "hex_web": "#657F7F"
+      "hex_web": "#657F7F",
+      "hex_measured": "#5D626B"
     },
     {
       "code": "924",
       "name": "Gray Green Vy Dark",
-      "hex": "#3B424B",
+      "hex": "#48565A",
       "rgb": [
-        59,
-        66,
-        75
+        72,
+        86,
+        90
       ],
-      "hex_web": "#566A6A"
+      "hex_web": "#566A6A",
+      "hex_measured": "#3B424B"
     },
     {
       "code": "3849",
@@ -2066,7 +2249,8 @@
         176,
         170
       ],
-      "hex_web": "#52B3A4"
+      "hex_web": "#52B3A4",
+      "hex_measured": "#8AB0AA"
     },
     {
       "code": "3848",
@@ -2077,18 +2261,20 @@
         130,
         127
       ],
-      "hex_web": "#559392"
+      "hex_web": "#559392",
+      "hex_measured": "#59827F"
     },
     {
       "code": "3847",
       "name": "Teal Green Dark",
-      "hex": "#2E504F",
+      "hex": "#2F5A58",
       "rgb": [
-        46,
-        80,
-        79
+        47,
+        90,
+        88
       ],
-      "hex_web": "#347D75"
+      "hex_web": "#347D75",
+      "hex_measured": "#2E504F"
     },
     {
       "code": "964",
@@ -2099,7 +2285,8 @@
         176,
         175
       ],
-      "hex_web": "#A9E2D8"
+      "hex_web": "#A9E2D8",
+      "hex_measured": "#8EB0AF"
     },
     {
       "code": "959",
@@ -2110,7 +2297,8 @@
         138,
         135
       ],
-      "hex_web": "#59C7B4"
+      "hex_web": "#59C7B4",
+      "hex_measured": "#5D8A87"
     },
     {
       "code": "958",
@@ -2121,7 +2309,8 @@
         125,
         116
       ],
-      "hex_web": "#3EB6A1"
+      "hex_web": "#3EB6A1",
+      "hex_measured": "#4E7D74"
     },
     {
       "code": "3812",
@@ -2132,7 +2321,8 @@
         97,
         93
       ],
-      "hex_web": "#2F8C84"
+      "hex_web": "#2F8C84",
+      "hex_measured": "#24615D"
     },
     {
       "code": "3851",
@@ -2143,7 +2333,8 @@
         127,
         113
       ],
-      "hex_web": "#49B3A1"
+      "hex_web": "#49B3A1",
+      "hex_measured": "#477F71"
     },
     {
       "code": "943",
@@ -2154,18 +2345,20 @@
         96,
         84
       ],
-      "hex_web": "#3D9384"
+      "hex_web": "#3D9384",
+      "hex_measured": "#266054"
     },
     {
       "code": "3850",
       "name": "Green Bright Dark",
-      "hex": "#1A4E40",
+      "hex": "#256254",
       "rgb": [
-        26,
-        78,
-        64
+        37,
+        98,
+        84
       ],
-      "hex_web": "#378477"
+      "hex_web": "#378477",
+      "hex_measured": "#1A4E40"
     },
     {
       "code": "993",
@@ -2176,7 +2369,8 @@
         135,
         126
       ],
-      "hex_web": "#90C0B4"
+      "hex_web": "#90C0B4",
+      "hex_measured": "#60877E"
     },
     {
       "code": "992",
@@ -2187,29 +2381,32 @@
         107,
         96
       ],
-      "hex_web": "#6FAE9F"
+      "hex_web": "#6FAE9F",
+      "hex_measured": "#476B60"
     },
     {
       "code": "3814",
       "name": "Aquamarine",
-      "hex": "#234744",
+      "hex": "#396960",
       "rgb": [
-        35,
-        71,
-        68
+        57,
+        105,
+        96
       ],
-      "hex_web": "#508B7D"
+      "hex_web": "#508B7D",
+      "hex_measured": "#234744"
     },
     {
       "code": "991",
       "name": "Aquamarine Dark",
-      "hex": "#0F312C",
+      "hex": "#477B6E",
       "rgb": [
-        15,
-        49,
-        44
+        71,
+        123,
+        110
       ],
-      "hex_web": "#477B6E"
+      "hex_web": "#477B6E",
+      "hex_measured": "#0F312C"
     },
     {
       "code": "966",
@@ -2220,7 +2417,8 @@
         140,
         115
       ],
-      "hex_web": "#B9D7C0"
+      "hex_web": "#B9D7C0",
+      "hex_measured": "#798C73"
     },
     {
       "code": "564",
@@ -2231,7 +2429,8 @@
         151,
         123
       ],
-      "hex_web": "#A7CDAF"
+      "hex_web": "#A7CDAF",
+      "hex_measured": "#81977B"
     },
     {
       "code": "563",
@@ -2242,29 +2441,32 @@
         132,
         109
       ],
-      "hex_web": "#8FC098"
+      "hex_web": "#8FC098",
+      "hex_measured": "#66846D"
     },
     {
       "code": "562",
       "name": "Jade Medium",
-      "hex": "#38563D",
+      "hex": "#3A5C41",
       "rgb": [
-        56,
-        86,
-        61
+        58,
+        92,
+        65
       ],
-      "hex_web": "#53976A"
+      "hex_web": "#53976A",
+      "hex_measured": "#38563D"
     },
     {
       "code": "505",
       "name": "Jade Green",
-      "hex": "#243D27",
+      "hex": "#307455",
       "rgb": [
-        36,
-        61,
-        39
+        48,
+        116,
+        85
       ],
-      "hex_web": "#338362"
+      "hex_web": "#338362",
+      "hex_measured": "#243D27"
     },
     {
       "code": "3817",
@@ -2275,7 +2477,8 @@
         163,
         150
       ],
-      "hex_web": "#99C3AA"
+      "hex_web": "#99C3AA",
+      "hex_measured": "#8FA396"
     },
     {
       "code": "3816",
@@ -2286,7 +2489,8 @@
         116,
         102
       ],
-      "hex_web": "#65A57D"
+      "hex_web": "#65A57D",
+      "hex_measured": "#587466"
     },
     {
       "code": "163",
@@ -2297,29 +2501,32 @@
         90,
         73
       ],
-      "hex_web": "#4D8361"
+      "hex_web": "#4D8361",
+      "hex_measured": "#425A49"
     },
     {
       "code": "3815",
       "name": "Celadon Green Dark",
-      "hex": "#3B5444",
+      "hex": "#3C5846",
       "rgb": [
-        59,
-        84,
-        68
+        60,
+        88,
+        70
       ],
-      "hex_web": "#477759"
+      "hex_web": "#477759",
+      "hex_measured": "#3B5444"
     },
     {
       "code": "561",
       "name": "Celadon Green VD",
-      "hex": "#243A2D",
+      "hex": "#2B6341",
       "rgb": [
-        36,
-        58,
-        45
+        43,
+        99,
+        65
       ],
-      "hex_web": "#2C6A45"
+      "hex_web": "#2C6A45",
+      "hex_measured": "#243A2D"
     },
     {
       "code": "504",
@@ -2340,51 +2547,56 @@
         167,
         157
       ],
-      "hex_web": "#B2D4BD"
+      "hex_web": "#B2D4BD",
+      "hex_measured": "#99A79D"
     },
     {
       "code": "503",
       "name": "Blue Green Medium",
-      "hex": "#3D4F43",
+      "hex": "#4A6354",
       "rgb": [
-        61,
-        79,
-        67
+        74,
+        99,
+        84
       ],
-      "hex_web": "#7BAC94"
+      "hex_web": "#7BAC94",
+      "hex_measured": "#3D4F43"
     },
     {
       "code": "502",
       "name": "Blue Green",
-      "hex": "#425148",
+      "hex": "#455A4E",
       "rgb": [
-        66,
-        81,
-        72
+        69,
+        90,
+        78
       ],
-      "hex_web": "#5B9071"
+      "hex_web": "#5B9071",
+      "hex_measured": "#425148"
     },
     {
       "code": "501",
       "name": "Blue Green Dark",
-      "hex": "#273431",
+      "hex": "#386D51",
       "rgb": [
-        39,
-        52,
-        49
+        56,
+        109,
+        81
       ],
-      "hex_web": "#396F52"
+      "hex_web": "#396F52",
+      "hex_measured": "#273431"
     },
     {
       "code": "500",
       "name": "Blue Green Very Dark",
-      "hex": "#0A0F0F",
+      "hex": "#044D33",
       "rgb": [
-        10,
-        15,
-        15
+        4,
+        77,
+        51
       ],
-      "hex_web": "#044D33"
+      "hex_web": "#044D33",
+      "hex_measured": "#0A0F0F"
     },
     {
       "code": "955",
@@ -2395,7 +2607,8 @@
         200,
         163
       ],
-      "hex_web": "#A2D6AD"
+      "hex_web": "#A2D6AD",
+      "hex_measured": "#B1C8A3"
     },
     {
       "code": "954",
@@ -2406,7 +2619,8 @@
         180,
         143
       ],
-      "hex_web": "#88BA91"
+      "hex_web": "#88BA91",
+      "hex_measured": "#97B48F"
     },
     {
       "code": "913",
@@ -2417,7 +2631,8 @@
         156,
         118
       ],
-      "hex_web": "#6DAB77"
+      "hex_web": "#6DAB77",
+      "hex_measured": "#7A9C76"
     },
     {
       "code": "912",
@@ -2428,7 +2643,8 @@
         141,
         100
       ],
-      "hex_web": "#1B9D6B"
+      "hex_web": "#1B9D6B",
+      "hex_measured": "#658D64"
     },
     {
       "code": "911",
@@ -2439,7 +2655,8 @@
         114,
         72
       ],
-      "hex_web": "#189065"
+      "hex_web": "#189065",
+      "hex_measured": "#447248"
     },
     {
       "code": "910",
@@ -2450,29 +2667,32 @@
         93,
         53
       ],
-      "hex_web": "#187E56"
+      "hex_web": "#187E56",
+      "hex_measured": "#315D35"
     },
     {
       "code": "909",
       "name": "Emerald Green Very Dark",
-      "hex": "#21472A",
+      "hex": "#1A5D3B",
       "rgb": [
-        33,
-        71,
-        42
+        26,
+        93,
+        59
       ],
-      "hex_web": "#156F49"
+      "hex_web": "#156F49",
+      "hex_measured": "#21472A"
     },
     {
       "code": "3818",
       "name": "Emerald Green Ultra Very Dark",
-      "hex": "#173521",
+      "hex": "#115A3B",
       "rgb": [
-        23,
-        53,
-        33
+        17,
+        90,
+        59
       ],
-      "hex_web": "#115A3B"
+      "hex_web": "#115A3B",
+      "hex_measured": "#173521"
     },
     {
       "code": "369",
@@ -2483,7 +2703,8 @@
         189,
         149
       ],
-      "hex_web": "#D7EDCC"
+      "hex_web": "#D7EDCC",
+      "hex_measured": "#B8BD95"
     },
     {
       "code": "368",
@@ -2494,7 +2715,8 @@
         140,
         98
       ],
-      "hex_web": "#A6C298"
+      "hex_web": "#A6C298",
+      "hex_measured": "#828C62"
     },
     {
       "code": "320",
@@ -2505,40 +2727,44 @@
         106,
         79
       ],
-      "hex_web": "#69885A"
+      "hex_web": "#69885A",
+      "hex_measured": "#5B6A4F"
     },
     {
       "code": "367",
       "name": "Pistachio Green Dark",
-      "hex": "#3C4934",
+      "hex": "#4A5B3F",
       "rgb": [
-        60,
-        73,
-        52
+        74,
+        91,
+        63
       ],
-      "hex_web": "#617A52"
+      "hex_web": "#617A52",
+      "hex_measured": "#3C4934"
     },
     {
       "code": "319",
       "name": "Pistachio Grn Very Dark",
-      "hex": "#171F18",
+      "hex": "#205F2E",
       "rgb": [
-        23,
-        31,
-        24
+        32,
+        95,
+        46
       ],
-      "hex_web": "#205F2E"
+      "hex_web": "#205F2E",
+      "hex_measured": "#171F18"
     },
     {
       "code": "890",
       "name": "Pistachio Grn Ultra Very Dark",
-      "hex": "#111C12",
+      "hex": "#174923",
       "rgb": [
-        17,
-        28,
-        18
+        23,
+        73,
+        35
       ],
-      "hex_web": "#174923"
+      "hex_web": "#174923",
+      "hex_measured": "#111C12"
     },
     {
       "code": "164",
@@ -2549,7 +2775,8 @@
         143,
         100
       ],
-      "hex_web": "#C8D8B8"
+      "hex_web": "#C8D8B8",
+      "hex_measured": "#848F64"
     },
     {
       "code": "989",
@@ -2560,7 +2787,8 @@
         105,
         59
       ],
-      "hex_web": "#8DA675"
+      "hex_web": "#8DA675",
+      "hex_measured": "#60693B"
     },
     {
       "code": "988",
@@ -2571,29 +2799,32 @@
         93,
         50
       ],
-      "hex_web": "#738B5B"
+      "hex_web": "#738B5B",
+      "hex_measured": "#555D32"
     },
     {
       "code": "987",
       "name": "Forest Green Dark",
-      "hex": "#384424",
+      "hex": "#495C33",
       "rgb": [
-        56,
-        68,
-        36
+        73,
+        92,
+        51
       ],
-      "hex_web": "#587141"
+      "hex_web": "#587141",
+      "hex_measured": "#384424"
     },
     {
       "code": "986",
       "name": "Forest Green Very Dark",
-      "hex": "#1D2B13",
+      "hex": "#405230",
       "rgb": [
-        29,
-        43,
-        19
+        64,
+        82,
+        48
       ],
-      "hex_web": "#405230"
+      "hex_web": "#405230",
+      "hex_measured": "#1D2B13"
     },
     {
       "code": "772",
@@ -2604,7 +2835,8 @@
         182,
         141
       ],
-      "hex_web": "#E4ECD4"
+      "hex_web": "#E4ECD4",
+      "hex_measured": "#B7B68D"
     },
     {
       "code": "3348",
@@ -2615,51 +2847,56 @@
         139,
         81
       ],
-      "hex_web": "#CCD9B1"
+      "hex_web": "#CCD9B1",
+      "hex_measured": "#948B51"
     },
     {
       "code": "3347",
       "name": "Yellow Green Medium",
-      "hex": "#4E5225",
+      "hex": "#51582A",
       "rgb": [
-        78,
-        82,
-        37
+        81,
+        88,
+        42
       ],
-      "hex_web": "#71935C"
+      "hex_web": "#71935C",
+      "hex_measured": "#4E5225"
     },
     {
       "code": "3346",
       "name": "Hunter Green",
-      "hex": "#393E19",
+      "hex": "#3E5C2F",
       "rgb": [
-        57,
         62,
-        25
+        92,
+        47
       ],
-      "hex_web": "#406A3A"
+      "hex_web": "#406A3A",
+      "hex_measured": "#393E19"
     },
     {
       "code": "3345",
       "name": "Hunter Green Dark",
-      "hex": "#1E2811",
+      "hex": "#1B5915",
       "rgb": [
-        30,
-        40,
-        17
+        27,
+        89,
+        21
       ],
-      "hex_web": "#1B5915"
+      "hex_web": "#1B5915",
+      "hex_measured": "#1E2811"
     },
     {
       "code": "895",
       "name": "Hunter Green Very Dark",
-      "hex": "#192313",
+      "hex": "#1B5300",
       "rgb": [
-        25,
-        35,
-        19
+        27,
+        83,
+        0
       ],
-      "hex_web": "#1B5300"
+      "hex_web": "#1B5300",
+      "hex_measured": "#192313"
     },
     {
       "code": "704",
@@ -2670,7 +2907,8 @@
         182,
         77
       ],
-      "hex_web": "#9ECF34"
+      "hex_web": "#9ECF34",
+      "hex_measured": "#A5B64D"
     },
     {
       "code": "703",
@@ -2681,7 +2919,8 @@
         178,
         91
       ],
-      "hex_web": "#7BB547"
+      "hex_web": "#7BB547",
+      "hex_measured": "#98B25B"
     },
     {
       "code": "702",
@@ -2692,7 +2931,8 @@
         161,
         77
       ],
-      "hex_web": "#47A72F"
+      "hex_web": "#47A72F",
+      "hex_measured": "#7BA14D"
     },
     {
       "code": "701",
@@ -2703,7 +2943,8 @@
         134,
         64
       ],
-      "hex_web": "#3F8F29"
+      "hex_web": "#3F8F29",
+      "hex_measured": "#568640"
     },
     {
       "code": "700",
@@ -2714,18 +2955,20 @@
         120,
         60
       ],
-      "hex_web": "#07731B"
+      "hex_web": "#07731B",
+      "hex_measured": "#46783C"
     },
     {
       "code": "699",
       "name": "Green",
-      "hex": "#285B2F",
+      "hex": "#265B2E",
       "rgb": [
-        40,
+        38,
         91,
-        47
+        46
       ],
-      "hex_web": "#056517"
+      "hex_web": "#056517",
+      "hex_measured": "#285B2F"
     },
     {
       "code": "907",
@@ -2736,7 +2979,8 @@
         199,
         61
       ],
-      "hex_web": "#C7E666"
+      "hex_web": "#C7E666",
+      "hex_measured": "#BFC73D"
     },
     {
       "code": "906",
@@ -2747,7 +2991,8 @@
         151,
         27
       ],
-      "hex_web": "#7FB335"
+      "hex_web": "#7FB335",
+      "hex_measured": "#78971B"
     },
     {
       "code": "905",
@@ -2758,7 +3003,8 @@
         116,
         34
       ],
-      "hex_web": "#628A28"
+      "hex_web": "#628A28",
+      "hex_measured": "#5D7422"
     },
     {
       "code": "904",
@@ -2769,7 +3015,8 @@
         90,
         33
       ],
-      "hex_web": "#557822"
+      "hex_web": "#557822",
+      "hex_measured": "#4A5A21"
     },
     {
       "code": "472",
@@ -2780,7 +3027,8 @@
         210,
         116
       ],
-      "hex_web": "#D8E498"
+      "hex_web": "#D8E498",
+      "hex_measured": "#E2D274"
     },
     {
       "code": "471",
@@ -2791,7 +3039,8 @@
         160,
         67
       ],
-      "hex_web": "#AEBF79"
+      "hex_web": "#AEBF79",
+      "hex_measured": "#A8A043"
     },
     {
       "code": "470",
@@ -2802,7 +3051,8 @@
         147,
         54
       ],
-      "hex_web": "#94AB4F"
+      "hex_web": "#94AB4F",
+      "hex_measured": "#899336"
     },
     {
       "code": "469",
@@ -2813,7 +3063,8 @@
         105,
         32
       ],
-      "hex_web": "#72843C"
+      "hex_web": "#72843C",
+      "hex_measured": "#716920"
     },
     {
       "code": "937",
@@ -2824,40 +3075,44 @@
         115,
         53
       ],
-      "hex_web": "#627133"
+      "hex_web": "#627133",
+      "hex_measured": "#697335"
     },
     {
       "code": "936",
       "name": "Avocado Green Very Dark",
-      "hex": "#55512A",
+      "hex": "#54512A",
       "rgb": [
-        85,
+        84,
         81,
         42
       ],
-      "hex_web": "#4C5826"
+      "hex_web": "#4C5826",
+      "hex_measured": "#55512A"
     },
     {
       "code": "935",
       "name": "Avocado Green Dark",
-      "hex": "#403F28",
+      "hex": "#414724",
       "rgb": [
-        64,
-        63,
-        40
+        65,
+        71,
+        36
       ],
-      "hex_web": "#424D21"
+      "hex_web": "#424D21",
+      "hex_measured": "#403F28"
     },
     {
       "code": "934",
       "name": "Avocado Grn Black",
-      "hex": "#2F2E1C",
+      "hex": "#313919",
       "rgb": [
-        47,
-        46,
-        28
+        49,
+        57,
+        25
       ],
-      "hex_web": "#313919"
+      "hex_web": "#313919",
+      "hex_measured": "#2F2E1C"
     },
     {
       "code": "523",
@@ -2868,7 +3123,8 @@
         158,
         133
       ],
-      "hex_web": "#ABB197"
+      "hex_web": "#ABB197",
+      "hex_measured": "#9E9E85"
     },
     {
       "code": "3053",
@@ -2879,7 +3135,8 @@
         149,
         116
       ],
-      "hex_web": "#9CA482"
+      "hex_web": "#9CA482",
+      "hex_measured": "#989574"
     },
     {
       "code": "3052",
@@ -2890,18 +3147,20 @@
         126,
         93
       ],
-      "hex_web": "#889268"
+      "hex_web": "#889268",
+      "hex_measured": "#7F7E5D"
     },
     {
       "code": "3051",
       "name": "Green Gray Dark",
-      "hex": "#4E4E31",
+      "hex": "#515235",
       "rgb": [
-        78,
-        78,
-        49
+        81,
+        82,
+        53
       ],
-      "hex_web": "#5F6648"
+      "hex_web": "#5F6648",
+      "hex_measured": "#4E4E31"
     },
     {
       "code": "524",
@@ -2912,7 +3171,8 @@
         164,
         141
       ],
-      "hex_web": "#C4CDAC"
+      "hex_web": "#C4CDAC",
+      "hex_measured": "#A7A48D"
     },
     {
       "code": "522",
@@ -2923,18 +3183,20 @@
         135,
         114
       ],
-      "hex_web": "#969E7E"
+      "hex_web": "#969E7E",
+      "hex_measured": "#848772"
     },
     {
       "code": "520",
       "name": "Fern Green Dark",
-      "hex": "#424839",
+      "hex": "#4F5541",
       "rgb": [
-        66,
-        72,
-        57
+        79,
+        85,
+        65
       ],
-      "hex_web": "#666D4F"
+      "hex_web": "#666D4F",
+      "hex_measured": "#424839"
     },
     {
       "code": "3364",
@@ -2945,7 +3207,8 @@
         162,
         103
       ],
-      "hex_web": "#83975F"
+      "hex_web": "#83975F",
+      "hex_measured": "#A1A267"
     },
     {
       "code": "3363",
@@ -2956,18 +3219,20 @@
         99,
         72
       ],
-      "hex_web": "#728256"
+      "hex_web": "#728256",
+      "hex_measured": "#606348"
     },
     {
       "code": "3362",
       "name": "Pine Green Dark",
-      "hex": "#3B4230",
+      "hex": "#4E583D",
       "rgb": [
-        59,
-        66,
-        48
+        78,
+        88,
+        61
       ],
-      "hex_web": "#5E6B47"
+      "hex_web": "#5E6B47",
+      "hex_measured": "#3B4230"
     },
     {
       "code": "165",
@@ -2978,7 +3243,8 @@
         201,
         113
       ],
-      "hex_web": "#EFF4A4"
+      "hex_web": "#EFF4A4",
+      "hex_measured": "#DAC971"
     },
     {
       "code": "3819",
@@ -2989,7 +3255,8 @@
         198,
         98
       ],
-      "hex_web": "#E0E868"
+      "hex_web": "#E0E868",
+      "hex_measured": "#D3C662"
     },
     {
       "code": "166",
@@ -3000,7 +3267,8 @@
         165,
         55
       ],
-      "hex_web": "#C0C840"
+      "hex_web": "#C0C840",
+      "hex_measured": "#B2A537"
     },
     {
       "code": "581",
@@ -3011,7 +3279,8 @@
         130,
         43
       ],
-      "hex_web": "#A7AE38"
+      "hex_web": "#A7AE38",
+      "hex_measured": "#83822B"
     },
     {
       "code": "580",
@@ -3022,7 +3291,8 @@
         108,
         47
       ],
-      "hex_web": "#888D33"
+      "hex_web": "#888D33",
+      "hex_measured": "#6F6C2F"
     },
     {
       "code": "734",
@@ -3033,7 +3303,8 @@
         145,
         70
       ],
-      "hex_web": "#C7C077"
+      "hex_web": "#C7C077",
+      "hex_measured": "#A89146"
     },
     {
       "code": "733",
@@ -3044,7 +3315,8 @@
         121,
         46
       ],
-      "hex_web": "#BCB34C"
+      "hex_web": "#BCB34C",
+      "hex_measured": "#8F792E"
     },
     {
       "code": "732",
@@ -3055,7 +3327,8 @@
         83,
         30
       ],
-      "hex_web": "#948C36"
+      "hex_web": "#948C36",
+      "hex_measured": "#60531E"
     },
     {
       "code": "731",
@@ -3070,13 +3343,14 @@
     {
       "code": "730",
       "name": "Olive Green Very Dark",
-      "hex": "#4C421A",
+      "hex": "#655C24",
       "rgb": [
-        76,
-        66,
-        26
+        101,
+        92,
+        36
       ],
-      "hex_web": "#827B30"
+      "hex_web": "#827B30",
+      "hex_measured": "#4C421A"
     },
     {
       "code": "3013",
@@ -3087,7 +3361,8 @@
         138,
         97
       ],
-      "hex_web": "#B9B982"
+      "hex_web": "#B9B982",
+      "hex_measured": "#948A61"
     },
     {
       "code": "3012",
@@ -3098,18 +3373,20 @@
         97,
         54
       ],
-      "hex_web": "#A6A75D"
+      "hex_web": "#A6A75D",
+      "hex_measured": "#6F6136"
     },
     {
       "code": "3011",
       "name": "Khaki Green Dark",
-      "hex": "#4C4426",
+      "hex": "#65603A",
       "rgb": [
-        76,
-        68,
-        38
+        101,
+        96,
+        58
       ],
-      "hex_web": "#898A58"
+      "hex_web": "#898A58",
+      "hex_measured": "#4C4426"
     },
     {
       "code": "372",
@@ -3120,7 +3397,8 @@
         132,
         93
       ],
-      "hex_web": "#CCB784"
+      "hex_web": "#CCB784",
+      "hex_measured": "#92845D"
     },
     {
       "code": "371",
@@ -3131,7 +3409,8 @@
         107,
         68
       ],
-      "hex_web": "#BFA671"
+      "hex_web": "#BFA671",
+      "hex_measured": "#7E6B44"
     },
     {
       "code": "370",
@@ -3142,7 +3421,8 @@
         104,
         63
       ],
-      "hex_web": "#B89D64"
+      "hex_web": "#B89D64",
+      "hex_measured": "#7A683F"
     },
     {
       "code": "834",
@@ -3153,7 +3433,8 @@
         174,
         96
       ],
-      "hex_web": "#DBBE7F"
+      "hex_web": "#DBBE7F",
+      "hex_measured": "#D0AE60"
     },
     {
       "code": "833",
@@ -3164,7 +3445,8 @@
         150,
         69
       ],
-      "hex_web": "#C8AB6C"
+      "hex_web": "#C8AB6C",
+      "hex_measured": "#B99645"
     },
     {
       "code": "832",
@@ -3175,7 +3457,8 @@
         126,
         50
       ],
-      "hex_web": "#BD9B51"
+      "hex_web": "#BD9B51",
+      "hex_measured": "#A27E32"
     },
     {
       "code": "831",
@@ -3186,7 +3469,8 @@
         100,
         40
       ],
-      "hex_web": "#AA8F56"
+      "hex_web": "#AA8F56",
+      "hex_measured": "#826428"
     },
     {
       "code": "830",
@@ -3197,7 +3481,8 @@
         88,
         36
       ],
-      "hex_web": "#8D784B"
+      "hex_web": "#8D784B",
+      "hex_measured": "#735824"
     },
     {
       "code": "829",
@@ -3208,7 +3493,8 @@
         77,
         38
       ],
-      "hex_web": "#7E6B42"
+      "hex_web": "#7E6B42",
+      "hex_measured": "#6B4D26"
     },
     {
       "code": "613",
@@ -3219,7 +3505,8 @@
         194,
         166
       ],
-      "hex_web": "#DCC4AA"
+      "hex_web": "#DCC4AA",
+      "hex_measured": "#CFC2A6"
     },
     {
       "code": "612",
@@ -3230,7 +3517,8 @@
         138,
         100
       ],
-      "hex_web": "#BC9A78"
+      "hex_web": "#BC9A78",
+      "hex_measured": "#A18A64"
     },
     {
       "code": "611",
@@ -3241,7 +3529,8 @@
         95,
         66
       ],
-      "hex_web": "#967656"
+      "hex_web": "#967656",
+      "hex_measured": "#755F42"
     },
     {
       "code": "610",
@@ -3252,7 +3541,8 @@
         81,
         51
       ],
-      "hex_web": "#796047"
+      "hex_web": "#796047",
+      "hex_measured": "#695133"
     },
     {
       "code": "3047",
@@ -3263,7 +3553,8 @@
         201,
         156
       ],
-      "hex_web": "#E7D6C1"
+      "hex_web": "#E7D6C1",
+      "hex_measured": "#DBC99C"
     },
     {
       "code": "3046",
@@ -3274,7 +3565,8 @@
         168,
         108
       ],
-      "hex_web": "#D8BC9A"
+      "hex_web": "#D8BC9A",
+      "hex_measured": "#C2A86C"
     },
     {
       "code": "3045",
@@ -3285,7 +3577,8 @@
         122,
         73
       ],
-      "hex_web": "#BC966A"
+      "hex_web": "#BC966A",
+      "hex_measured": "#A17A49"
     },
     {
       "code": "167",
@@ -3296,7 +3589,8 @@
         94,
         54
       ],
-      "hex_web": "#A77C49"
+      "hex_web": "#A77C49",
+      "hex_measured": "#835E36"
     },
     {
       "code": "746",
@@ -3307,7 +3601,8 @@
         235,
         212
       ],
-      "hex_web": "#FCFCEE"
+      "hex_web": "#FCFCEE",
+      "hex_measured": "#F4EBD4"
     },
     {
       "code": "677",
@@ -3318,7 +3613,8 @@
         218,
         165
       ],
-      "hex_web": "#F5ECCB"
+      "hex_web": "#F5ECCB",
+      "hex_measured": "#EFDAA5"
     },
     {
       "code": "422",
@@ -3329,7 +3625,8 @@
         164,
         114
       ],
-      "hex_web": "#C69F7B"
+      "hex_web": "#C69F7B",
+      "hex_measured": "#C5A472"
     },
     {
       "code": "3828",
@@ -3340,7 +3637,8 @@
         132,
         79
       ],
-      "hex_web": "#B78B61"
+      "hex_web": "#B78B61",
+      "hex_measured": "#AA844F"
     },
     {
       "code": "420",
@@ -3351,7 +3649,8 @@
         101,
         52
       ],
-      "hex_web": "#A07042"
+      "hex_web": "#A07042",
+      "hex_measured": "#906534"
     },
     {
       "code": "869",
@@ -3362,7 +3661,8 @@
         80,
         41
       ],
-      "hex_web": "#835E39"
+      "hex_web": "#835E39",
+      "hex_measured": "#715029"
     },
     {
       "code": "728",
@@ -3373,7 +3673,8 @@
         179,
         60
       ],
-      "hex_web": "#E4B468"
+      "hex_web": "#E4B468",
+      "hex_measured": "#ECB33C"
     },
     {
       "code": "783",
@@ -3384,7 +3685,8 @@
         136,
         42
       ],
-      "hex_web": "#CE9124"
+      "hex_web": "#CE9124",
+      "hex_measured": "#C7882A"
     },
     {
       "code": "782",
@@ -3395,7 +3697,8 @@
         104,
         34
       ],
-      "hex_web": "#AE7720"
+      "hex_web": "#AE7720",
+      "hex_measured": "#A06822"
     },
     {
       "code": "781",
@@ -3416,7 +3719,8 @@
         79,
         30
       ],
-      "hex_web": "#94631A"
+      "hex_web": "#94631A",
+      "hex_measured": "#874F1E"
     },
     {
       "code": "676",
@@ -3427,7 +3731,8 @@
         186,
         110
       ],
-      "hex_web": "#E5CE97"
+      "hex_web": "#E5CE97",
+      "hex_measured": "#E3BA6E"
     },
     {
       "code": "729",
@@ -3438,7 +3743,8 @@
         148,
         71
       ],
-      "hex_web": "#D0A53E"
+      "hex_web": "#D0A53E",
+      "hex_measured": "#C09447"
     },
     {
       "code": "680",
@@ -3449,7 +3755,8 @@
         122,
         52
       ],
-      "hex_web": "#BC8D0E"
+      "hex_web": "#BC8D0E",
+      "hex_measured": "#A87A34"
     },
     {
       "code": "3829",
@@ -3460,7 +3767,8 @@
         117,
         48
       ],
-      "hex_web": "#A98204"
+      "hex_web": "#A98204",
+      "hex_measured": "#A47530"
     },
     {
       "code": "3822",
@@ -3471,7 +3779,8 @@
         208,
         111
       ],
-      "hex_web": "#F6DC98"
+      "hex_web": "#F6DC98",
+      "hex_measured": "#F5D06F"
     },
     {
       "code": "3821",
@@ -3482,7 +3791,8 @@
         186,
         77
       ],
-      "hex_web": "#F3CE75"
+      "hex_web": "#F3CE75",
+      "hex_measured": "#E8BA4D"
     },
     {
       "code": "3820",
@@ -3493,7 +3803,8 @@
         168,
         55
       ],
-      "hex_web": "#DFB65F"
+      "hex_web": "#DFB65F",
+      "hex_measured": "#DBA837"
     },
     {
       "code": "3852",
@@ -3504,7 +3815,8 @@
         137,
         32
       ],
-      "hex_web": "#CD9D37"
+      "hex_web": "#CD9D37",
+      "hex_measured": "#C78920"
     },
     {
       "code": "445",
@@ -3515,7 +3827,8 @@
         240,
         149
       ],
-      "hex_web": "#FFFB8B"
+      "hex_web": "#FFFB8B",
+      "hex_measured": "#FFF095"
     },
     {
       "code": "307",
@@ -3526,7 +3839,8 @@
         225,
         63
       ],
-      "hex_web": "#FDED54"
+      "hex_web": "#FDED54",
+      "hex_measured": "#FFE13F"
     },
     {
       "code": "973",
@@ -3537,7 +3851,8 @@
         210,
         48
       ],
-      "hex_web": "#FFE300"
+      "hex_web": "#FFE300",
+      "hex_measured": "#FCD230"
     },
     {
       "code": "444",
@@ -3548,7 +3863,8 @@
         198,
         27
       ],
-      "hex_web": "#FFD600"
+      "hex_web": "#FFD600",
+      "hex_measured": "#F9C61B"
     },
     {
       "code": "3078",
@@ -3559,7 +3875,8 @@
         235,
         167
       ],
-      "hex_web": "#FDF9CD"
+      "hex_web": "#FDF9CD",
+      "hex_measured": "#FEEBA7"
     },
     {
       "code": "727",
@@ -3570,7 +3887,8 @@
         231,
         135
       ],
-      "hex_web": "#FFF1AF"
+      "hex_web": "#FFF1AF",
+      "hex_measured": "#FFE787"
     },
     {
       "code": "726",
@@ -3581,7 +3899,8 @@
         212,
         83
       ],
-      "hex_web": "#FDD755"
+      "hex_web": "#FDD755",
+      "hex_measured": "#FFD453"
     },
     {
       "code": "725",
@@ -3592,7 +3911,8 @@
         193,
         79
       ],
-      "hex_web": "#FFC840"
+      "hex_web": "#FFC840",
+      "hex_measured": "#F9C14F"
     },
     {
       "code": "972",
@@ -3603,7 +3923,8 @@
         172,
         38
       ],
-      "hex_web": "#FFB515"
+      "hex_web": "#FFB515",
+      "hex_measured": "#FAAC26"
     },
     {
       "code": "745",
@@ -3614,7 +3935,8 @@
         230,
         166
       ],
-      "hex_web": "#FFE9AD"
+      "hex_web": "#FFE9AD",
+      "hex_measured": "#FFE6A6"
     },
     {
       "code": "744",
@@ -3625,7 +3947,8 @@
         221,
         130
       ],
-      "hex_web": "#FFE793"
+      "hex_web": "#FFE793",
+      "hex_measured": "#FFDD82"
     },
     {
       "code": "743",
@@ -3636,7 +3959,8 @@
         205,
         82
       ],
-      "hex_web": "#FED376"
+      "hex_web": "#FED376",
+      "hex_measured": "#FFCD52"
     },
     {
       "code": "742",
@@ -3647,7 +3971,8 @@
         174,
         50
       ],
-      "hex_web": "#FFBF57"
+      "hex_web": "#FFBF57",
+      "hex_measured": "#FAAE32"
     },
     {
       "code": "741",
@@ -3658,7 +3983,8 @@
         151,
         36
       ],
-      "hex_web": "#FFA32B"
+      "hex_web": "#FFA32B",
+      "hex_measured": "#FC9724"
     },
     {
       "code": "740",
@@ -3669,7 +3995,8 @@
         125,
         33
       ],
-      "hex_web": "#FF8B00"
+      "hex_web": "#FF8B00",
+      "hex_measured": "#F77D21"
     },
     {
       "code": "970",
@@ -3680,7 +4007,8 @@
         128,
         44
       ],
-      "hex_web": "#F78B13"
+      "hex_web": "#F78B13",
+      "hex_measured": "#FF802C"
     },
     {
       "code": "971",
@@ -3701,7 +4029,8 @@
         102,
         34
       ],
-      "hex_web": "#FF7B4D"
+      "hex_web": "#FF7B4D",
+      "hex_measured": "#FA6622"
     },
     {
       "code": "946",
@@ -3712,7 +4041,8 @@
         93,
         39
       ],
-      "hex_web": "#EB6307"
+      "hex_web": "#EB6307",
+      "hex_measured": "#E15D27"
     },
     {
       "code": "900",
@@ -3723,7 +4053,8 @@
         71,
         37
       ],
-      "hex_web": "#D15807"
+      "hex_web": "#D15807",
+      "hex_measured": "#C34725"
     },
     {
       "code": "967",
@@ -3734,7 +4065,8 @@
         215,
         190
       ],
-      "hex_web": "#FFDED5"
+      "hex_web": "#FFDED5",
+      "hex_measured": "#FFD7BE"
     },
     {
       "code": "3824",
@@ -3745,7 +4077,8 @@
         183,
         153
       ],
-      "hex_web": "#FECDC2"
+      "hex_web": "#FECDC2",
+      "hex_measured": "#FFB799"
     },
     {
       "code": "3341",
@@ -3756,7 +4089,8 @@
         156,
         119
       ],
-      "hex_web": "#FCAB98"
+      "hex_web": "#FCAB98",
+      "hex_measured": "#FF9C77"
     },
     {
       "code": "3340",
@@ -3767,7 +4101,8 @@
         124,
         76
       ],
-      "hex_web": "#FF836F"
+      "hex_web": "#FF836F",
+      "hex_measured": "#FD7C4C"
     },
     {
       "code": "608",
@@ -3778,7 +4113,8 @@
         91,
         37
       ],
-      "hex_web": "#FD5D35"
+      "hex_web": "#FD5D35",
+      "hex_measured": "#FA5B25"
     },
     {
       "code": "606",
@@ -3789,7 +4125,8 @@
         62,
         40
       ],
-      "hex_web": "#FA3203"
+      "hex_web": "#FA3203",
+      "hex_measured": "#DC3E28"
     },
     {
       "code": "951",
@@ -3800,7 +4137,8 @@
         179,
         145
       ],
-      "hex_web": "#FFE2CF"
+      "hex_web": "#FFE2CF",
+      "hex_measured": "#DBB391"
     },
     {
       "code": "3856",
@@ -3811,7 +4149,8 @@
         155,
         95
       ],
-      "hex_web": "#FFD3B5"
+      "hex_web": "#FFD3B5",
+      "hex_measured": "#DD9B5F"
     },
     {
       "code": "722",
@@ -3822,7 +4161,8 @@
         118,
         62
       ],
-      "hex_web": "#F7976F"
+      "hex_web": "#F7976F",
+      "hex_measured": "#E6763E"
     },
     {
       "code": "721",
@@ -3833,7 +4173,8 @@
         83,
         33
       ],
-      "hex_web": "#F27842"
+      "hex_web": "#F27842",
+      "hex_measured": "#D35321"
     },
     {
       "code": "720",
@@ -3844,7 +4185,8 @@
         54,
         18
       ],
-      "hex_web": "#E55C1F"
+      "hex_web": "#E55C1F",
+      "hex_measured": "#AF3612"
     },
     {
       "code": "3825",
@@ -3855,7 +4197,8 @@
         138,
         82
       ],
-      "hex_web": "#FDBD96"
+      "hex_web": "#FDBD96",
+      "hex_measured": "#EB8A52"
     },
     {
       "code": "922",
@@ -3866,7 +4209,8 @@
         78,
         41
       ],
-      "hex_web": "#E27323"
+      "hex_web": "#E27323",
+      "hex_measured": "#B84E29"
     },
     {
       "code": "921",
@@ -3877,40 +4221,44 @@
         60,
         32
       ],
-      "hex_web": "#C66218"
+      "hex_web": "#C66218",
+      "hex_measured": "#A33C20"
     },
     {
       "code": "920",
       "name": "Copper Medium",
-      "hex": "#872B19",
+      "hex": "#8F3418",
       "rgb": [
-        135,
-        43,
-        25
+        143,
+        52,
+        24
       ],
-      "hex_web": "#AC5414"
+      "hex_web": "#AC5414",
+      "hex_measured": "#872B19"
     },
     {
       "code": "919",
       "name": "Red Copper",
-      "hex": "#6F1E12",
+      "hex": "#943911",
       "rgb": [
-        111,
-        30,
-        18
+        148,
+        57,
+        17
       ],
-      "hex_web": "#A64510"
+      "hex_web": "#A64510",
+      "hex_measured": "#6F1E12"
     },
     {
       "code": "918",
       "name": "Red Copper Dark",
-      "hex": "#5F1F17",
+      "hex": "#7E310C",
       "rgb": [
-        95,
-        31,
-        23
+        126,
+        49,
+        12
       ],
-      "hex_web": "#82340A"
+      "hex_web": "#82340A",
+      "hex_measured": "#5F1F17"
     },
     {
       "code": "3770",
@@ -3921,7 +4269,8 @@
         202,
         176
       ],
-      "hex_web": "#FFEEE3"
+      "hex_web": "#FFEEE3",
+      "hex_measured": "#EBCAB0"
     },
     {
       "code": "945",
@@ -3932,7 +4281,8 @@
         160,
         122
       ],
-      "hex_web": "#FBD5BB"
+      "hex_web": "#FBD5BB",
+      "hex_measured": "#CFA07A"
     },
     {
       "code": "402",
@@ -3943,7 +4293,8 @@
         102,
         68
       ],
-      "hex_web": "#F7A777"
+      "hex_web": "#F7A777",
+      "hex_measured": "#BC6644"
     },
     {
       "code": "3776",
@@ -3954,40 +4305,44 @@
         71,
         38
       ],
-      "hex_web": "#CF7939"
+      "hex_web": "#CF7939",
+      "hex_measured": "#A24726"
     },
     {
       "code": "301",
       "name": "Mahogany Medium",
-      "hex": "#80351B",
+      "hex": "#893D1E",
       "rgb": [
-        128,
-        53,
-        27
+        137,
+        61,
+        30
       ],
-      "hex_web": "#B35F2B"
+      "hex_web": "#B35F2B",
+      "hex_measured": "#80351B"
     },
     {
       "code": "400",
       "name": "Mahogany Dark",
-      "hex": "#591F0F",
+      "hex": "#8D420F",
       "rgb": [
-        89,
-        31,
+        141,
+        66,
         15
       ],
-      "hex_web": "#8F430F"
+      "hex_web": "#8F430F",
+      "hex_measured": "#591F0F"
     },
     {
       "code": "300",
       "name": "Mahogany Very Dark",
-      "hex": "#44190F",
+      "hex": "#6F2F00",
       "rgb": [
-        68,
-        25,
-        15
+        111,
+        47,
+        0
       ],
-      "hex_web": "#6F2F00"
+      "hex_web": "#6F2F00",
+      "hex_measured": "#44190F"
     },
     {
       "code": "3823",
@@ -3998,7 +4353,8 @@
         239,
         193
       ],
-      "hex_web": "#FFFDE3"
+      "hex_web": "#FFFDE3",
+      "hex_measured": "#FFEFC1"
     },
     {
       "code": "3855",
@@ -4009,7 +4365,8 @@
         212,
         135
       ],
-      "hex_web": "#FAD396"
+      "hex_web": "#FAD396",
+      "hex_measured": "#FFD487"
     },
     {
       "code": "3854",
@@ -4020,7 +4377,8 @@
         171,
         90
       ],
-      "hex_web": "#F2AF68"
+      "hex_web": "#F2AF68",
+      "hex_measured": "#F7AB5A"
     },
     {
       "code": "3853",
@@ -4031,7 +4389,8 @@
         118,
         51
       ],
-      "hex_web": "#F29746"
+      "hex_web": "#F29746",
+      "hex_measured": "#D77633"
     },
     {
       "code": "3827",
@@ -4042,7 +4401,8 @@
         178,
         108
       ],
-      "hex_web": "#F7BB77"
+      "hex_web": "#F7BB77",
+      "hex_measured": "#EFB26C"
     },
     {
       "code": "977",
@@ -4053,7 +4413,8 @@
         155,
         85
       ],
-      "hex_web": "#DC9C56"
+      "hex_web": "#DC9C56",
+      "hex_measured": "#E29B55"
     },
     {
       "code": "976",
@@ -4064,7 +4425,8 @@
         118,
         51
       ],
-      "hex_web": "#C28142"
+      "hex_web": "#C28142",
+      "hex_measured": "#C27633"
     },
     {
       "code": "3826",
@@ -4075,18 +4437,20 @@
         92,
         43
       ],
-      "hex_web": "#AD7239"
+      "hex_web": "#AD7239",
+      "hex_measured": "#A45C2B"
     },
     {
       "code": "975",
       "name": "Golden Brown Dark",
-      "hex": "#713921",
+      "hex": "#7A3F1D",
       "rgb": [
-        113,
-        57,
-        33
+        122,
+        63,
+        29
       ],
-      "hex_web": "#914F12"
+      "hex_web": "#914F12",
+      "hex_measured": "#713921"
     },
     {
       "code": "948",
@@ -4097,7 +4461,8 @@
         204,
         179
       ],
-      "hex_web": "#FEE7DA"
+      "hex_web": "#FEE7DA",
+      "hex_measured": "#EDCCB3"
     },
     {
       "code": "754",
@@ -4108,7 +4473,8 @@
         169,
         136
       ],
-      "hex_web": "#F7CBBF"
+      "hex_web": "#F7CBBF",
+      "hex_measured": "#E6A988"
     },
     {
       "code": "3771",
@@ -4119,7 +4485,8 @@
         153,
         116
       ],
-      "hex_web": "#F4BBA9"
+      "hex_web": "#F4BBA9",
+      "hex_measured": "#DB9974"
     },
     {
       "code": "758",
@@ -4130,7 +4497,8 @@
         145,
         121
       ],
-      "hex_web": "#EEAA9B"
+      "hex_web": "#EEAA9B",
+      "hex_measured": "#D49179"
     },
     {
       "code": "3778",
@@ -4141,7 +4509,8 @@
         100,
         83
       ],
-      "hex_web": "#D98978"
+      "hex_web": "#D98978",
+      "hex_measured": "#B66453"
     },
     {
       "code": "356",
@@ -4152,7 +4521,8 @@
         73,
         59
       ],
-      "hex_web": "#C56A5B"
+      "hex_web": "#C56A5B",
+      "hex_measured": "#9C493B"
     },
     {
       "code": "3830",
@@ -4163,29 +4533,32 @@
         56,
         47
       ],
-      "hex_web": "#B95544"
+      "hex_web": "#B95544",
+      "hex_measured": "#90382F"
     },
     {
       "code": "355",
       "name": "Terra Cotta Dark",
-      "hex": "#7B2823",
+      "hex": "#87332B",
       "rgb": [
-        123,
-        40,
-        35
+        135,
+        51,
+        43
       ],
-      "hex_web": "#984436"
+      "hex_web": "#984436",
+      "hex_measured": "#7B2823"
     },
     {
       "code": "3777",
       "name": "Terra Cotta Very Dark",
-      "hex": "#6C1C1B",
+      "hex": "#7F2B20",
       "rgb": [
-        108,
-        28,
-        27
+        127,
+        43,
+        32
       ],
-      "hex_web": "#863022"
+      "hex_web": "#863022",
+      "hex_measured": "#6C1C1B"
     },
     {
       "code": "3779",
@@ -4196,7 +4569,8 @@
         162,
         141
       ],
-      "hex_web": "#F8CAC8"
+      "hex_web": "#F8CAC8",
+      "hex_measured": "#E0A28D"
     },
     {
       "code": "3859",
@@ -4207,29 +4581,32 @@
         99,
         82
       ],
-      "hex_web": "#BA8B7C"
+      "hex_web": "#BA8B7C",
+      "hex_measured": "#A16352"
     },
     {
       "code": "3858",
       "name": "Rosewood Medium",
-      "hex": "#6B302B",
+      "hex": "#7F3C34",
       "rgb": [
-        107,
-        48,
-        43
+        127,
+        60,
+        52
       ],
-      "hex_web": "#964A3F"
+      "hex_web": "#964A3F",
+      "hex_measured": "#6B302B"
     },
     {
       "code": "3857",
       "name": "Rosewood Dark",
-      "hex": "#451917",
+      "hex": "#68251A",
       "rgb": [
-        69,
-        25,
-        23
+        104,
+        37,
+        26
       ],
-      "hex_web": "#68251A"
+      "hex_web": "#68251A",
+      "hex_measured": "#451917"
     },
     {
       "code": "3774",
@@ -4240,7 +4617,8 @@
         172,
         146
       ],
-      "hex_web": "#F3E1D7"
+      "hex_web": "#F3E1D7",
+      "hex_measured": "#D0AC92"
     },
     {
       "code": "950",
@@ -4251,7 +4629,8 @@
         159,
         129
       ],
-      "hex_web": "#EED3C4"
+      "hex_web": "#EED3C4",
+      "hex_measured": "#C89F81"
     },
     {
       "code": "3064",
@@ -4262,7 +4641,8 @@
         94,
         71
       ],
-      "hex_web": "#C48E70"
+      "hex_web": "#C48E70",
+      "hex_measured": "#965E47"
     },
     {
       "code": "407",
@@ -4273,7 +4653,8 @@
         98,
         78
       ],
-      "hex_web": "#BB8161"
+      "hex_web": "#BB8161",
+      "hex_measured": "#96624E"
     },
     {
       "code": "3773",
@@ -4288,24 +4669,26 @@
     {
       "code": "3772",
       "name": "Desert Sand Very Dark",
-      "hex": "#764435",
+      "hex": "#774536",
       "rgb": [
-        118,
-        68,
-        53
+        119,
+        69,
+        54
       ],
-      "hex_web": "#A06C50"
+      "hex_web": "#A06C50",
+      "hex_measured": "#764435"
     },
     {
       "code": "632",
       "name": "Desert Sand Ultra Very Dark",
-      "hex": "#562921",
+      "hex": "#7F4D35",
       "rgb": [
-        86,
-        41,
-        33
+        127,
+        77,
+        53
       ],
-      "hex_web": "#875539"
+      "hex_web": "#875539",
+      "hex_measured": "#562921"
     },
     {
       "code": "453",
@@ -4316,7 +4699,8 @@
         203,
         197
       ],
-      "hex_web": "#D7CECB"
+      "hex_web": "#D7CECB",
+      "hex_measured": "#D6CBC5"
     },
     {
       "code": "452",
@@ -4327,7 +4711,8 @@
         164,
         161
       ],
-      "hex_web": "#C0B3AE"
+      "hex_web": "#C0B3AE",
+      "hex_measured": "#B9A4A1"
     },
     {
       "code": "451",
@@ -4338,7 +4723,8 @@
         119,
         113
       ],
-      "hex_web": "#917B73"
+      "hex_web": "#917B73",
+      "hex_measured": "#8D7771"
     },
     {
       "code": "3861",
@@ -4349,7 +4735,8 @@
         130,
         124
       ],
-      "hex_web": "#A68881"
+      "hex_web": "#A68881",
+      "hex_measured": "#A1827C"
     },
     {
       "code": "3860",
@@ -4360,18 +4747,20 @@
         80,
         74
       ],
-      "hex_web": "#7D5D57"
+      "hex_web": "#7D5D57",
+      "hex_measured": "#74504A"
     },
     {
       "code": "779",
       "name": "Cocoa Dark",
-      "hex": "#66433D",
+      "hex": "#65443E",
       "rgb": [
-        102,
-        67,
-        61
+        101,
+        68,
+        62
       ],
-      "hex_web": "#624B45"
+      "hex_web": "#624B45",
+      "hex_measured": "#66433D"
     },
     {
       "code": "712",
@@ -4382,7 +4771,8 @@
         221,
         191
       ],
-      "hex_web": "#FFFBEF"
+      "hex_web": "#FFFBEF",
+      "hex_measured": "#EFDDBF"
     },
     {
       "code": "739",
@@ -4393,7 +4783,8 @@
         207,
         162
       ],
-      "hex_web": "#F8E4C8"
+      "hex_web": "#F8E4C8",
+      "hex_measured": "#EBCFA2"
     },
     {
       "code": "738",
@@ -4404,7 +4795,8 @@
         173,
         120
       ],
-      "hex_web": "#ECCC9E"
+      "hex_web": "#ECCC9E",
+      "hex_measured": "#D5AD78"
     },
     {
       "code": "437",
@@ -4415,7 +4807,8 @@
         157,
         102
       ],
-      "hex_web": "#E4BB8E"
+      "hex_web": "#E4BB8E",
+      "hex_measured": "#D69D66"
     },
     {
       "code": "436",
@@ -4426,7 +4819,8 @@
         123,
         70
       ],
-      "hex_web": "#CB9051"
+      "hex_web": "#CB9051",
+      "hex_measured": "#B87B46"
     },
     {
       "code": "435",
@@ -4437,7 +4831,8 @@
         93,
         45
       ],
-      "hex_web": "#B87748"
+      "hex_web": "#B87748",
+      "hex_measured": "#9B5D2D"
     },
     {
       "code": "434",
@@ -4448,62 +4843,68 @@
         71,
         33
       ],
-      "hex_web": "#985E33"
+      "hex_web": "#985E33",
+      "hex_measured": "#824721"
     },
     {
       "code": "433",
       "name": "Brown Medium",
-      "hex": "#5B2E1A",
+      "hex": "#713E1E",
       "rgb": [
-        91,
-        46,
-        26
+        113,
+        62,
+        30
       ],
-      "hex_web": "#7A451F"
+      "hex_web": "#7A451F",
+      "hex_measured": "#5B2E1A"
     },
     {
       "code": "801",
       "name": "Coffee Brown Dark",
-      "hex": "#49281A",
+      "hex": "#653919",
       "rgb": [
-        73,
-        40,
-        26
+        101,
+        57,
+        25
       ],
-      "hex_web": "#653919"
+      "hex_web": "#653919",
+      "hex_measured": "#49281A"
     },
     {
       "code": "898",
       "name": "Coffee Brown Very Dark",
-      "hex": "#3E2116",
+      "hex": "#492A13",
       "rgb": [
-        62,
-        33,
-        22
+        73,
+        42,
+        19
       ],
-      "hex_web": "#492A13"
+      "hex_web": "#492A13",
+      "hex_measured": "#3E2116"
     },
     {
       "code": "938",
       "name": "Coffee Brown Ultra Dark",
-      "hex": "#2A1712",
+      "hex": "#361F0E",
       "rgb": [
-        42,
-        23,
-        18
+        54,
+        31,
+        14
       ],
-      "hex_web": "#361F0E"
+      "hex_web": "#361F0E",
+      "hex_measured": "#2A1712"
     },
     {
       "code": "3371",
       "name": "Black Brown",
-      "hex": "#190F0E",
+      "hex": "#1E1108",
       "rgb": [
-        25,
-        15,
-        14
+        30,
+        17,
+        8
       ],
-      "hex_web": "#1E1108"
+      "hex_web": "#1E1108",
+      "hex_measured": "#190F0E"
     },
     {
       "code": "543",
@@ -4514,7 +4915,8 @@
         170,
         151
       ],
-      "hex_web": "#F2E3CE"
+      "hex_web": "#F2E3CE",
+      "hex_measured": "#C3AA97"
     },
     {
       "code": "3864",
@@ -4525,7 +4927,8 @@
         131,
         105
       ],
-      "hex_web": "#CBB69C"
+      "hex_web": "#CBB69C",
+      "hex_measured": "#A68369"
     },
     {
       "code": "3863",
@@ -4536,29 +4939,32 @@
         93,
         68
       ],
-      "hex_web": "#A4835C"
+      "hex_web": "#A4835C",
+      "hex_measured": "#845D44"
     },
     {
       "code": "3862",
       "name": "Mocha Beige Dark",
-      "hex": "#66412C",
+      "hex": "#6F4C34",
       "rgb": [
-        102,
-        65,
-        44
+        111,
+        76,
+        52
       ],
-      "hex_web": "#8A6E4E"
+      "hex_web": "#8A6E4E",
+      "hex_measured": "#66412C"
     },
     {
       "code": "3031",
       "name": "Mocha Brown Very Dark",
-      "hex": "#291813",
+      "hex": "#4B3C2A",
       "rgb": [
-        41,
-        24,
-        19
+        75,
+        60,
+        42
       ],
-      "hex_web": "#4B3C2A"
+      "hex_web": "#4B3C2A",
+      "hex_measured": "#291813"
     },
     {
       "code": "B5200",
@@ -4569,7 +4975,8 @@
         247,
         246
       ],
-      "hex_web": "#FFFFFF"
+      "hex_web": "#FFFFFF",
+      "hex_measured": "#F6F7F6"
     },
     {
       "code": "Blanc",
@@ -4580,7 +4987,8 @@
         244,
         243
       ],
-      "hex_web": "#FCFBF8"
+      "hex_web": "#FCFBF8",
+      "hex_measured": "#F3F4F3"
     },
     {
       "code": "3865",
@@ -4591,7 +4999,8 @@
         247,
         238
       ],
-      "hex_web": "#F9F7F1"
+      "hex_web": "#F9F7F1",
+      "hex_measured": "#F9F7EE"
     },
     {
       "code": "Ecru",
@@ -4602,7 +5011,8 @@
         227,
         201
       ],
-      "hex_web": "#F0EADA"
+      "hex_web": "#F0EADA",
+      "hex_measured": "#F4E3C9"
     },
     {
       "code": "822",
@@ -4613,7 +5023,8 @@
         208,
         184
       ],
-      "hex_web": "#E7E2D3"
+      "hex_web": "#E7E2D3",
+      "hex_measured": "#E2D0B8"
     },
     {
       "code": "644",
@@ -4624,7 +5035,8 @@
         201,
         175
       ],
-      "hex_web": "#DDD8CB"
+      "hex_web": "#DDD8CB",
+      "hex_measured": "#D5C9AF"
     },
     {
       "code": "642",
@@ -4635,7 +5047,8 @@
         151,
         123
       ],
-      "hex_web": "#A49878"
+      "hex_web": "#A49878",
+      "hex_measured": "#A6977B"
     },
     {
       "code": "640",
@@ -4646,7 +5059,8 @@
         126,
         95
       ],
-      "hex_web": "#857B61"
+      "hex_web": "#857B61",
+      "hex_measured": "#8F7E5F"
     },
     {
       "code": "3787",
@@ -4657,18 +5071,20 @@
         98,
         82
       ],
-      "hex_web": "#625D50"
+      "hex_web": "#625D50",
+      "hex_measured": "#6B6252"
     },
     {
       "code": "3021",
       "name": "Brown Gray Very Dark",
-      "hex": "#4E3F35",
+      "hex": "#4E453B",
       "rgb": [
         78,
-        63,
-        53
+        69,
+        59
       ],
-      "hex_web": "#4F4B41"
+      "hex_web": "#4F4B41",
+      "hex_measured": "#4E3F35"
     },
     {
       "code": "3024",
@@ -4679,7 +5095,8 @@
         215,
         205
       ],
-      "hex_web": "#EBEAE7"
+      "hex_web": "#EBEAE7",
+      "hex_measured": "#DAD7CD"
     },
     {
       "code": "3023",
@@ -4690,7 +5107,8 @@
         171,
         150
       ],
-      "hex_web": "#B1AA97"
+      "hex_web": "#B1AA97",
+      "hex_measured": "#B7AB96"
     },
     {
       "code": "3022",
@@ -4701,7 +5119,8 @@
         145,
         122
       ],
-      "hex_web": "#8E9078"
+      "hex_web": "#8E9078",
+      "hex_measured": "#97917A"
     },
     {
       "code": "535",
@@ -4712,7 +5131,8 @@
         95,
         94
       ],
-      "hex_web": "#636458"
+      "hex_web": "#636458",
+      "hex_measured": "#605F5E"
     },
     {
       "code": "3033",
@@ -4723,7 +5143,8 @@
         212,
         189
       ],
-      "hex_web": "#E3D8CC"
+      "hex_web": "#E3D8CC",
+      "hex_measured": "#E3D4BD"
     },
     {
       "code": "3782",
@@ -4734,7 +5155,8 @@
         165,
         136
       ],
-      "hex_web": "#D2BCA6"
+      "hex_web": "#D2BCA6",
+      "hex_measured": "#BFA588"
     },
     {
       "code": "3032",
@@ -4745,7 +5167,8 @@
         141,
         109
       ],
-      "hex_web": "#B39F8B"
+      "hex_web": "#B39F8B",
+      "hex_measured": "#A18D6D"
     },
     {
       "code": "3790",
@@ -4756,18 +5179,20 @@
         105,
         82
       ],
-      "hex_web": "#7F6A55"
+      "hex_web": "#7F6A55",
+      "hex_measured": "#866952"
     },
     {
       "code": "3781",
       "name": "Mocha Brown Dark",
-      "hex": "#5C4132",
+      "hex": "#614838",
       "rgb": [
-        92,
-        65,
-        50
+        97,
+        72,
+        56
       ],
-      "hex_web": "#6B5743"
+      "hex_web": "#6B5743",
+      "hex_measured": "#5C4132"
     },
     {
       "code": "3866",
@@ -4778,7 +5203,8 @@
         219,
         203
       ],
-      "hex_web": "#FAF6F0"
+      "hex_web": "#FAF6F0",
+      "hex_measured": "#E8DBCB"
     },
     {
       "code": "842",
@@ -4789,7 +5215,8 @@
         171,
         145
       ],
-      "hex_web": "#D1BAA1"
+      "hex_web": "#D1BAA1",
+      "hex_measured": "#C9AB91"
     },
     {
       "code": "841",
@@ -4800,7 +5227,8 @@
         132,
         109
       ],
-      "hex_web": "#B69B7E"
+      "hex_web": "#B69B7E",
+      "hex_measured": "#A8846D"
     },
     {
       "code": "840",
@@ -4811,29 +5239,32 @@
         97,
         73
       ],
-      "hex_web": "#9A7C5C"
+      "hex_web": "#9A7C5C",
+      "hex_measured": "#866149"
     },
     {
       "code": "839",
       "name": "Beige Brown Dark",
-      "hex": "#513426",
+      "hex": "#604A38",
       "rgb": [
-        81,
-        52,
-        38
+        96,
+        74,
+        56
       ],
-      "hex_web": "#675541"
+      "hex_web": "#675541",
+      "hex_measured": "#513426"
     },
     {
       "code": "838",
       "name": "Beige Brown Very Dark",
-      "hex": "#3D261F",
+      "hex": "#594937",
       "rgb": [
-        61,
-        38,
-        31
+        89,
+        73,
+        55
       ],
-      "hex_web": "#594937"
+      "hex_web": "#594937",
+      "hex_measured": "#3D261F"
     },
     {
       "code": "3072",
@@ -4844,7 +5275,8 @@
         221,
         216
       ],
-      "hex_web": "#E6E8E8"
+      "hex_web": "#E6E8E8",
+      "hex_measured": "#DCDDD8"
     },
     {
       "code": "648",
@@ -4855,7 +5287,8 @@
         186,
         174
       ],
-      "hex_web": "#BCB4AC"
+      "hex_web": "#BCB4AC",
+      "hex_measured": "#C4BAAE"
     },
     {
       "code": "647",
@@ -4866,7 +5299,8 @@
         168,
         152
       ],
-      "hex_web": "#B0A69C"
+      "hex_web": "#B0A69C",
+      "hex_measured": "#ACA898"
     },
     {
       "code": "646",
@@ -4877,7 +5311,8 @@
         133,
         117
       ],
-      "hex_web": "#877D73"
+      "hex_web": "#877D73",
+      "hex_measured": "#928575"
     },
     {
       "code": "645",
@@ -4888,18 +5323,20 @@
         100,
         93
       ],
-      "hex_web": "#6E655C"
+      "hex_web": "#6E655C",
+      "hex_measured": "#6F645D"
     },
     {
       "code": "844",
       "name": "Beaver Gray Ultra Dark",
-      "hex": "#463E3D",
+      "hex": "#474343",
       "rgb": [
-        70,
-        62,
-        61
+        71,
+        67,
+        67
       ],
-      "hex_web": "#484848"
+      "hex_web": "#484848",
+      "hex_measured": "#463E3D"
     },
     {
       "code": "762",
@@ -4910,7 +5347,8 @@
         225,
         223
       ],
-      "hex_web": "#ECECEC"
+      "hex_web": "#ECECEC",
+      "hex_measured": "#DEE1DF"
     },
     {
       "code": "415",
@@ -4921,7 +5359,8 @@
         190,
         201
       ],
-      "hex_web": "#D3D3D6"
+      "hex_web": "#D3D3D6",
+      "hex_measured": "#C1BEC9"
     },
     {
       "code": "318",
@@ -4932,7 +5371,8 @@
         153,
         170
       ],
-      "hex_web": "#ABABAB"
+      "hex_web": "#ABABAB",
+      "hex_measured": "#9F99AA"
     },
     {
       "code": "414",
@@ -4943,7 +5383,8 @@
         121,
         136
       ],
-      "hex_web": "#8C8C8C"
+      "hex_web": "#8C8C8C",
+      "hex_measured": "#7D7988"
     },
     {
       "code": "168",
@@ -4954,7 +5395,8 @@
         208,
         210
       ],
-      "hex_web": "#D1D1D1"
+      "hex_web": "#D1D1D1",
+      "hex_measured": "#CBD0D2"
     },
     {
       "code": "169",
@@ -4965,7 +5407,8 @@
         165,
         166
       ],
-      "hex_web": "#848484"
+      "hex_web": "#848484",
+      "hex_measured": "#A1A5A6"
     },
     {
       "code": "317",
@@ -4976,7 +5419,8 @@
         102,
         117
       ],
-      "hex_web": "#6C6C6C"
+      "hex_web": "#6C6C6C",
+      "hex_measured": "#686675"
     },
     {
       "code": "413",
@@ -4987,29 +5431,32 @@
         87,
         93
       ],
-      "hex_web": "#565656"
+      "hex_web": "#565656",
+      "hex_measured": "#56575D"
     },
     {
       "code": "3799",
       "name": "Pewter Gray Very Dark",
-      "hex": "#3F3D41",
+      "hex": "#414042",
       "rgb": [
-        63,
-        61,
-        65
+        65,
+        64,
+        66
       ],
-      "hex_web": "#424242"
+      "hex_web": "#424242",
+      "hex_measured": "#3F3D41"
     },
     {
       "code": "310",
       "name": "Black",
-      "hex": "#17161A",
+      "hex": "#000000",
       "rgb": [
-        23,
-        22,
-        26
+        0,
+        0,
+        0
       ],
-      "hex_web": "#000000"
+      "hex_web": "#000000",
+      "hex_measured": "#17161A"
     },
     {
       "code": "01",
@@ -5020,7 +5467,8 @@
         216,
         214
       ],
-      "hex_web": "#E3E3E6"
+      "hex_web": "#E3E3E6",
+      "hex_measured": "#D9D8D6"
     },
     {
       "code": "02",
@@ -5031,7 +5479,8 @@
         204,
         203
       ],
-      "hex_web": "#D7D7D8"
+      "hex_web": "#D7D7D8",
+      "hex_measured": "#CBCCCB"
     },
     {
       "code": "03",
@@ -5042,7 +5491,8 @@
         172,
         175
       ],
-      "hex_web": "#B8B8BB"
+      "hex_web": "#B8B8BB",
+      "hex_measured": "#ACACAF"
     },
     {
       "code": "04",
@@ -5053,7 +5503,8 @@
         141,
         143
       ],
-      "hex_web": "#AEAEB1"
+      "hex_web": "#AEAEB1",
+      "hex_measured": "#938D8F"
     },
     {
       "code": "05",
@@ -5064,7 +5515,8 @@
         194,
         182
       ],
-      "hex_web": "#E3CCBE"
+      "hex_web": "#E3CCBE",
+      "hex_measured": "#D4C2B6"
     },
     {
       "code": "06",
@@ -5075,7 +5527,8 @@
         179,
         165
       ],
-      "hex_web": "#DCC6B8"
+      "hex_web": "#DCC6B8",
+      "hex_measured": "#C7B3A5"
     },
     {
       "code": "07",
@@ -5086,7 +5539,8 @@
         136,
         121
       ],
-      "hex_web": "#8F7B6E"
+      "hex_web": "#8F7B6E",
+      "hex_measured": "#A08879"
     },
     {
       "code": "08",
@@ -5097,18 +5551,20 @@
         77,
         65
       ],
-      "hex_web": "#6A5046"
+      "hex_web": "#6A5046",
+      "hex_measured": "#654D41"
     },
     {
       "code": "09",
       "name": "Cocoa Very Dark",
-      "hex": "#503738",
+      "hex": "#53291F",
       "rgb": [
-        80,
-        55,
-        56
+        83,
+        41,
+        31
       ],
-      "hex_web": "#55200E"
+      "hex_web": "#55200E",
+      "hex_measured": "#503738"
     },
     {
       "code": "10",
@@ -5119,7 +5575,8 @@
         222,
         184
       ],
-      "hex_web": "#EDFED9"
+      "hex_web": "#EDFED9",
+      "hex_measured": "#E7DEB8"
     },
     {
       "code": "11",
@@ -5130,7 +5587,8 @@
         220,
         125
       ],
-      "hex_web": "#E2EDB5"
+      "hex_web": "#E2EDB5",
+      "hex_measured": "#EBDC7D"
     },
     {
       "code": "12",
@@ -5141,7 +5599,8 @@
         210,
         97
       ],
-      "hex_web": "#CDD99A"
+      "hex_web": "#CDD99A",
+      "hex_measured": "#E0D261"
     },
     {
       "code": "13",
@@ -5152,7 +5611,8 @@
         201,
         158
       ],
-      "hex_web": "#BFF6E0"
+      "hex_web": "#BFF6E0",
+      "hex_measured": "#B7C99E"
     },
     {
       "code": "14",
@@ -5163,7 +5623,8 @@
         209,
         142
       ],
-      "hex_web": "#D0FBB2"
+      "hex_web": "#D0FBB2",
+      "hex_measured": "#CED18E"
     },
     {
       "code": "15",
@@ -5174,7 +5635,8 @@
         197,
         124
       ],
-      "hex_web": "#D1EDA4"
+      "hex_web": "#D1EDA4",
+      "hex_measured": "#C3C57C"
     },
     {
       "code": "16",
@@ -5185,7 +5647,8 @@
         186,
         86
       ],
-      "hex_web": "#C9C258"
+      "hex_web": "#C9C258",
+      "hex_measured": "#B5BA56"
     },
     {
       "code": "17",
@@ -5196,7 +5659,8 @@
         208,
         101
       ],
-      "hex_web": "#E5E272"
+      "hex_web": "#E5E272",
+      "hex_measured": "#F0D065"
     },
     {
       "code": "18",
@@ -5207,7 +5671,8 @@
         196,
         77
       ],
-      "hex_web": "#D9D56D"
+      "hex_web": "#D9D56D",
+      "hex_measured": "#E7C44D"
     },
     {
       "code": "19",
@@ -5218,7 +5683,8 @@
         208,
         124
       ],
-      "hex_web": "#F7C95F"
+      "hex_web": "#F7C95F",
+      "hex_measured": "#FFD07C"
     },
     {
       "code": "20",
@@ -5229,7 +5695,8 @@
         169,
         134
       ],
-      "hex_web": "#F7AF93"
+      "hex_web": "#F7AF93",
+      "hex_measured": "#EEA986"
     },
     {
       "code": "21",
@@ -5240,18 +5707,20 @@
         83,
         66
       ],
-      "hex_web": "#D79982"
+      "hex_web": "#D79982",
+      "hex_measured": "#B15342"
     },
     {
       "code": "22",
       "name": "Alizarin",
-      "hex": "#7E221F",
+      "hex": "#993D33",
       "rgb": [
-        126,
-        34,
-        31
+        153,
+        61,
+        51
       ],
-      "hex_web": "#BC604E"
+      "hex_web": "#BC604E",
+      "hex_measured": "#7E221F"
     },
     {
       "code": "23",
@@ -5262,7 +5731,8 @@
         225,
         220
       ],
-      "hex_web": "#EDE2ED"
+      "hex_web": "#EDE2ED",
+      "hex_measured": "#EAE1DC"
     },
     {
       "code": "24",
@@ -5273,7 +5743,8 @@
         219,
         223
       ],
-      "hex_web": "#E0D7EE"
+      "hex_web": "#E0D7EE",
+      "hex_measured": "#E5DBDF"
     },
     {
       "code": "25",
@@ -5284,7 +5755,8 @@
         205,
         212
       ],
-      "hex_web": "#DAD2E9"
+      "hex_web": "#DAD2E9",
+      "hex_measured": "#D2CDD4"
     },
     {
       "code": "26",
@@ -5295,7 +5767,8 @@
         194,
         211
       ],
-      "hex_web": "#D7CAE6"
+      "hex_web": "#D7CAE6",
+      "hex_measured": "#C6C2D3"
     },
     {
       "code": "27",
@@ -5306,7 +5779,8 @@
         207,
         207
       ],
-      "hex_web": "#F0EEF9"
+      "hex_web": "#F0EEF9",
+      "hex_measured": "#D5CFCF"
     },
     {
       "code": "28",
@@ -5317,18 +5791,20 @@
         101,
         116
       ],
-      "hex_web": "#9086A9"
+      "hex_web": "#9086A9",
+      "hex_measured": "#706574"
     },
     {
       "code": "29",
       "name": "Eggplant",
-      "hex": "#402C42",
+      "hex": "#643E72",
       "rgb": [
-        64,
-        44,
-        66
+        100,
+        62,
+        114
       ],
-      "hex_web": "#674076"
+      "hex_web": "#674076",
+      "hex_measured": "#402C42"
     },
     {
       "code": "30",
@@ -5339,29 +5815,32 @@
         101,
         135
       ],
-      "hex_web": "#7D77A5"
+      "hex_web": "#7D77A5",
+      "hex_measured": "#746587"
     },
     {
       "code": "31",
       "name": "Blueberry",
-      "hex": "#4A3E61",
+      "hex": "#4C4673",
       "rgb": [
-        74,
-        62,
-        97
+        76,
+        70,
+        115
       ],
-      "hex_web": "#50518D"
+      "hex_web": "#50518D",
+      "hex_measured": "#4A3E61"
     },
     {
       "code": "32",
       "name": "Blueberry Dark",
-      "hex": "#3D3155",
+      "hex": "#4A2F7F",
       "rgb": [
-        61,
-        49,
-        85
+        74,
+        47,
+        127
       ],
-      "hex_web": "#4D2E8A"
+      "hex_web": "#4D2E8A",
+      "hex_measured": "#3D3155"
     },
     {
       "code": "33",
@@ -5372,29 +5851,32 @@
         82,
         140
       ],
-      "hex_web": "#9C599E"
+      "hex_web": "#9C599E",
+      "hex_measured": "#84528C"
     },
     {
       "code": "34",
       "name": "Fuschia Dark",
-      "hex": "#6C2E62",
+      "hex": "#722F63",
       "rgb": [
-        108,
-        46,
-        98
+        114,
+        47,
+        99
       ],
-      "hex_web": "#7D3064"
+      "hex_web": "#7D3064",
+      "hex_measured": "#6C2E62"
     },
     {
       "code": "35",
       "name": "Fuschia Very Dark",
-      "hex": "#501C43",
+      "hex": "#46052D",
       "rgb": [
-        80,
-        28,
-        67
+        70,
+        5,
+        45
       ],
-      "hex_web": "#46052D"
+      "hex_web": "#46052D",
+      "hex_measured": "#501C43"
     }
   ]
 }
