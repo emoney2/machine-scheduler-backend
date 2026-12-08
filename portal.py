@@ -481,6 +481,11 @@ class Portal:
     def mail(self, to, subject, title, inner, text):
         return self.send(to, subject, email_shell(title, inner, self.logo_url), text)
 
+    def signed_mail(self, to, subject, title, inner, text):
+        """A customer email with the sign-off that matches the sending address, and Justin's signature links."""
+        sig = email_signature()
+        return self.mail(to, subject, title, inner + sig["html"], f"{text}\n\n{sig['text']}")
+
     # ── sign-in ──
     def start_signin(self, raw_email: str) -> None:
         email = norm_email(raw_email)
@@ -1345,10 +1350,8 @@ class Portal:
         def one(to, first):
             text = body.replace("{first}", first or "there")
             inner = "".join(para(html.escape(x).replace("\n", "<br>")) for x in text.split("\n\n") if x.strip())
-            sig = email_signature()
             inner += button(self.portal_url, "See your designs")
-            inner += sig["html"]
-            self.mail(to, subject, "Your designs", inner, f"{text}\n\nSee your designs: {self.portal_url}\n\n{sig['text']}")
+            self.signed_mail(to, subject, "Your designs", inner, f"{text}\n\nSee your designs: {self.portal_url}")
         if sample:
             one(self.admin_email, (people[0].get("first_name") if people else "") or "Justin")
             return {"sent": [self.admin_email]}
@@ -2274,7 +2277,7 @@ class Portal:
                       "Client Portal. Design, approve and track your club's headcovers in one place.") +
                  button(link, "Open the portal") +
                  f'<p style="font-size:13px;color:#666;margin:16px 0 0">Sign in with {html.escape(member["email"])}.</p>')
-        self.mail(member["email"], f"You've been added to {club['name']} on JR & Co.", "You're in", inner,
+        self.signed_mail(member["email"], f"You've been added to {club['name']} on JR & Co.", "You're in", inner,
                   f"{inviter} added you to {club['name']} on the {NAME}. Sign in at {link} with {member['email']}.")
 
     def remove(self, m, member_id) -> list:
@@ -2570,7 +2573,7 @@ class Portal:
             label = f"design {design_no}" if design_no else "your designs"
             inner = (para(f"We made the changes you asked for on {html.escape(label)}. Take a look, and when it's right, "
                           "approve it and pick your quantities.") + button(self.portal_url, "See the new version"))
-            self.mail(to, f"Your updated designs are ready ({design_no})" if design_no else "Your updated designs are ready",
+            self.signed_mail(to, f"Your updated designs are ready ({design_no})" if design_no else "Your updated designs are ready",
                       "Your changes are ready", inner,
                       f"We made the changes you asked for on {label}. See the new version: {self.portal_url}")
         else:
@@ -2578,7 +2581,7 @@ class Portal:
             inner = (para(f"Your new designs from JR &amp; Co. are ready in your portal ({html.escape(label)}). "
                           "Look through them, tell us what you love or want changed, and pick your quantities.") +
                      button(self.portal_url, "See your designs"))
-            self.mail(to, f"Your new designs are ready ({design_no})" if design_no else "Your new designs are ready",
+            self.signed_mail(to, f"Your new designs are ready ({design_no})" if design_no else "Your new designs are ready",
                       "Your designs are ready", inner, f"Your new designs are ready: {self.portal_url}")
 
     def _changes_ready(self, club, design_no, people=None):
@@ -2592,7 +2595,7 @@ class Portal:
         inner = (para(f"<b>{html.escape(club['name'])}</b> is set up on the JR &amp; Co. Client Portal. "
                       "Design covers with your logo, approve proofs and track every order in one place.") +
                  button(self.portal_url, "Open the portal"))
-        self.mail(m["email"], f"{club['name']} is ready on JR & Co.", "You're all set", inner,
+        self.signed_mail(m["email"], f"{club['name']} is ready on JR & Co.", "You're all set", inner,
                   f"{club['name']} is set up on the {NAME}: {self.portal_url}")
 
     def merge_club(self, from_id, into_id) -> dict:
