@@ -508,22 +508,21 @@ class Portal:
             "expires_at": iso(now() + _dt.timedelta(minutes=LINK_MINUTES)), "tries": 0,
         })
         link = f"{self.portal_url}/verify?t={token}"
+        subject = "Your JR & Co. Client Portal sign in"
+        body = (f"Hi,\n\nHere is your code for the JR & Co. Client Portal: {code}\n\n"
+                f"Type it on the sign in screen, or open this link to sign in:\n{link}\n\n"
+                f"It works for {LINK_MINUTES} minutes.\n\nThanks,\n")
         if self.signin_send:
-            note = (f"Hi,\n\nHere is your code for the JR & Co. Client Portal: {code}\n\n"
-                    f"Type it on the sign in screen, or open this link to sign in:\n{link}\n\n"
-                    f"It works for {LINK_MINUTES} minutes.\n\nThanks,\nJustin Eckard\nJR & Co.\n678.294.5350")
             try:
-                if self.signin_send(email, "Your JR & Co. Client Portal sign in", note):
+                if self.signin_send(email, subject, body + "Justin Eckard\nJR & Co.\n678.294.5350"):
                     return
             except Exception:
-                log.exception("[portal] sign in note to %s failed; sending the standard email instead", email)
-        inner = (para("Tap the button to sign in to your JR &amp; Co. Client Portal.") + button(link, "Sign in") +
-                 '<p style="line-height:1.5;margin:22px 0 4px;font-size:15px">Or type this code on the sign in screen:</p>'
-                 f'<p style="font-size:30px;font-weight:700;letter-spacing:.3em;margin:4px 0 18px">{code}</p>'
-                 f'<p style="font-size:13px;color:#666;margin:0">It works for {LINK_MINUTES} minutes. '
-                 "If you didn't ask for this, you can ignore it.</p>")
-        self.mail(email, f"Your JR & Co. sign in code: {code}", "Sign in", inner,
-                  f"Sign in to the {NAME}: {link}\nOr enter code {code}. It works for {LINK_MINUTES} minutes.")
+                log.exception("[portal] sign in note to %s failed; sending from the portal address instead", email)
+        # Same plain note from the portal address: no big button, no code in the subject (filters read those as phishing)
+        text = body + "The JR & Co. Team\n678.294.5350"
+        html_note = "".join(f'<p style="margin:0 0 12px">{html.escape(p).replace(chr(10), "<br>")}</p>'
+                            for p in text.split("\n\n"))
+        self.send(email, subject, f'<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">{html_note}</div>', text)
 
     def verify(self, token: str = "", email: str = "", code: str = "") -> dict:
         row = None

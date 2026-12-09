@@ -18,7 +18,7 @@ class Outbox:
         return [m for m in self.sent if m["to"] == to.strip().lower()][-1]
 
     def code_for(self, to):
-        return re.search(r"code (\d{6})", self.last_to(to)["text"]).group(1)
+        return re.search(r"code\D*(\d{6})", self.last_to(to)["text"]).group(1)
 
     def token_for(self, to):
         return re.search(r"verify\?t=([\w-]+)", self.last_to(to)["text"]).group(1)
@@ -141,8 +141,10 @@ class PortalTests(unittest.TestCase):
         p, out = make()
         p.start_signin("a@b.com")
         mail = out.last_to("a@b.com")
-        self.assertIn("jr-logo-white-128.png", mail["html"])
+        # the sign in email is a plain note (club filters drop branded "sign in" emails); no code in the subject
+        self.assertNotIn("jr-logo-white-128.png", mail["html"])
         self.assertIn("Client Portal", mail["html"])
+        self.assertNotRegex(mail["subject"], r"\d{6}")
         for s in out.sent:
             self.assertNotIn("—", s["html"] + s["text"] + s["subject"])
 
