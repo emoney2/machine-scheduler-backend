@@ -2427,15 +2427,18 @@ class Portal:
             f'<p style="margin:18px 0 0">{button(self.admin_url, "Open the portal inbox", dark=False)}</p>'
         self.mail(self.admin_email, subj, subj, inner, re.sub("<[^>]+>", "", line) + f"\n{self.admin_url}")
 
-    def inbox(self) -> list:
-        alerts = self.s.find("portal_alerts", status="open")
+    def inbox(self, design_no=None) -> list:
+        # design_no: that design's answers from the club, closed ones too (to open the session sorted by them again)
+        alerts = ([a for a in self.s.find("portal_alerts") if a.get("kind") in ("design_changes", "design_approved")
+                   and str((a.get("payload") or {}).get("designNo") or "") == str(design_no)]
+                  if design_no else self.s.find("portal_alerts", status="open"))
         alerts.sort(key=lambda a: a.get("created_at") or "", reverse=True)
         out = []
         clubs = {c["id"]: c for c in self.s.find("portal_clubs")}
         for a in alerts:
             m = self.s.get("portal_members", id=a["member_id"]) if a.get("member_id") else None
             c = clubs.get(a.get("club_id"))
-            out.append({"id": a["id"], "kind": a["kind"], "createdAt": a.get("created_at"),
+            out.append({"id": a["id"], "kind": a["kind"], "createdAt": a.get("created_at"), "status": a.get("status"),
                         "payload": a.get("payload") or {},
                         "club": self._admin_club(c) if c else None,
                         "member": self._public_member(m) if m else None})
@@ -3042,7 +3045,7 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @login_required
     @handle
     def admin_inbox():
-        return ok({"alerts": portal.inbox()})
+        return ok({"alerts": portal.inbox(request.args.get("design") or None)})
 
     @bp.route("/api/portal/admin/approval/<alert_id>", methods=["GET"])
     @login_required
