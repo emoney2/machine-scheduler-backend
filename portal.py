@@ -455,8 +455,11 @@ class PortalError(Exception):
 class Portal:
     def __init__(self, store, secret: str, portal_url: str, admin_url: str, api_url: str,
                  admin_email: str, send=smtp_send, read_directory=None, submit_account=None, sync_customer=None,
-                 studio=None, read_orders=None):
+                 studio=None, read_orders=None, signin_send=None):
         self.s = store
+        # Sign in codes go out as a plain note from Justin's own mailbox (club mail filters already know it and
+        # quietly drop "sign in code" emails from a new address). signin_send(to, subject, text) -> bool.
+        self.signin_send = signin_send
         self.read_orders = read_orders
         self.portal_url = portal_url.rstrip("/")
         self.admin_url = admin_url.rstrip("/")
@@ -505,6 +508,15 @@ class Portal:
             "expires_at": iso(now() + _dt.timedelta(minutes=LINK_MINUTES)), "tries": 0,
         })
         link = f"{self.portal_url}/verify?t={token}"
+        if self.signin_send:
+            note = (f"Hi,\n\nHere is your code for the JR & Co. Client Portal: {code}\n\n"
+                    f"Type it on the sign in screen, or open this link to sign in:\n{link}\n\n"
+                    f"It works for {LINK_MINUTES} minutes.\n\nThanks,\nJustin Eckard\nJR & Co.\n678.294.5350")
+            try:
+                if self.signin_send(email, "Your JR & Co. Client Portal sign in", note):
+                    return
+            except Exception:
+                log.exception("[portal] sign in note to %s failed; sending the standard email instead", email)
         inner = (para("Tap the button to sign in to your JR &amp; Co. Client Portal.") + button(link, "Sign in") +
                  '<p style="line-height:1.5;margin:22px 0 4px;font-size:15px">Or type this code on the sign in screen:</p>'
                  f'<p style="font-size:30px;font-weight:700;letter-spacing:.3em;margin:4px 0 18px">{code}</p>'
@@ -2678,7 +2690,7 @@ def _decision_page(title, text, ok=True, logo_url=""):
 
 
 def register_routes(app, *, supabase, login_required, logger=None, read_directory=None, sync_customer=None,
-                    studio=None, read_orders=None):
+                    studio=None, read_orders=None, signin_send=None):
     global log
     if logger:
         log = logger
@@ -2699,7 +2711,7 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
             admin_email = ""
     portal = Portal(store, app.secret_key, portal_url, admin_url, api_url, admin_email,
                     read_directory=read_directory, sync_customer=sync_customer, studio=studio,
-                    read_orders=read_orders)
+                    read_orders=read_orders, signin_send=signin_send)
     app.extensions["jrco_portal"] = portal
     try:   # a portal picture the Studio just uploaded: straight into this server's cache and the public copy
         import headcover_studio as _hs
