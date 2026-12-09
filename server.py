@@ -34246,33 +34246,10 @@ try:
             .get("values", [])
         )
 
-    def _portal_signin_send(to_email, subject, text):
-        """Send a portal sign in note from Justin's own Gmail (the address clubs already get mail from)."""
-        import base64 as _b64
-        from email.mime.text import MIMEText as _MIMEText
-        from email.utils import formataddr as _formataddr, make_msgid as _make_msgid
-        from googleapiclient.discovery import build as _gbuild
-
-        creds = _load_gmail_creds()   # Justin's token only: never fall back to another mailbox
-        if not creds:
-            logger.warning("[portal] no Gmail token for sign in notes; using the standard email")
-            return False
-        creds = _refresh_google_creds(creds, persist_path=GOOGLE_GMAIL_TOKEN_PATH)
-        gmail = _gbuild("gmail", "v1", credentials=creds, cache_discovery=False)
-        me = (gmail.users().getProfile(userId="me").execute() or {}).get("emailAddress") or ""
-        if not me.lower().endswith("@jrcogolf.com"):
-            logger.warning("[portal] Gmail token is for %r, not a jrcogolf.com mailbox; using the standard email", me)
-            return False
-        msg = _MIMEText(text, "plain", "utf-8")
-        msg["To"] = to_email
-        msg["From"] = _formataddr(("Justin Eckard", me)) if me else ""
-        msg["Subject"] = subject
-        msg["Message-ID"] = _make_msgid(domain=(me.split("@")[-1] or "jrcogolf.com"))
-        raw = _b64.urlsafe_b64encode(msg.as_bytes()).decode().rstrip("=")
-        draft = gmail.users().drafts().create(userId="me", body={"message": {"raw": raw}}).execute()
-        gmail.users().drafts().send(userId="me", body={"id": draft["id"]}).execute()
-        logger.info("[portal] sign in note sent from %s to %s", me, to_email)
-        return True
+    # Sign in notes from the owner's own Gmail (connected once at /api/portal/admin/gmail/connect)
+    import portal_gmail as _portal_gmail
+    _portal_signin_send = _portal_gmail.setup(app, supabase=supabase, login_required=login_required_session,
+                                              logger=logger)
 
     _portal.register_routes(
         app,
