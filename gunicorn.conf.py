@@ -33,3 +33,9 @@ def post_worker_init(worker):
         digitizing_inbox.start_background_poller()
     except Exception:
         log.exception("digitizing inbox poller failed to start")
+    try:
+        import digitizing_jobs
+
+        digitizing_jobs.start_alert_watcher()
+    except Exception:
+        log.exception("auto-digitizing alert watcher failed to start")

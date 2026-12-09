@@ -1,0 +1,9 @@
+{
+  "serverUrl": "https://machine-scheduler-backend.onrender.com/api",
+  "agentToken": "REPLACE_WITH_THE_RENDER_DIGITIZING_AGENT_TOKEN",
+  "ordersRoot": "G:\\My Drive\\Orders",
+  "workDir": "G:\\My Drive\\Digitizing Agent",
+  "claudeCommand": ["claude", "-p", "--permission-mode", "bypassPermissions"],
+  "pollSeconds": 60,
+  "maxJobMinutes": 90
+}

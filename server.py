@@ -172,6 +172,8 @@ import digitizing_ordered as dig_ordered
 import digitizing_inbox as dig_inbox
 from wilcom_dispatch import MACHINE_IDS as WILCOM_MACHINE_IDS
 from wilcom_dispatch import dispatch as wilcom_dispatch
+from digitizing_jobs import jobs as digitizing_jobs
+import digitizing_jobs as digitizing_jobs_mod
 from magnet_kanban import (
     INITIAL_INBOUND_EVENT_ID,
     MAGNET_KANBAN_ID,
@@ -19638,6 +19640,136 @@ def wilcom_agent_result(command_id):
     return jsonify(_wilcom_public_command(command)), 200
 
 
+# ─── AUTO-DIGITIZING QUEUE (office computer wakes Claude per order) ──
+def _digitizing_agent_token():
+    return str(
+        os.environ.get("DIGITIZING_AGENT_TOKEN")
+        or os.environ.get("WILCOM_AGENT_TOKEN")
+        or ""
+    ).strip()
+
+
+def _digitizing_agent_authorized():
+    expected = _digitizing_agent_token()
+    supplied = str(request.headers.get("X-Digitizing-Agent-Token") or "").strip()
+    return bool(expected and supplied and hmac.compare_digest(expected, supplied))
+
+
+def _digitizing_auto_enabled():
+    return str(os.environ.get("DIGITIZING_AUTO_ENABLED", "1")).strip() not in ("0", "false", "no")
+
+
+_digitizing_jobs_sheet_ready = False
+
+
+def _digitizing_jobs_ready():
+    """Hook the queue to its Google Sheet mirror once, on first use."""
+    global _digitizing_jobs_sheet_ready
+    if not _digitizing_jobs_sheet_ready:
+        _digitizing_jobs_sheet_ready = True
+        loader, writer = digitizing_jobs_mod.make_sheet_hooks(get_sheets_service, SPREADSHEET_ID)
+        digitizing_jobs.configure_sheet(loader, writer)
+    return digitizing_jobs
+
+
+def _enqueue_auto_digitizing(order_number, data, product):
+    """Called after a successful order submit. Never breaks the submit."""
+    if not _digitizing_auto_enabled():
+        return
+    try:
+        _digitizing_jobs_ready().enqueue(
+            order_number,
+            company=data.get("company") or "",
+            design=data.get("designName") or "",
+            product=product or "",
+            due=data.get("dueDate") or "",
+        )
+        logger.info("[auto-digitizing] queued order %s", order_number)
+    except Exception:
+        logger.exception("[auto-digitizing] could not queue order %s", order_number)
+
+
+@app.route("/api/digitizing-agent/next", methods=["POST"])
+def digitizing_agent_next():
+    """Office computer asks for the next order to digitize (also a heartbeat)."""
+    if not _digitizing_agent_authorized():
+        return jsonify({"error": "Invalid digitizing agent token"}), 401
+    data = request.get_json(silent=True) or {}
+    queue = _digitizing_jobs_ready()
+    working = str(data.get("workingOrder") or "").strip()
+    queue.heartbeat(str(data.get("agentVersion") or ""), working)
+    if working:
+        return jsonify({"job": None}), 200  # busy: heartbeat only
+    return jsonify({"job": queue.lease_next(str(data.get("agentVersion") or ""))}), 200
+
+
+@app.route("/api/digitizing-agent/result/<order_id>", methods=["POST"])
+def digitizing_agent_result(order_id):
+    """Office computer reports how a Claude session went."""
+    if not _digitizing_agent_authorized():
+        return jsonify({"error": "Invalid digitizing agent token"}), 401
+    data = request.get_json(silent=True) or {}
+    job = _digitizing_jobs_ready().finish(
+        order_id,
+        ok=data.get("ok") is True,
+        message=str(data.get("message") or ""),
+        not_needed=data.get("notNeeded") is True,
+    )
+    if not job:
+        return jsonify({"error": "Order is not in the digitizing queue"}), 404
+    return jsonify({"job": job}), 200
+
+
+@app.route("/api/digitizing/queue", methods=["GET", "OPTIONS"])
+@login_required_session
+def digitizing_queue_list():
+    if request.method == "OPTIONS":
+        return make_response("", 204)
+    queue = _digitizing_jobs_ready()
+    return jsonify({
+        "ok": True,
+        "jobs": queue.list(),
+        "agent": queue.agent_status(),
+        "enabled": _digitizing_auto_enabled(),
+        "configured": bool(_digitizing_agent_token()),
+    }), 200
+
+
+@app.route("/api/digitizing/queue/<order_id>/<action>", methods=["POST", "OPTIONS"])
+@login_required_session
+def digitizing_queue_action(order_id, action):
+    """Justin's buttons: approve, redo, retry, cancel, add."""
+    if request.method == "OPTIONS":
+        return make_response("", 204)
+    queue = _digitizing_jobs_ready()
+    data = request.get_json(silent=True) or {}
+    try:
+        if action == "approve":
+            job = queue.approve(order_id)
+        elif action == "redo":
+            job = queue.redo(order_id, str(data.get("note") or ""))
+        elif action == "retry":
+            job = queue.retry(order_id)
+        elif action == "cancel":
+            job = queue.cancel(order_id)
+        elif action == "add":
+            job = queue.enqueue(
+                order_id,
+                company=str(data.get("company") or ""),
+                design=str(data.get("design") or ""),
+                product=str(data.get("product") or ""),
+                due=str(data.get("due") or ""),
+                note=str(data.get("note") or ""),
+            )
+        else:
+            return jsonify({"error": "Unknown action"}), 400
+    except KeyError as exc:
+        return jsonify({"error": str(exc).strip("'")}), 404
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"ok": True, "job": job}), 200
+
+
 # ─── GET A SINGLE ORDER ───────────────────────────────────────────
 @app.route("/api/orders/<order_id>", methods=["GET"])
 @login_required_session
@@ -22914,6 +23046,11 @@ def submit_order():
                 )
 
         invalidate_upcoming_cache()
+
+        # Wake Claude on the office computer. True reorders keep their
+        # digitizing untouched; needlepoint and towels aren't stitched in Wilcom.
+        if not (true_reorder or is_needlepoint or is_towel):
+            _enqueue_auto_digitizing(new_order, data, product)
 
         notify_ids = [new_order]
         if is_quilted_front and back_order:
