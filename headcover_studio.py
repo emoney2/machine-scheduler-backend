@@ -515,6 +515,9 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         all_ = re.sub(r"[^A-Z,]", "", request.form.get("all") or "")
         if all_ and len(all_) <= 110:   # every design in that save, drawn now or unchanged (Drive caps a property at 124 bytes)
             props["jrAll"] = all_
+        only = ",".join(x.strip() for x in (request.form.get("only") or "").split(",") if x.strip())
+        if only and len(only) <= 110:   # the products the club picked for this design: the portal shows it on these only
+            props["jrOnly"] = only
         if request.form.get("custom") in ("0", "1"):   # custom art goes on any product; a studio design only where it was drawn
             props["jrCustom"] = request.form.get("custom")
         try:

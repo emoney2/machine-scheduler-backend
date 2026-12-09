@@ -125,6 +125,7 @@ class StudioLink:
                                                "base": ap.get("jrBase") == "1", "custom": {"1": True, "0": False}.get(ap.get("jrCustom") or ""), "designs": int(ap.get("jrDesigns") or 0),
                                                "all": [x for x in (ap.get("jrAll") or "").split(",") if x],
                                                "ver": ap.get("jrVer", ""),
+                                               "only": [x for x in (ap.get("jrOnly") or "").split(",") if x],
                                                "mt": re.sub(r"[^0-9]", "", f.get("modifiedTime") or "")[:14]})
             self._order3d = order3d
             pic_ver = {}
@@ -151,7 +152,12 @@ class StudioLink:
                         key = (p["letter"], p["product"])
                         if key not in best or p["batch"] > best[key]["batch"]:
                             best[key] = p
-                pics[k] = list(best.values())
+                # a design the club answered on: only the products they picked (the newest save of that design says which)
+                only = {}
+                for p in lst:
+                    if p["letter"] in letters and (p["letter"] not in only or p["batch"] > only[p["letter"]][0]):
+                        only[p["letter"]] = (p["batch"], p.get("only") or [])
+                pics[k] = [p for p in best.values() if not only.get(p["letter"], ("", []))[1] or p["product"] in only[p["letter"]][1]]
                 pic_ver[k] = mine[0]["ver"] if mine else ""   # the Studio version the newest save was drawn with
             thumbs = {}
             for f in files:
