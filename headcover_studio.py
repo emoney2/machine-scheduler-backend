@@ -366,6 +366,32 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         return [{"id": f["id"], "name": f["name"]}
                 for f in list_children(drive, CUSTOMER_PARENT_ID) if f.get("mimeType") == FOLDER_MIME]
 
+    def _aka_key(club):   # Drive property marking a folder as this club's ("Cherokee Town & Country Club" -> CherokeeT&CC)
+        return "jrAka" + hashlib.sha1(norm_name(club).encode()).hexdigest()[:12]
+
+    def _match(drive, club, folders):
+        """match_folder, but a folder picked for this club name once before counts as an exact match, so a club
+        whose folder is named differently (CherokeeT&CC) doesn't ask on every save."""
+        folder, candidates = match_folder(club, folders)
+        if folder or not norm_name(club):
+            return folder, candidates
+        try:
+            res = drive.files().list(q=f"appProperties has {{ key='{_aka_key(club)}' and value='1' }} and trashed = false",
+                                     fields="files(id,name)", pageSize=5, supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+            ids = {f["id"] for f in folders}
+            hit = next((f for f in res.get("files") or [] if f["id"] in ids), None)
+            if hit:
+                return {"id": hit["id"], "name": hit["name"]}, []
+        except Exception:   # pragma: no cover - Drive errors: ask as before
+            logger.exception("[headcover-studio] folder lookup failed")
+        return folder, candidates
+
+    def _remember_folder(drive, club, folder_id):
+        try:
+            drive.files().update(fileId=folder_id, body={"appProperties": {_aka_key(club): "1"}}, supportsAllDrives=True).execute()
+        except Exception:   # pragma: no cover - it just asks again next time
+            logger.exception("[headcover-studio] couldn't remember the folder for %s", club)
+
     def _resolve_customer_folder(drive, club):
         """-> (folder, created, None) or (None, False, candidates) when the person must pick."""
         folders = _customer_folders(drive)
@@ -374,8 +400,10 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             folder = next((f for f in folders if f["id"] == folder_id), None)
             if not folder:
                 raise ValueError("That folder isn't in Design any more.")
+            if norm_name(folder["name"]) != norm_name(club):
+                _remember_folder(drive, club, folder_id)   # next save of this club goes straight there
             return folder, False, None
-        folder, candidates = match_folder(club, folders)
+        folder, candidates = _match(drive, club, folders)
         if folder:
             return folder, False, None
         if request.form.get("create") != "1" and candidates:
@@ -1219,7 +1247,7 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             return jsonify({"error": "club required"}), 400
         try:
             drive = get_drive()
-            folder, candidates = match_folder(club, _customer_folders(drive))
+            folder, candidates = _match(drive, club, _customer_folders(drive))
             if not folder:
                 return jsonify({"folder": None, "candidates": candidates, "sheets": []})
             files = [f for f in list_children(drive, folder["id"])
@@ -1251,8 +1279,10 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                 folder = next((f for f in folders if f["id"] == folder_id), None)
                 if not folder:
                     return jsonify({"error": "That folder isn't in Design any more."}), 400
+                if norm_name(folder["name"]) != norm_name(club):
+                    _remember_folder(drive, club, folder_id)
             else:
-                folder, candidates = match_folder(club, folders)
+                folder, candidates = _match(drive, club, folders)
                 if not folder:
                     if request.form.get("create") != "1" and candidates:
                         # close but not exact: let the person pick, so we don't make a near-duplicate folder
