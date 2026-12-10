@@ -549,6 +549,9 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         sig = re.sub(r"[^A-Za-z0-9.|:,+_-]", "", request.form.get("sig") or "")[:100]
         if sig:   # what the Studio drew this design from: an unchanged design isn't drawn and uploaded again
             props["jrSig"] = sig
+        psig = re.sub(r"[^A-Za-z0-9]", "", request.form.get("psig") or "")[:40]
+        if psig:   # what this one product's picture was drawn from: a save redraws only the products that changed
+            props["jrPsig"] = psig
         if request.form.get("custom") in ("0", "1"):   # custom art goes on any product; a studio design only where it was drawn
             props["jrCustom"] = request.form.get("custom")
         try:
@@ -798,7 +801,7 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         try:
             drive = get_drive()
             q = f"appProperties has {{ key='jrPicFor' and value='{key}' }} and trashed = false"
-            best, token = {}, None
+            best, pics, only, token = {}, {}, {}, None
             while True:
                 res = drive.files().list(q=q, fields="nextPageToken, files(appProperties)", pageSize=1000, pageToken=token,
                                          supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
@@ -807,10 +810,18 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                     letter, sig, batch = ap.get("jrLetter", ""), ap.get("jrSig", ""), ap.get("jrBatch", "")
                     if letter and sig and batch >= best.get(letter, ("", ""))[0]:
                         best[letter] = (batch, sig)
+                    # per product: the picture the portal shows (newest), what it was drawn from, and the products the
+                    # newest save of that design was limited to
+                    pk = f"{letter}|{ap.get('jrProduct', '')}"
+                    if letter and batch >= pics.get(pk, ("",))[0]:
+                        pics[pk] = (batch, ap.get("jrPsig", ""))
+                    if letter and batch >= only.get(letter, ("",))[0]:
+                        only[letter] = (batch, ap.get("jrOnly", ""))
                 token = res.get("nextPageToken")
                 if not token:
                     break
-            return jsonify({"sigs": {k: v[1] for k, v in best.items()}})
+            return jsonify({"sigs": {k: v[1] for k, v in best.items()}, "pics": {k: v[1] for k, v in pics.items()},
+                            "only": {k: v[1] for k, v in only.items()}})
         except Exception:   # pragma: no cover - Drive errors: the Studio falls back to this browser's list
             logger.exception("[headcover-studio] picture sigs failed")
             return jsonify({"sigs": {}})
