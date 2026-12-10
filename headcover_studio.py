@@ -518,6 +518,9 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         only = ",".join(x.strip() for x in (request.form.get("only") or "").split(",") if x.strip())
         if only and len(only) <= 110:   # the products the club picked for this design: the portal shows it on these only
             props["jrOnly"] = only
+        sig = re.sub(r"[^A-Za-z0-9.|:,+_-]", "", request.form.get("sig") or "")[:100]
+        if sig:   # what the Studio drew this design from: an unchanged design isn't drawn and uploaded again
+            props["jrSig"] = sig
         if request.form.get("custom") in ("0", "1"):   # custom art goes on any product; a studio design only where it was drawn
             props["jrCustom"] = request.form.get("custom")
         try:
@@ -755,6 +758,34 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] presentation pdf failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
+
+    @app.route("/api/headcover-studio/picture-sigs/<key>", methods=["GET"])
+    @login_required
+    def headcover_studio_picture_sigs(key):
+        """Per design letter, what its portal pictures were drawn from (newest), so a save from any computer only
+        draws and uploads the designs that changed."""
+        key = (key or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{6,80}", key):
+            return jsonify({"sigs": {}})
+        try:
+            drive = get_drive()
+            q = f"appProperties has {{ key='jrPicFor' and value='{key}' }} and trashed = false"
+            best, token = {}, None
+            while True:
+                res = drive.files().list(q=q, fields="nextPageToken, files(appProperties)", pageSize=1000, pageToken=token,
+                                         supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+                for f in res.get("files") or []:
+                    ap = f.get("appProperties") or {}
+                    letter, sig, batch = ap.get("jrLetter", ""), ap.get("jrSig", ""), ap.get("jrBatch", "")
+                    if letter and sig and batch >= best.get(letter, ("", ""))[0]:
+                        best[letter] = (batch, sig)
+                token = res.get("nextPageToken")
+                if not token:
+                    break
+            return jsonify({"sigs": {k: v[1] for k, v in best.items()}})
+        except Exception:   # pragma: no cover - Drive errors: the Studio falls back to this browser's list
+            logger.exception("[headcover-studio] picture sigs failed")
+            return jsonify({"sigs": {}})
 
     @app.route("/api/headcover-studio/studio-session/<number>/thumb", methods=["GET"])
     @login_required
