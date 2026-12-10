@@ -1422,6 +1422,8 @@ class Portal:
             })
         return {"designs": out}
 
+    EMAIL_LOG_SINCE = _dt.datetime(2026, 12, 10, 4, 17, tzinfo=_dt.timezone.utc)   # Save and email logged from here on
+
     def _design_log(self, d, cid, reviews, opened, alerts, people, n=4) -> list:
         """The last few things that happened to a design, newest first: saves, emails, their opens (a run of opens by
         the same person on the same version counts once, "Camden opened it (3 times)"), their answers, reminders."""
@@ -1444,8 +1446,7 @@ class Portal:
                 e["text"] = f"{name(e['mid'])} opened it" + (f" ({e['n']} times)" if e["n"] > 1 else "")
         for r in reviews:
             ev.append({"at": r.get("created_at"), "text": f"{name(r.get('member_id'))} "
-                       + ("approved it" if r.get("status") == "approved" else "asked for changes"),
-                       "note": (r.get("note") or "")[:120]})
+                       + ("approved it" if r.get("status") == "approved" else "asked for changes")})
         logged = any(x.get("kind") == "design_emailed" and str((x.get("payload") or {}).get("designNo") or "") == d["number"] for x in alerts)
         for a in alerts:
             p = a.get("payload") or {}
@@ -1460,8 +1461,25 @@ class Portal:
             elif a.get("kind") == "design_changes" and a.get("action") == "updated" and a.get("decided_at") and not logged:
                 ev.append({"at": a.get("decided_at"), "text": "Emailed them the updated designs"})   # before emails were logged
         ev = [e for e in ev if e.get("at") and parse_iso(e["at"])]
-        ev.sort(key=lambda e: parse_iso(e["at"]), reverse=True)
-        return [{"at": e["at"], "text": e["text"], **({"note": e["note"]} if e.get("note") else {})} for e in ev[:n]]
+        ev.sort(key=lambda e: parse_iso(e["at"]))
+        # a save followed by an email (within 30 minutes, before the next save) is one line: saved and emailed.
+        # Emails are only on record from Dec 10, 2026; a save from before then just says it was saved.
+        saves = [e for e in ev if e["text"].startswith("You saved")]
+        for i, sv in enumerate(saves):
+            t0 = parse_iso(sv["at"])
+            t1 = min(t0 + _dt.timedelta(minutes=30), parse_iso(saves[i + 1]["at"]) if i + 1 < len(saves) else t0 + _dt.timedelta(minutes=30))
+            mail = next((e for e in ev if e["text"].startswith("Emailed") and not e.get("used") and t0 <= parse_iso(e["at"]) <= t1), None)
+            if mail:
+                mail["used"] = True
+                to = mail["text"].split(" to ", 1)[1] if " to " in mail["text"] else ""
+                sv["text"] = "You saved and emailed it" + (f" to {to}" if to else "")
+            elif t0 >= self.EMAIL_LOG_SINCE:
+                sv["text"] = "You saved it, no email"
+            else:
+                sv["text"] = "You saved it"
+        ev = [e for e in ev if not e.get("used")]
+        ev.reverse()
+        return [{"at": e["at"], "text": e["text"]} for e in ev[:n]]
 
     def admin_thumb(self, fid, token):
         if self._read_link(token) != {"a": fid}:
@@ -2549,7 +2567,10 @@ class Portal:
         elif action == "remove" and m:
             self._remove_member(m, by=by)
         elif action == "updated" and club:   # Justin made their changes and saved: tell the club the new version is ready
-            self._changes_ready(club, (a.get("payload") or {}).get("designNo") or "")
+            dn = (a.get("payload") or {}).get("designNo") or ""
+            self._changes_ready(club, dn)
+            self.s.insert("portal_alerts", {"kind": "design_emailed", "club_id": club["id"], "member_id": None, "status": "done",
+                                            "payload": {"designNo": dn, "kind": "changes", "to": []}})   # for the design's history
         self.s.update("portal_alerts", a["id"], {"status": "done", "action": action, "decided_at": iso()})
         return {"ok": True, "kind": kind, "action": action,
                 "club": club["name"] if club else "", "member": (m or {}).get("email", "")}
