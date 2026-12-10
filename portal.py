@@ -1384,9 +1384,10 @@ class Portal:
         reviews, views = self.s.find("portal_design_reviews"), self._customer_views(self.s.find("portal_design_views"), people)
         alerts = self.s.find("portal_alerts")
         reminders = [r for r in alerts if r.get("kind") == "design_reminder"]
+        hidden = self._hidden_designs(alerts)
         out = []
         for d in self.studio.sessions():
-            if d.get("orders"):
+            if d.get("orders") or d["number"] in hidden:
                 continue
             club = next((c for c, n in names if self._is_club(n, d["club"])), None)
             if not club:   # sent before companies were added on their own
@@ -1421,6 +1422,23 @@ class Portal:
                                            f"?t={self.pic_ser.dumps({'a': d['thumbId']})}") if d.get("thumbId") else None),
             })
         return {"designs": out}
+
+    def _hidden_designs(self, alerts=None) -> set:
+        """Design numbers Justin took off the Designs tab (tests and the like). Nothing else changes: the session, the
+        club's portal and orders stay as they are."""
+        return {str((a.get("payload") or {}).get("designNo")) for a in (alerts if alerts is not None else self.s.find("portal_alerts"))
+                if a.get("kind") == "design_hidden" and a.get("status") == "done"}
+
+    def hide_design(self, number, hide=True) -> dict:
+        number = clean(number, 20)
+        rows = [a for a in self.s.find("portal_alerts") if a.get("kind") == "design_hidden" and str((a.get("payload") or {}).get("designNo")) == number]
+        if hide and not any(a.get("status") == "done" for a in rows):
+            self.s.insert("portal_alerts", {"kind": "design_hidden", "club_id": None, "member_id": None, "status": "done",
+                                            "payload": {"designNo": number}})
+        if not hide:
+            for a in rows:
+                self.s.update("portal_alerts", a["id"], {"status": "dismissed"})
+        return {"ok": True, "hidden": hide}
 
     EMAIL_LOG_SINCE = _dt.datetime(2026, 12, 10, 4, 17, tzinfo=_dt.timezone.utc)   # Save and email logged from here on
 
@@ -2934,6 +2952,13 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_open_designs():
         return ok(portal.admin_open_designs())
+
+    @bp.route("/api/portal/admin/design/<number>/hide", methods=["POST", "DELETE"])
+    @login_required
+    @handle
+    def admin_hide_design(number):
+        """POST: take a design off the Designs tab; DELETE: put it back."""
+        return ok(portal.hide_design(number, request.method == "POST"))
 
     @bp.route("/api/portal/admin/stale-pictures", methods=["GET"])
     @login_required
