@@ -1362,7 +1362,7 @@ class Portal:
         """A nudge for a design they haven't answered: 'unopened' when nobody has opened it 5 days after it was sent,
         'quiet' when it was opened but not in the last 5 days. Never once they've answered (approved, changes)."""
         if not club or status not in ("waiting", "updated"):
-            return {"remind": None, "lastReminded": None}
+            return {"remind": None, "remindAny": None, "lastReminded": None}
         mine = sorted([r for r in reminders if r.get("club_id") == club["id"] and (r.get("payload") or {}).get("designNo") == d["number"]],
                       key=lambda r: r.get("created_at") or "")
         last_rem = mine[-1].get("created_at") if mine else None
@@ -1376,7 +1376,8 @@ class Portal:
             kind = "quiet"
         if kind and last_rem and (since(last_rem) or now()) > week:
             kind = None   # reminded in the last 5 days: wait before another
-        return {"remind": kind, "lastReminded": last_rem}
+        # Justin can send one any time it's waiting on them (the flag above is just for 5 days with no answer)
+        return {"remind": kind, "remindAny": "quiet" if opened else "unopened", "lastReminded": last_rem}
 
     def reminder_draft(self, club_id, design_no, kind) -> dict:
         """The two reminder emails, ready for Justin to edit before they go. {first} becomes each person's first name."""
