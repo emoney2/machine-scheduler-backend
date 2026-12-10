@@ -1523,6 +1523,9 @@ class Portal:
         # The Country Club of Farmington (Hedberg Golf): 3 of each product, any design, custom too (Justin, Dec 4)
         "countrycluboffarmington": {"product": 3, "design": 3, "customProduct": 3, "customDesign": 3},
         "countryclubfarmington": {"product": 3, "design": 3, "customProduct": 3, "customDesign": 3},
+        # Sedgefield Country Club: custom art at 12 of a design instead of 24 (still 12 of each product) (Justin, Dec 10)
+        "sedgefieldcountryclub": {"customDesign": 12},
+        "sedgefieldcc": {"customDesign": 12},
     }
 
     def _rule_override(self, club) -> dict:
