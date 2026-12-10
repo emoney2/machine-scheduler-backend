@@ -681,6 +681,11 @@ class DesignPageTests(unittest.TestCase):
         m = self.founder_club(p, out)
         d = p.designs(m)[0]
         self.assertEqual([pg["letter"] for pg in d["pages"]], ["A", "B"])
+        # Justin's own order for the pages (Portal Admin)
+        p.set_design_order(m["club_id"], "D2001", ["B", "A"])
+        self.assertEqual([pg["letter"] for pg in p.designs(m)[0]["pages"]], ["B", "A"])
+        self.assertEqual([x["letter"] for x in p.admin_design_pages(m["club_id"], "D2001")["pages"]], ["B", "A"])
+        p.set_design_order(m["club_id"], "D2001", ["A", "B"])
         a = d["pages"][0]
         self.assertEqual((a["name"], a["baseProduct"]), ("Camo", "Driver"))
         self.assertEqual([x["product"] for x in a["products"]], ["Driver", "Fairway", "Mallet"])   # sent product first

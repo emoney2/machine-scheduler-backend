@@ -1608,7 +1608,44 @@ class Portal:
         order = {p: i for i, p in enumerate(STUDIO_PRODUCT_ORDER)}
         for pg in pages.values():
             pg["products"].sort(key=lambda x: (not x["base"], order.get(x["product"], 99), x["product"]))
-        return sorted(pages.values(), key=lambda pg: (len(pg["letter"]), pg["letter"]))
+        want = self._page_order(club, d["number"])   # Justin's own order (Portal Admin), else A, B, C...
+        at = {L: i for i, L in enumerate(want)}
+        return sorted(pages.values(), key=lambda pg: (at.get(pg["letter"], len(at)), len(pg["letter"]), pg["letter"]))
+
+    def _page_order(self, club, number) -> list:
+        """The order Justin set for a design's pages (letters), newest setting wins; [] for the usual A, B, C..."""
+        if not club:
+            return []
+        rows = [r for r in self.s.find("portal_alerts", club_id=club["id"])
+                if r.get("kind") == "design_order" and (r.get("payload") or {}).get("designNo") == number]
+        if not rows:
+            return []
+        last = max(rows, key=lambda r: r.get("created_at") or "")
+        return [str(x) for x in (last.get("payload") or {}).get("letters") or []]
+
+    def admin_design_pages(self, club_id, number) -> dict:
+        """A design's pages as the club sees them, in order, with each one's main picture (for arranging them)."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        d = next((x for x in self._club_sessions(club) if x["number"] == number), None)
+        if not d:
+            raise PortalError("That design isn't in their portal.", 404)
+        out = []
+        for pg in self._design_pages(club, d):
+            base = next((x for x in pg["products"] if x["base"]), pg["products"][0] if pg["products"] else None)
+            out.append({"letter": pg["letter"], "name": pg.get("name") or "", "product": (base or {}).get("product") or "",
+                        "picUrl": (base or {}).get("url")})
+        return {"number": number, "pages": out}
+
+    def set_design_order(self, club_id, number, letters) -> dict:
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        letters = [clean(x, 4) for x in (letters or []) if isinstance(x, str)][:200]
+        self.s.insert("portal_alerts", {"kind": "design_order", "club_id": club["id"], "member_id": None, "status": "done",
+                                        "payload": {"designNo": clean(number, 20), "letters": letters}})
+        return self.admin_design_pages(club_id, number)
 
     def _read_link(self, token):
         try:
@@ -3042,6 +3079,14 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_design_recipients():
         return ok(portal.design_recipients(request.args.get("club", ""), request.args.get("alert") or None))
+
+    @bp.route("/api/portal/admin/club/<club_id>/design/<number>/pages", methods=["GET", "POST"])
+    @login_required
+    @handle
+    def admin_design_pages(club_id, number):
+        if request.method == "POST":
+            return ok(portal.set_design_order(club_id, number, body().get("letters")))
+        return ok(portal.admin_design_pages(club_id, number))
 
     @bp.route("/api/portal/admin/reminder-draft", methods=["GET"])
     @login_required
