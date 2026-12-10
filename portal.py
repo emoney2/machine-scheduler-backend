@@ -1382,7 +1382,8 @@ class Portal:
         names = [(c, tuple(self._studio_names(c))) for c in clubs]
         people = {m["id"]: m for m in self.s.find("portal_members")}
         reviews, views = self.s.find("portal_design_reviews"), self._customer_views(self.s.find("portal_design_views"), people)
-        reminders = [r for r in self.s.find("portal_alerts") if r.get("kind") == "design_reminder"]
+        alerts = self.s.find("portal_alerts")
+        reminders = [r for r in alerts if r.get("kind") == "design_reminder"]
         out = []
         for d in self.studio.sessions():
             if d.get("orders"):
@@ -1415,10 +1416,52 @@ class Portal:
                 "opensSinceSaved": len([v for v in opened if v.get("version") == d["updated"]]),
                 **self._reminder_due(club, d, status, opened, reminders),
                 "lastBy": f"{by.get('first_name') or ''} {by.get('last_name') or ''}".strip() or None,
+                "log": self._design_log(d, cid, mine, opened, alerts, people) if club else [],
                 "thumbUrl": (self._pic_url(d["thumbId"], f"{self.api_url}/api/portal/admin-thumb/{d['thumbId']}"
                                            f"?t={self.pic_ser.dumps({'a': d['thumbId']})}") if d.get("thumbId") else None),
             })
         return {"designs": out}
+
+    def _design_log(self, d, cid, reviews, opened, alerts, people, n=4) -> list:
+        """The last few things that happened to a design, newest first: saves, emails, their opens (a run of opens by
+        the same person on the same version counts once, "Camden opened it (3 times)"), their answers, reminders."""
+        name = lambda mid: ((people.get(mid) or {}).get("first_name") or "Someone").strip()
+        ev = []
+        versions = {d["updated"]} | {r.get("version") for r in reviews if r.get("version")} | {v.get("version") for v in opened if v.get("version")}
+        for v in versions:
+            if v and parse_iso(v):
+                ev.append({"at": v, "text": "You saved a new version" if v == d["updated"] else "You saved a version"})
+        run = None
+        for v in opened:   # oldest first
+            if run and run["mid"] == v.get("member_id") and run["ver"] == v.get("version"):
+                run["n"] += 1
+                run["at"] = v.get("created_at")
+            else:
+                run = {"mid": v.get("member_id"), "ver": v.get("version"), "n": 1, "at": v.get("created_at")}
+                ev.append(run)
+        for e in ev:
+            if "mid" in e:
+                e["text"] = f"{name(e['mid'])} opened it" + (f" ({e['n']} times)" if e["n"] > 1 else "")
+        for r in reviews:
+            ev.append({"at": r.get("created_at"), "text": f"{name(r.get('member_id'))} "
+                       + ("approved it" if r.get("status") == "approved" else "asked for changes"),
+                       "note": (r.get("note") or "")[:120]})
+        logged = any(x.get("kind") == "design_emailed" and str((x.get("payload") or {}).get("designNo") or "") == d["number"] for x in alerts)
+        for a in alerts:
+            p = a.get("payload") or {}
+            if a.get("club_id") != cid or str(p.get("designNo") or "") != d["number"]:
+                continue
+            if a.get("kind") == "design_emailed":
+                to = ", ".join(p.get("to") or [])
+                ev.append({"at": a.get("created_at"), "text": ("Emailed the updated designs" if p.get("kind") == "changes" else "Emailed the new designs")
+                           + (f" to {to}" if to else "")})
+            elif a.get("kind") == "design_reminder":
+                ev.append({"at": a.get("created_at"), "text": "Sent a reminder"})
+            elif a.get("kind") == "design_changes" and a.get("action") == "updated" and a.get("decided_at") and not logged:
+                ev.append({"at": a.get("decided_at"), "text": "Emailed them the updated designs"})   # before emails were logged
+        ev = [e for e in ev if e.get("at") and parse_iso(e["at"])]
+        ev.sort(key=lambda e: parse_iso(e["at"]), reverse=True)
+        return [{"at": e["at"], "text": e["text"], **({"note": e["note"]} if e.get("note") else {})} for e in ev[:n]]
 
     def admin_thumb(self, fid, token):
         if self._read_link(token) != {"a": fid}:
@@ -2575,6 +2618,10 @@ class Portal:
             raise PortalError("Tick at least one person to email.")
         for r in people:
             self._designs_email(r["email"], kind, design_no)
+        # for the design's history on the Designs tab ("Emailed Camden the updated designs")
+        self.s.insert("portal_alerts", {"kind": "design_emailed", "club_id": club["id"], "member_id": None, "status": "done",
+                                        "payload": {"designNo": design_no, "kind": kind,
+                                                    "to": [(r.get("first_name") or r["email"]) for r in people]}})
         if kind == "changes":
             a = self.s.get("portal_alerts", id=alert_id) if alert_id else None
             if a and a.get("status") == "open":
