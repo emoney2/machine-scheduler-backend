@@ -34181,7 +34181,7 @@ _headcover_studio.register_routes(
 try:
     import needlepoint as _needlepoint
 
-    _needlepoint.register_routes(app, login_required=login_required_session)
+    _needlepoint.register_routes(app, login_required=login_required_session, supabase=supabase)
 except Exception:
     logger.exception("Needlepoint routes failed to load")
 

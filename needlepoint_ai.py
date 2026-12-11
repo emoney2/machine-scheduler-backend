@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 MODEL = os.environ.get("OPENAI_NEEDLEPOINT_MODEL", "gpt-image-2")
 OPTIONS = 3
 MAX_COLORS = 6
+PREFILL_DIST = 12   # how close (Lab) a draft color must be to a thread on the shop's chart to pre-fill its number
 
 
 class NeedlepointAIError(Exception):
@@ -204,7 +205,7 @@ def drop_background(grid, tol: float = 16.0):
 
 
 def to_dmc(grid, chart):
-    """Merge the draft's colors to a few, match each to DMC; returns (cells, palette) trimmed to the logo."""
+    """Merge the draft's colors to a few, pre-number those on the shop's chart; returns (cells, palette) trimmed to the logo."""
     counts = Counter(c for row in grid for c in row if c)
     if not counts:
         return None
@@ -223,14 +224,30 @@ def to_dmc(grid, chart):
     keep = groups[:MAX_COLORS]
     centers = [[v / g[2] for v in g[1]] for g in keep]
     clabs = [_lab(c) for c in centers]
-    dmc_labs = [(_lab(c["rgb"]), c) for c in chart]
-    picked = [min(dmc_labs, key=lambda t: _dist(t[0], cl))[1] for cl in clabs]
-    palette, index_of = [], {}
-    for c in picked:   # two groups can land on the same thread
-        if c["code"] not in index_of:
-            index_of[c["code"]] = len(palette)
-            palette.append({"code": c["code"], "name": c["name"], "hex": c["hex"]})
-    gi = [index_of[c["code"]] for c in picked]
+    # the shop's own chart: a color close to a thread already numbered comes pre-filled with that number
+    # (in his color); anything else comes back un-numbered, in the draft's own color, to be numbered.
+    mine = []
+    for t in chart or []:
+        try:
+            n = int(str(t["hex"]).lstrip("#"), 16)
+            mine.append((_lab(((n >> 16) & 255, (n >> 8) & 255, n & 255)), t))
+        except Exception:
+            continue
+    palette, index_of, gi = [], {}, []
+    for k, cl in enumerate(clabs):
+        best = min(mine, key=lambda m: _dist(m[0], cl)) if mine else None
+        if best and _dist(best[0], cl) < PREFILL_DIST:
+            t = best[1]
+            key = "dmc:" + str(t["code"])
+            entry = {"code": t["code"], "name": t.get("name", ""), "hex": t["hex"], "numbered": True}
+        else:
+            r, g, b = (max(0, min(255, round(v))) for v in centers[k])
+            key = f"new:{k}"
+            entry = {"code": None, "name": "", "hex": f"#{r:02X}{g:02X}{b:02X}", "numbered": False}
+        if key not in index_of:   # two groups can land on the same thread
+            index_of[key] = len(palette)
+            palette.append(entry)
+        gi.append(index_of[key])
     cells = []
     for row in grid:
         out = []
@@ -269,10 +286,8 @@ def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None,
     size = f"{geo['w']}x{geo['h']}"
     images = ask_ai(logo_png, chart_png, prompt_for(r + 2, c + 2, product), size)
     if chart is None:
-        from dmc_colors import load_dmc_chart
-        chart = load_dmc_chart()
-    if not chart:
-        raise NeedlepointAIError("The DMC thread chart didn't load on the server.")
+        import my_dmc_chart
+        chart = my_dmc_chart.chart().all()   # may be empty: then every color comes back to be numbered
     options = []
     for png in images:
         try:

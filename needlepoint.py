@@ -14,7 +14,9 @@ PREFIX = "/api/needlepoint"
 VERSION = "web-1"
 
 
-def register_routes(app, *, login_required):
+def register_routes(app, *, login_required, supabase=None):
+    import my_dmc_chart
+    my_dmc_chart.init(supabase)
 
     @app.route(f"{PREFIX}/ai-logo", methods=["POST"])
     @login_required
@@ -40,12 +42,34 @@ def register_routes(app, *, login_required):
             app.logger.exception("Needlepoint AI logo failed")
             return jsonify({"error": "Something went wrong making the drafts. Try again."}), 500
 
+    def _out(rows):
+        return [{"code": t["code"], "name": t["name"], "hex": t["hex"]} for t in rows]
+
     @app.route(f"{PREFIX}/dmc", methods=["GET"])
     @login_required
     def needlepoint_dmc_chart():
-        """Every DMC thread with the colors measured from JR & Co.'s own card, for thread pickers."""
-        from dmc_colors import load_dmc_chart
-        return jsonify({"threads": [{"code": c["code"], "name": c["name"], "hex": c["hex"]} for c in load_dmc_chart()]})
+        """The shop's own DMC chart (only the numbers given a color so far) plus every DMC name for lookups."""
+        import my_dmc_chart
+        return jsonify({"threads": _out(my_dmc_chart.chart().all()), "names": my_dmc_chart.dmc_names()})
+
+    @app.route(f"{PREFIX}/dmc", methods=["POST"])
+    @login_required
+    def needlepoint_dmc_save():
+        """Add or update threads on the chart: {"threads": [{"code", "hex", "name"?}]}."""
+        import my_dmc_chart
+        rows = (request.get_json(silent=True) or {}).get("threads") or []
+        try:
+            saved = my_dmc_chart.chart().save(rows)
+        except Exception:
+            app.logger.exception("Saving the DMC chart failed")
+            return jsonify({"error": "The DMC chart couldn't be saved. Try again."}), 500
+        return jsonify({"threads": _out(saved)})
+
+    @app.route(f"{PREFIX}/dmc/<code>", methods=["DELETE"])
+    @login_required
+    def needlepoint_dmc_remove(code):
+        import my_dmc_chart
+        return jsonify({"threads": _out(my_dmc_chart.chart().remove(code))})
 
     @app.route(f"{PREFIX}/ai-logo/status", methods=["GET"])
     @login_required
