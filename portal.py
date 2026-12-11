@@ -1294,11 +1294,11 @@ class Portal:
             out.append({"number": d["number"], "club": d.get("club", ""), "updated": d.get("updated")})
         return out
 
-    REMIND_DAYS = 7
+    REMIND_DAYS = 5
 
     def _reminder_due(self, club, d, status, opened, reminders) -> dict:
-        """A nudge for a design they haven't answered: 'unopened' when nobody has opened it a week after it was sent,
-        'quiet' when it was opened but not in the last week. Never once they've answered (approved, changes)."""
+        """A nudge for a design they haven't answered: 'unopened' when nobody has opened it 5 days after it was sent,
+        'quiet' when it was opened but not in the last 5 days. Never once they've answered (approved, changes)."""
         if not club or status not in ("waiting", "updated"):
             return {"remind": None, "lastReminded": None}
         mine = sorted([r for r in reminders if r.get("club_id") == club["id"] and (r.get("payload") or {}).get("designNo") == d["number"]],
@@ -1313,7 +1313,7 @@ class Portal:
         elif opened and last_open and last_open <= week:
             kind = "quiet"
         if kind and last_rem and (since(last_rem) or now()) > week:
-            kind = None   # reminded in the last week: wait before another
+            kind = None   # reminded in the last 5 days: wait before another
         return {"remind": kind, "lastReminded": last_rem}
 
     def reminder_draft(self, club_id, design_no, kind) -> dict:
