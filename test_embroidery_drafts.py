@@ -22,7 +22,7 @@ class FinalAndDraftTests(unittest.TestCase):
         self.assertFalse(ed.is_final_file("1807_draft.EMB"))
         self.assertFalse(ed.is_final_file("960_patch_draft.EMB"))
         self.assertFalse(ed.is_final_file("1807_draft.DST"))
-        self.assertFalse(ed.is_final_file("1807_Stamped.pdf"))
+        self.assertTrue(ed.is_final_file("1807_Stamped.pdf"))
 
     def test_mockup_skips_dgt_and_drafts(self):
         files = [
@@ -164,6 +164,22 @@ class CollectTests(unittest.TestCase):
         self.assertEqual([c["order"] for c in out["cards"]], ["1807"])
         self.assertEqual(out["attempted"], ["1807"])
         self.assertEqual(len(svc.files().calls), 3)
+
+    def test_needle_drops_when_finished(self):
+        svc = FakeSvc(
+            {
+                "mimeType = 'application/vnd.google-apps.folder'": [
+                    {"id": "F7", "name": "1807"}, {"id": "F8", "name": "1808"},
+                ],
+                "name contains '_draft'": [
+                    {"id": "e7", "name": "1807_draft.EMB", "parents": ["F7"]},
+                    {"id": "e8", "name": "1808_draft.EMB", "parents": ["F8"]},
+                ],
+                "name contains '_Stamped'": [{"id": "s8", "name": "1808_Stamped.pdf", "parents": ["F8"]}],
+            }
+        )
+        ed._ATTEMPTED["ts"] = 0
+        self.assertEqual(ed.get_attempted(lambda: svc, force=True), ["1807"])
 
 
 if __name__ == "__main__":

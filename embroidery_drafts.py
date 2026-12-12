@@ -44,6 +44,8 @@ def is_final_file(name: str) -> bool:
         return True
     if n.endswith(".emb") and "draft" not in n:
         return True
+    if n.endswith(".pdf") and "_stamped" in n:
+        return True
     return False
 
 
@@ -275,6 +277,25 @@ def search_draft_embs(svc) -> List[dict]:
     return out
 
 
+_FINISHED_RE = re.compile(r"^(\d{1,6})_(final[^.]*\.dst|stamped[^.]*\.pdf)$", re.IGNORECASE)
+
+
+def search_finished(svc) -> List[dict]:
+    """Orders Justin has finished: ####_final*.DST or ####_Stamped*.pdf (two cheap name searches)."""
+    out = []
+    for word in ("_final", "_Stamped"):
+        rows = _list_all(
+            svc,
+            f"name contains '{word}' and mimeType != '{FOLDER_MIME}' and trashed = false",
+            "id, name, parents",
+        )
+        for r in rows:
+            m = _FINISHED_RE.match(str(r.get("name") or "").strip())
+            if m:
+                out.append({"order": m.group(1), "parents": r.get("parents") or []})
+    return out
+
+
 def list_folder_files(svc, folder_ids: List[str], batch: int = 40) -> Dict[str, List[dict]]:
     out: Dict[str, List[dict]] = {fid: [] for fid in folder_ids}
     for i in range(0, len(folder_ids), batch):
@@ -366,11 +387,9 @@ def get_attempted(svc_factory, force: bool = False) -> List[str]:
             return list(_ATTEMPTED["orders"])
     folders = list_order_folders(svc_factory())
     folder_ids = {v["id"]: k for k, v in folders.items()}
-    found = [
-        d["order"]
-        for d in search_draft_embs(svc_factory())
-        if any(folder_ids.get(p) == d["order"] for p in d["parents"])
-    ]
+    in_folder = lambda d: any(folder_ids.get(p) == d["order"] for p in d["parents"])
+    finished = {d["order"] for d in search_finished(svc_factory()) if in_folder(d)}
+    found = [d["order"] for d in search_draft_embs(svc_factory()) if in_folder(d) and d["order"] not in finished]
     set_attempted(found)
     return list(_ATTEMPTED["orders"])
 
@@ -385,12 +404,15 @@ def collect(svc, orders: Dict[str, dict]) -> dict:
         for p in d["parents"]:
             if by_folder_id.get(p) == d["order"]:
                 candidates[d["order"]] = folders[d["order"]]
-    set_attempted(candidates.keys())
     files = list_folder_files(svc, [c["id"] for c in candidates.values()])
+    set_attempted(
+        o for o, f in candidates.items()
+        if not any(is_final_file(x.get("name")) for x in files.get(f["id"]) or [])
+    )
     notes_by_order = {}
     for order, folder in candidates.items():
         fl = files.get(folder["id"]) or []
         if any(str(f.get("name") or "").lower() == notes_file_name(order).lower() for f in fl):
             notes_by_order[order] = read_card_notes(svc, order, fl)
     cards = build_cards(candidates, files, orders, notes_by_order)
-    return {"cards": cards, "attempted": sorted(candidates.keys(), key=int)}
+    return {"cards": cards, "attempted": list(_ATTEMPTED["orders"])}
