@@ -25,7 +25,7 @@ _PRODUCT_WORDS = {
     "driver", "drivers", "fairway", "fairways", "fw", "hybrid", "hybrids", "blade", "blades",
     "mallet", "mallets", "mid", "cs", "center", "centre", "shaft", "shafted", "putter",
     "putters", "cover", "covers", "headcover", "headcovers", "wood", "woods", "utility",
-    "rescue", "dr", "hy", "df3", "front", "back", "full",
+    "rescue", "dr", "hy", "df3",
 }
 _IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
 _MOCKUP_HINT = re.compile(r"mock|preview|proof|flat|render", re.IGNORECASE)

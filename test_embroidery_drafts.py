@@ -132,7 +132,7 @@ class DueSortTests(unittest.TestCase):
         orders = {
             "1607": {"Company Name": "GT", "Design": "Grey Pinstripe Back", "Product": "Driver Back"},
             "1599": {"Company Name": "GT", "Design": "Grey Pinstripe", "Product": "Needle Point Belt"},
-            "1608": {"Company Name": "GT", "Design": "Grey Pinstripe Front", "Product": "Driver Front"},
+            "1608": {"Company Name": "GT", "Design": "Grey Pinstripe Back", "Product": "Fairway Back"},
         }
         c = ed.build_cards(folders, files, orders)[0]
         self.assertEqual([w["order"] for w in c["waiting"]], ["1608"])
