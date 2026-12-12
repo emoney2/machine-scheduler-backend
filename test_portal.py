@@ -927,16 +927,54 @@ class QrCodeTests(unittest.TestCase):
         p.studio = FakeStudio()
         return p, out, club
 
-    def test_scan_shows_the_design_and_signing_in_joins_the_company(self):
+    def test_scan_shows_the_design(self):
         p, out, club = self._setup()
         v = p.qr_view("tok_abcdefgh123")
         self.assertEqual((v["club"], v["number"], len(v["pages"]), v["pages"][0]["product"]), ("Lakeside Golf Club", "D5001", 1, "Driver"))
         self.assertFalse(p.qr_view("tok_notsentyet99")["ready"])
-        m, _ = signin(p, out, "new.person@gmail.com")
-        j = p.qr_join(m, "tok_abcdefgh123")
-        self.assertEqual(j["number"], "D5001")
-        m = fresh(p, m["id"])
-        self.assertEqual((m["club_id"], m["status"], m["joined_via"]), (club["id"], "active", "qr"))
+
+    def _new_person(self, p, out, email):
+        p._throttle.clear()
+        self.assertEqual(p.qr_start("tok_abcdefgh123", {"email": email}), {"needInfo": True})
+        self.assertFalse([x for x in out.sent if x["to"] == email])          # no code until they give their info
+        with self.assertRaises(P.PortalError):
+            p.qr_start("tok_abcdefgh123", {"email": email, "firstName": "Kim", "lastName": "Ross", "phone": "123"})
+        self.assertEqual(p.qr_start("tok_abcdefgh123", {"email": email, "firstName": "Kim", "lastName": "Ross",
+                                                        "phone": "(404) 555-0199"}), {"sent": True})
+        r = p.verify(email=email, code=out.code_for(email))
+        m = p.member_from_session(r["session"])
+        return p.qr_join(m, "tok_abcdefgh123"), fresh(p, m["id"])
+
+    def test_known_email_gets_the_code_straight_away(self):
+        p, out, club = self._setup()
+        p.admin_add_person(club["id"], "Sam", "Lake", "sam@lakeside.com")
+        p._throttle.clear()
+        self.assertEqual(p.qr_start("tok_abcdefgh123", {"email": "Sam@Lakeside.com"}), {"sent": True})
+        self.assertTrue(out.code_for("sam@lakeside.com"))
+
+    def test_new_person_with_the_clubs_email_goes_straight_in(self):
+        p, out, club = self._setup()
+        sam = p.admin_add_person(club["id"], "Sam", "Lake", "sam@lakeside.com")
+        signin(p, out, "sam@lakeside.com")   # Sam signs in, so lakeside.com is the club's address
+        j, m = self._new_person(p, out, "kim@lakeside.com")
+        self.assertEqual((m["club_id"], m["status"], m["first_name"], m["phone"]), (club["id"], "active", "Kim", "4045550199"))
+        self.assertEqual((j["me"]["step"], j["number"]), ("dashboard", "D5001"))
+
+    def test_new_person_with_another_email_waits_for_approval(self):
+        p, out, club = self._setup()
+        j, m = self._new_person(p, out, "kim.ross@gmail.com")
+        self.assertEqual((m["club_id"], m["status"], m["joined_via"]), (club["id"], "pending", "qr"))
+        self.assertEqual(j["me"]["step"], "pending")
+        alert = [a for a in p.s.find("portal_alerts") if a["kind"] == "join_request"][-1]
+        note = out.last_to(ADMIN)
+        self.assertIn("kim.ross@gmail.com", note["html"])
+        self.assertIn("404.555.0199", note["html"])
+        # scanning again doesn't let them in while they wait
+        p.qr_join(fresh(p, m["id"]), "tok_abcdefgh123")
+        self.assertEqual(fresh(p, m["id"])["status"], "pending")
+        p.decide(alert["id"], "approve")
+        self.assertEqual(fresh(p, m["id"])["status"], "active")
+        self.assertIn("all set", out.last_to("kim.ross@gmail.com")["html"])
 
     def test_expired_code_shows_only_the_pdf_and_cannot_join(self):
         p, out, club = self._setup(updated="2026-01-01T00:00:00Z")

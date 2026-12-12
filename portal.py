@@ -653,7 +653,8 @@ class Portal:
     # ── who am I ──
     def me(self, m) -> dict:
         club = self.s.get("portal_clubs", id=m["club_id"]) if m.get("club_id") else None
-        if not m.get("first_name") or not m.get("terms_accepted_at") or not m.get("role"):
+        qr_signup = m.get("joined_via") == "qr"   # the QR form asked only name and mobile, no role
+        if not m.get("first_name") or not m.get("terms_accepted_at") or (not m.get("role") and not qr_signup):
             step = "profile"
         elif not club:
             step = "club"
@@ -1176,6 +1177,48 @@ class Portal:
                 pages.append({"letter": pg["letter"], "name": pg["name"], "product": base["product"], "url": base["url"]})
         return {"ready": True, "club": club["name"], "number": row["number"], "count": row["count"], "pages": pages, "pdf": pdf}
 
+    def qr_start(self, token, body) -> dict:
+        """The QR page's email box. Someone we know gets a code straight away; someone new first gives their
+        name and mobile, then gets the code (it proves the email is theirs)."""
+        row, club = self._qr_find(token)
+        if not row or not club:
+            raise PortalError("That design isn't ready yet. Try again in a minute.", 404)
+        if self._qr_expired(row):
+            raise PortalError("This QR code has expired. Sign in with your email, or ask JR & Co. for a new one.", 410)
+        email = norm_email(body.get("email"))
+        if not email:
+            raise PortalError("Enter a valid email address.")
+        m = self._active_or_latest(email)
+        known = bool(m and m["status"] != "removed" and m.get("first_name"))
+        if not known:
+            first, last = clean(body.get("firstName"), 60), clean(body.get("lastName"), 60)
+            phone = norm_phone(body.get("phone"))
+            if not (first or last or body.get("phone")):
+                return {"needInfo": True}
+            if not first or not last:
+                raise PortalError("Add your first and last name.")
+            if not phone:
+                raise PortalError("Add a 10 digit mobile number.")
+            fields = {"first_name": first, "last_name": last, "phone": phone, "notify_pref": "Email",
+                      "terms_accepted_at": iso(), "joined_via": "qr"}
+            if m and m["status"] != "removed":
+                self.s.update("portal_members", m["id"], fields)
+            else:
+                self.s.insert("portal_members", {"email": email, "status": "new", "session_version": 1, **fields})
+        self.start_signin(email)
+        return {"sent": True}
+
+    def _domain_fits(self, club, email) -> bool:
+        """Their email is the club's own address: the club's domain, or the work domain someone already on the
+        club uses (never gmail and the like, never ours)."""
+        d = email_domain(email)
+        if not is_club_domain(d) or d == "jrcogolf.com":
+            return False
+        if club.get("email_domain") == d:
+            return True
+        return any(email_domain(r.get("email")) == d and not self._is_jr(r)
+                   for r in self.s.find("portal_members", club_id=club["id"], status="active"))
+
     def qr_join(self, m, token) -> dict:
         """Signed in from the QR code: they're on that company's account (JR & Co. handed them the code)."""
         if m.get("preview"):
@@ -1185,15 +1228,23 @@ class Portal:
             raise PortalError("That design isn't ready yet. Try again in a minute.", 404)
         if self._qr_expired(row):
             raise PortalError("This QR code has expired. Sign in with your email, or ask JR & Co. for a new one.", 410)
+        fits = self._domain_fits(club, m.get("email"))
+        how = f"scanned the QR code for design {row['number']}"
         if m.get("club_id") == club["id"]:
-            if m["status"] in ("pending", "invited"):
+            # Justin invited them, or their email is the club's: in. Waiting on approval: still waiting.
+            if m["status"] == "invited" or (m["status"] == "pending" and fits):
                 m = self.s.update("portal_members", m["id"], {"status": "active"}) or {**m, "status": "active"}
         elif m.get("club_id") and m["status"] in ("active", "pending", "invited"):
             raise PortalError("You're signed in to another company's portal. Sign out, then scan the code again.", 409)
         else:
-            m = self.s.update("portal_members", m["id"], {"club_id": club["id"], "status": "active", "joined_via": "qr"}) \
-                or {**m, "club_id": club["id"], "status": "active"}
-            self._alert("new_member", club, m, {"how": f"scanned the QR code for design {row['number']}"})
+            status = "active" if fits else "pending"
+            m = self.s.update("portal_members", m["id"], {"club_id": club["id"], "status": status, "joined_via": "qr"}) \
+                or {**m, "club_id": club["id"], "status": status, "joined_via": "qr"}
+            if fits:
+                self._alert("new_member", club, m, {"how": how + " (club email address)"})
+            else:
+                self._alert("join_request", club, m, {"how": how})
+            self._detect_move(m)
         return {"me": self.me(m), "number": row["number"]}
 
     def design_opened(self, m, number) -> None:
@@ -2466,6 +2517,10 @@ class Portal:
             subj = f"Approve {m.get('email', '')} for {club['name']}?"
             if kind == "outside_invite":
                 line = f"{html.escape(who)} was invited to <b>{cname}</b> by {html.escape(p.get('invitedBy') or 'a coworker')}. Their email isn't a club address."
+            elif m.get("joined_via") == "qr" and not claim:
+                line = (f"{html.escape(who)} {html.escape(p.get('how') or 'scanned a QR code')} for <b>{cname}</b>. "
+                        "Their email isn't the club's, so they're waiting on you.")
+                rows += [("Email", m.get("email", "")), ("Mobile", (lambda d: f"{d[:3]}.{d[3:6]}.{d[6:]}" if len(d) == 10 else d)(m.get("phone") or ""))]
             else:
                 line = f"{html.escape(who)} ({html.escape(role)}) says they work at <b>{cname}</b>."
                 if claim:
@@ -2941,6 +2996,11 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def qr_view(token):
         return ok(portal.qr_view(token))
+
+    @bp.route("/api/portal/qr/<token>/start", methods=["POST"])
+    @handle
+    def qr_start(token):
+        return ok(portal.qr_start(token, body()))
 
     @bp.route("/api/portal/qr/<token>/join", methods=["POST"])
     @handle
