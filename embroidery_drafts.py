@@ -98,6 +98,7 @@ def build_cards(
     folders: Dict[str, dict],
     folder_files: Dict[str, List[dict]],
     orders: Dict[str, dict],
+    notes_by_order: Optional[Dict[str, List[dict]]] = None,
 ) -> List[dict]:
     """
     folders: order# -> {"id": folderId}
@@ -134,6 +135,7 @@ def build_cards(
                 "mockupName": mock.get("name") if mock else None,
                 "previewRaw": str(row.get("Preview") or row.get("Image") or ""),
                 "waiting": [],
+                "notes": (notes_by_order or {}).get(order) or [],
             }
         )
 
@@ -162,6 +164,63 @@ def build_cards(
     # Cards that other orders are waiting on go first, then by order number.
     cards.sort(key=lambda c: (0 if c["waiting"] else 1, int(c["order"])))
     return cards
+
+
+# ---------- review notes (Justin -> watcher) ----------
+# ####_review_notes.json : written by the app, {"order", "notes": [{id, text, createdAt, by}]}
+# ####_review_reply*.json: written by the watcher, {"order", "done": [{noteId, doneAt, summary}]}
+# The watcher only ever adds its own reply files; it never edits the notes file.
+
+NOTES_SUFFIX = "_review_notes.json"
+REPLY_MARK = "_review_reply"
+MAX_NOTE_CHARS = 2000
+
+
+def notes_file_name(order: str) -> str:
+    return f"{order}{NOTES_SUFFIX}"
+
+
+def is_reply_file(name: str, order: str) -> bool:
+    n = str(name or "").strip().lower()
+    return n.startswith(f"{order}{REPLY_MARK}") and n.endswith(".json")
+
+
+def merge_notes(notes_doc: Optional[dict], reply_docs: List[dict]) -> List[dict]:
+    """Notes with status: 'pending' until a watcher reply names the note id, then 'done'."""
+    done: Dict[str, dict] = {}
+    for doc in reply_docs or []:
+        for d in (doc or {}).get("done") or []:
+            nid = str(d.get("noteId") or "")
+            if nid:
+                done[nid] = d
+    out = []
+    for n in (notes_doc or {}).get("notes") or []:
+        nid = str(n.get("id") or "")
+        r = done.get(nid)
+        out.append(
+            {
+                "id": nid,
+                "text": str(n.get("text") or ""),
+                "createdAt": n.get("createdAt"),
+                "status": "done" if r else "pending",
+                "doneAt": (r or {}).get("doneAt"),
+                "summary": (r or {}).get("summary") or "",
+            }
+        )
+    return out
+
+
+def add_note(notes_doc: Optional[dict], order: str, text: str, now_iso: str) -> dict:
+    text = str(text or "").strip()[:MAX_NOTE_CHARS]
+    if not text:
+        raise ValueError("Note is empty")
+    doc = dict(notes_doc or {})
+    doc["order"] = str(order)
+    notes = list(doc.get("notes") or [])
+    nid = "n" + re.sub(r"[^0-9]", "", now_iso)[:14] + str(len(notes) + 1)
+    notes.append({"id": nid, "text": text, "createdAt": now_iso, "by": "Justin"})
+    doc["notes"] = notes
+    return doc
 
 
 # ---------- Drive reads ----------
@@ -228,6 +287,65 @@ def list_folder_files(svc, folder_ids: List[str], batch: int = 40) -> Dict[str, 
     return out
 
 
+def _read_json(svc, file_id: str) -> Optional[dict]:
+    import json
+
+    try:
+        raw = svc.files().get_media(fileId=file_id, supportsAllDrives=True).execute()
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8", "replace")
+        data = json.loads(raw or "{}")
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def read_card_notes(svc, order: str, files: List[dict]) -> List[dict]:
+    notes_f = next((f for f in files if str(f.get("name") or "").lower() == notes_file_name(order).lower()), None)
+    if not notes_f:
+        return []
+    replies = [_read_json(svc, f["id"]) for f in files if is_reply_file(f.get("name"), order)]
+    return merge_notes(_read_json(svc, notes_f["id"]), [r for r in replies if r])
+
+
+def find_order_folder(svc, order: str, orders_folder_id: str = ORDERS_FOLDER_ID) -> Optional[str]:
+    if not _NUM_RE.match(str(order)):
+        return None
+    rows = _list_all(
+        svc,
+        f"'{orders_folder_id}' in parents and name = '{order}' and mimeType = '{FOLDER_MIME}' and trashed = false",
+        "id, name",
+    )
+    return rows[0]["id"] if rows else None
+
+
+def save_note(svc, order: str, text: str, now_iso: str) -> List[dict]:
+    """Append a note to ####_review_notes.json in the order folder (created if missing)."""
+    import json
+    from googleapiclient.http import MediaIoBaseUpload
+    import io
+
+    folder_id = find_order_folder(svc, order)
+    if not folder_id:
+        raise LookupError(f"No Orders folder for {order}")
+    files = _list_all(svc, f"'{folder_id}' in parents and trashed = false", "id, name, mimeType")
+    notes_f = next((f for f in files if str(f.get("name") or "").lower() == notes_file_name(order).lower()), None)
+    doc = add_note(_read_json(svc, notes_f["id"]) if notes_f else None, order, text, now_iso)
+    body = io.BytesIO(json.dumps(doc, indent=2).encode("utf-8"))
+    media = MediaIoBaseUpload(body, mimetype="application/json", resumable=False)
+    if notes_f:
+        svc.files().update(fileId=notes_f["id"], media_body=media, supportsAllDrives=True).execute()
+    else:
+        svc.files().create(
+            body={"name": notes_file_name(order), "parents": [folder_id], "mimeType": "application/json"},
+            media_body=media,
+            fields="id",
+            supportsAllDrives=True,
+        ).execute()
+    replies = [_read_json(svc, f["id"]) for f in files if is_reply_file(f.get("name"), order)]
+    return merge_notes(doc, [r for r in replies if r])
+
+
 # ---------- cached "attempted" set for the scheduler needle ----------
 
 _LOCK = threading.Lock()
@@ -269,5 +387,10 @@ def collect(svc, orders: Dict[str, dict]) -> dict:
                 candidates[d["order"]] = folders[d["order"]]
     set_attempted(candidates.keys())
     files = list_folder_files(svc, [c["id"] for c in candidates.values()])
-    cards = build_cards(candidates, files, orders)
+    notes_by_order = {}
+    for order, folder in candidates.items():
+        fl = files.get(folder["id"]) or []
+        if any(str(f.get("name") or "").lower() == notes_file_name(order).lower() for f in fl):
+            notes_by_order[order] = read_card_notes(svc, order, fl)
+    cards = build_cards(candidates, files, orders, notes_by_order)
     return {"cards": cards, "attempted": sorted(candidates.keys(), key=int)}

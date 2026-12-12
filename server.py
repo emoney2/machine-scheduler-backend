@@ -23928,6 +23928,32 @@ def embroidery_drafts_list():
 
 
 @app.route(
+    "/api/embroidery-drafts/<order>/notes",
+    methods=["POST", "OPTIONS"],
+    endpoint="embroidery_drafts_note_api",
+)
+@login_required_session
+def embroidery_drafts_add_note(order):
+    """Save a review note into Orders/<order>/<order>_review_notes.json for the hourly watcher."""
+    if request.method == "OPTIONS":
+        return ("", 204)
+    data = request.get_json(silent=True) or {}
+    text = str(data.get("text") or "").strip()
+    if not text:
+        return jsonify({"ok": False, "error": "Type a note first."}), 400
+    try:
+        notes = emb_drafts.save_note(
+            get_drive_service(), str(order).strip(), text, datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+        )
+    except LookupError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 404
+    except Exception as exc:
+        logger.exception("[EmbDrafts] note save failed")
+        return jsonify({"ok": False, "error": str(exc)}), 502
+    return jsonify({"ok": True, "notes": notes})
+
+
+@app.route(
     "/api/embroidery-drafts/attempted",
     methods=["GET", "OPTIONS"],
     endpoint="embroidery_drafts_attempted_api",

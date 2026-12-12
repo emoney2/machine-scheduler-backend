@@ -90,6 +90,28 @@ class SortTests(unittest.TestCase):
         self.assertEqual([c["order"] for c in ed.build_cards(folders, files, orders)], ["1807", "1700"])
 
 
+class NotesTests(unittest.TestCase):
+    def test_add_and_merge(self):
+        doc = ed.add_note(None, "1807", "  make the numbers satin  ", "2026-12-11T20:15:00Z")
+        doc = ed.add_note(doc, "1807", "logo smaller", "2026-12-11T20:16:00Z")
+        self.assertEqual(len(doc["notes"]), 2)
+        first = doc["notes"][0]["id"]
+        merged = ed.merge_notes(doc, [{"done": [{"noteId": first, "doneAt": "x", "summary": "Outlines now satin"}]}])
+        self.assertEqual([m["status"] for m in merged], ["done", "pending"])
+        self.assertEqual(merged[0]["summary"], "Outlines now satin")
+        self.assertEqual(merged[0]["text"], "make the numbers satin")
+
+    def test_empty_note_rejected(self):
+        with self.assertRaises(ValueError):
+            ed.add_note(None, "1807", "   ", "2026-12-11T20:15:00Z")
+
+    def test_reply_and_notes_files_are_not_finals(self):
+        self.assertFalse(ed.is_final_file("1807_review_notes.json"))
+        self.assertTrue(ed.is_reply_file("1807_review_reply.json", "1807"))
+        self.assertTrue(ed.is_reply_file("1807_review_reply_2.json", "1807"))
+        self.assertFalse(ed.is_reply_file("1808_review_reply.json", "1807"))
+
+
 class FakeFiles:
     def __init__(self, pages):
         self.pages = pages
