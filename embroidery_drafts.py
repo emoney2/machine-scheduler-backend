@@ -159,7 +159,8 @@ def build_cards(
         for c in cards:
             c["waiting"].sort(key=lambda w: int(w["order"]))
 
-    cards.sort(key=lambda c: int(c["order"]))
+    # Cards that other orders are waiting on go first, then by order number.
+    cards.sort(key=lambda c: (0 if c["waiting"] else 1, int(c["order"])))
     return cards
 
 

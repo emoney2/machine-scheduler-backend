@@ -78,6 +78,18 @@ class CompleteStageTests(unittest.TestCase):
         self.assertEqual([c["order"] for c in cards], ["1803", "1804"])
 
 
+class SortTests(unittest.TestCase):
+    def test_waiting_cards_first(self):
+        folders = {"1700": {"id": "A"}, "1807": {"id": "B"}}
+        files = {"A": [{"id": "a", "name": "1700_draft.EMB"}], "B": [{"id": "b", "name": "1807_draft.EMB"}]}
+        orders = {
+            "1700": {"Company Name": "Solo", "Design": "Logo Driver", "Product": "Driver", "Stage": "Ordered"},
+            "1807": {"Company Name": "Set", "Design": "Gator Driver", "Product": "Driver", "Stage": "Ordered"},
+            "1808": {"Company Name": "Set", "Design": "Gator Fairway", "Product": "Fairway", "Stage": "Ordered"},
+        }
+        self.assertEqual([c["order"] for c in ed.build_cards(folders, files, orders)], ["1807", "1700"])
+
+
 class FakeFiles:
     def __init__(self, pages):
         self.pages = pages
