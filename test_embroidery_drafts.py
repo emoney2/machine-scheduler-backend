@@ -64,6 +64,20 @@ class SetTests(unittest.TestCase):
         self.assertEqual([w["order"] for w in c["waiting"]], ["1808", "1809"])
 
 
+class CompleteStageTests(unittest.TestCase):
+    def test_complete_sewing_and_unknown_orders_hidden(self):
+        folders = {o: {"id": "F" + o} for o in ("1801", "1802", "1803", "1804", "953")}
+        files = {"F" + o: [{"id": "e" + o, "name": o + "_draft.EMB"}] for o in folders}
+        orders = {
+            "1801": {"Company Name": "A", "Design": "x", "Stage": "Complete"},
+            "1802": {"Company Name": "A", "Design": "y", "Stage": "Sewing"},
+            "1803": {"Company Name": "A", "Design": "z", "Stage": "Embroidery"},
+            "1804": {"Company Name": "A", "Design": "w", "Stage": "Ordered"},
+        }
+        cards = ed.build_cards(folders, files, orders)
+        self.assertEqual([c["order"] for c in cards], ["1803", "1804"])
+
+
 class FakeFiles:
     def __init__(self, pages):
         self.pages = pages

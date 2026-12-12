@@ -23903,7 +23903,10 @@ def _emb_drafts_orders_lookup():
         return out
     for oid, idx in (by_index or {}).items():
         row = _order_dict_at(idx) or {}
-        out[str(oid).strip()] = {k: row.get(k, "") for k in keep}
+        key = str(oid).strip()
+        if key.endswith(".0"):
+            key = key[:-2]
+        out[key] = {k: row.get(k, "") for k in keep}
     return out
 
 

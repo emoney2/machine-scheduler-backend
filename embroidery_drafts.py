@@ -88,6 +88,12 @@ def _is_done_stage(stage: str) -> bool:
     return s in {"complete", "completed", "shipped", "cancelled", "canceled"}
 
 
+def _past_digitizing(stage: str) -> bool:
+    """Complete, shipped, cancelled, or already in sewing: the embroidery is done."""
+    s = str(stage or "").strip().lower()
+    return _is_done_stage(s) or s in {"sewing", "sew"}
+
+
 def build_cards(
     folders: Dict[str, dict],
     folder_files: Dict[str, List[dict]],
@@ -108,7 +114,11 @@ def build_cards(
         drafted.add(order)
         if any(is_final_file(f.get("name")) for f in files):
             continue
-        row = orders.get(order) or {}
+        row = orders.get(order)
+        # Not in Production Orders (old/archived) or already past embroidery: nothing to approve.
+        if orders and (row is None or _past_digitizing(row.get("Stage"))):
+            continue
+        row = row or {}
         mock = pick_mockup(files)
         cards.append(
             {
@@ -136,7 +146,7 @@ def build_cards(
             by_key.setdefault(k, []).append(c)
     if by_key:
         for order, row in orders.items():
-            if order in drafted or _is_done_stage(row.get("Stage")):
+            if order in drafted or _past_digitizing(row.get("Stage")):
                 continue
             k = design_key(row.get("Company Name"), row.get("Design"), row.get("Product"))
             group = by_key.get(k)
