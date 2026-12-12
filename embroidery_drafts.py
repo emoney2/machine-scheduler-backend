@@ -1,0 +1,262 @@
+"""
+Embroidery Drafts: order folders that hold Claude's ####_draft.EMB but no final from Justin yet.
+
+Drive is only read when someone opens the Drafts tab or presses Refresh (plus one
+light, cached name search for the scheduler's gold needle). No background polling.
+
+A "final" is ####_final*.DST, or any .EMB in the folder whose name doesn't say "draft".
+Only numbered folders directly under the Orders folder count (skips _Adhoc etc.).
+"""
+from __future__ import annotations
+
+import re
+import threading
+import time
+from typing import Any, Dict, Iterable, List, Optional
+
+ORDERS_FOLDER_ID = "1n6RX0SumEipD5Nb3pUIgO5OtQFfyQXYz"
+FOLDER_MIME = "application/vnd.google-apps.folder"
+
+_NUM_RE = re.compile(r"^\d{1,6}$")
+_DRAFT_EMB_RE = re.compile(r"^(\d{1,6})_draft\.emb$", re.IGNORECASE)
+
+# Words that name the product, not the design (used to group sets like 1807 driver / 1808 fairway).
+_PRODUCT_WORDS = {
+    "driver", "drivers", "fairway", "fairways", "fw", "hybrid", "hybrids", "blade", "blades",
+    "mallet", "mallets", "mid", "cs", "center", "centre", "shaft", "shafted", "putter",
+    "putters", "cover", "covers", "headcover", "headcovers", "wood", "woods", "utility",
+    "rescue", "dr", "hy", "df3",
+}
+_IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
+_MOCKUP_HINT = re.compile(r"mock|preview|proof|flat|render", re.IGNORECASE)
+
+
+# ---------- pure helpers (tested) ----------
+
+def is_draft_emb(name: str, order: str) -> bool:
+    m = _DRAFT_EMB_RE.match(str(name or "").strip())
+    return bool(m and m.group(1) == str(order))
+
+
+def is_final_file(name: str) -> bool:
+    n = str(name or "").strip().lower()
+    if n.endswith(".dst") and "_final" in n:
+        return True
+    if n.endswith(".emb") and "draft" not in n:
+        return True
+    return False
+
+
+def pick_mockup(files: Iterable[dict]) -> Optional[dict]:
+    """Best mockup image in an order folder (skips Wilcom DGT bitmaps and Claude's drafts)."""
+    imgs = []
+    for f in files or []:
+        name = str(f.get("name") or "")
+        low = name.lower()
+        if not low.endswith(_IMAGE_EXT) or "draft" in low:
+            continue
+        imgs.append(f)
+    if not imgs:
+        return None
+
+    def score(f):
+        name = str(f.get("name") or "")
+        hinted = 1 if _MOCKUP_HINT.search(name) else 0
+        try:
+            size = int(f.get("size") or 0)
+        except Exception:
+            size = 0
+        return (hinted, size)
+
+    return max(imgs, key=score)
+
+
+def design_key(company: str, design: str, product: str = "") -> str:
+    """Company + design with product words removed, so a driver/fairway/hybrid set shares one key."""
+    strip = set(_PRODUCT_WORDS)
+    for w in re.findall(r"[a-z0-9]+", str(product or "").lower()):
+        strip.add(w)
+    words = [w for w in re.findall(r"[a-z0-9&]+", str(design or "").lower()) if w not in strip]
+    comp = " ".join(re.findall(r"[a-z0-9&]+", str(company or "").lower()))
+    if not words or not comp:
+        return ""
+    return comp + "|" + " ".join(words)
+
+
+def _is_done_stage(stage: str) -> bool:
+    s = str(stage or "").strip().lower()
+    return s in {"complete", "completed", "shipped", "cancelled", "canceled"}
+
+
+def build_cards(
+    folders: Dict[str, dict],
+    folder_files: Dict[str, List[dict]],
+    orders: Dict[str, dict],
+) -> List[dict]:
+    """
+    folders: order# -> {"id": folderId}
+    folder_files: folderId -> list of {id, name, mimeType, size}
+    orders: order# -> Production Orders row dict
+    """
+    cards = []
+    drafted = set()
+    for order, folder in folders.items():
+        files = folder_files.get(folder["id"]) or []
+        draft = next((f for f in files if is_draft_emb(f.get("name"), order)), None)
+        if not draft:
+            continue
+        drafted.add(order)
+        if any(is_final_file(f.get("name")) for f in files):
+            continue
+        row = orders.get(order) or {}
+        mock = pick_mockup(files)
+        cards.append(
+            {
+                "order": order,
+                "folderId": folder["id"],
+                "draftName": draft.get("name"),
+                "draftModified": draft.get("modifiedTime"),
+                "company": str(row.get("Company Name") or "").strip(),
+                "design": str(row.get("Design") or "").strip(),
+                "product": str(row.get("Product") or "").strip(),
+                "dueDate": row.get("Due Date") or "",
+                "mockupFileId": mock.get("id") if mock else None,
+                "mockupName": mock.get("name") if mock else None,
+                "previewRaw": str(row.get("Preview") or row.get("Image") or ""),
+                "waiting": [],
+            }
+        )
+
+    # Sets: open orders with the same company + design that have no draft yet wait on the lowest drafted order.
+    by_key: Dict[str, List[dict]] = {}
+    for c in cards:
+        row = orders.get(c["order"]) or {}
+        k = design_key(row.get("Company Name"), row.get("Design"), row.get("Product"))
+        if k:
+            by_key.setdefault(k, []).append(c)
+    if by_key:
+        for order, row in orders.items():
+            if order in drafted or _is_done_stage(row.get("Stage")):
+                continue
+            k = design_key(row.get("Company Name"), row.get("Design"), row.get("Product"))
+            group = by_key.get(k)
+            if not group:
+                continue
+            lead = min(group, key=lambda c: int(c["order"]))
+            lead["waiting"].append(
+                {"order": order, "product": str(row.get("Product") or "").strip()}
+            )
+        for c in cards:
+            c["waiting"].sort(key=lambda w: int(w["order"]))
+
+    cards.sort(key=lambda c: int(c["order"]))
+    return cards
+
+
+# ---------- Drive reads ----------
+
+def _list_all(svc, q: str, fields: str) -> List[dict]:
+    out, token = [], None
+    while True:
+        resp = (
+            svc.files()
+            .list(
+                q=q,
+                fields=f"nextPageToken, files({fields})",
+                pageSize=1000,
+                pageToken=token,
+                supportsAllDrives=True,
+                includeItemsFromAllDrives=True,
+            )
+            .execute()
+        )
+        out.extend(resp.get("files") or [])
+        token = resp.get("nextPageToken")
+        if not token:
+            return out
+
+
+def list_order_folders(svc, orders_folder_id: str = ORDERS_FOLDER_ID) -> Dict[str, dict]:
+    rows = _list_all(
+        svc,
+        f"'{orders_folder_id}' in parents and mimeType = '{FOLDER_MIME}' and trashed = false",
+        "id, name",
+    )
+    out = {}
+    for r in rows:
+        name = str(r.get("name") or "").strip()
+        if _NUM_RE.match(name) and name not in out:
+            out[name] = {"id": r["id"]}
+    return out
+
+
+def search_draft_embs(svc) -> List[dict]:
+    """One name search across Drive for Claude's drafts (the scheduler needle uses only this)."""
+    rows = _list_all(
+        svc,
+        f"name contains '_draft' and mimeType != '{FOLDER_MIME}' and trashed = false",
+        "id, name, parents",
+    )
+    out = []
+    for r in rows:
+        m = _DRAFT_EMB_RE.match(str(r.get("name") or "").strip())
+        if m:
+            out.append({"order": m.group(1), "id": r["id"], "parents": r.get("parents") or []})
+    return out
+
+
+def list_folder_files(svc, folder_ids: List[str], batch: int = 40) -> Dict[str, List[dict]]:
+    out: Dict[str, List[dict]] = {fid: [] for fid in folder_ids}
+    for i in range(0, len(folder_ids), batch):
+        chunk = folder_ids[i : i + batch]
+        q = "(" + " or ".join(f"'{fid}' in parents" for fid in chunk) + ") and trashed = false"
+        for f in _list_all(svc, q, "id, name, mimeType, size, modifiedTime, parents"):
+            for p in f.get("parents") or []:
+                if p in out:
+                    out[p].append(f)
+    return out
+
+
+# ---------- cached "attempted" set for the scheduler needle ----------
+
+_LOCK = threading.Lock()
+_ATTEMPTED: Dict[str, Any] = {"orders": [], "ts": 0.0}
+ATTEMPTED_TTL = 30 * 60
+
+
+def set_attempted(orders: Iterable[str]) -> None:
+    with _LOCK:
+        _ATTEMPTED["orders"] = sorted({str(o) for o in orders}, key=int)
+        _ATTEMPTED["ts"] = time.time()
+
+
+def get_attempted(svc_factory, force: bool = False) -> List[str]:
+    with _LOCK:
+        fresh = (time.time() - _ATTEMPTED["ts"]) < ATTEMPTED_TTL
+        if fresh and not force:
+            return list(_ATTEMPTED["orders"])
+    folders = list_order_folders(svc_factory())
+    folder_ids = {v["id"]: k for k, v in folders.items()}
+    found = [
+        d["order"]
+        for d in search_draft_embs(svc_factory())
+        if any(folder_ids.get(p) == d["order"] for p in d["parents"])
+    ]
+    set_attempted(found)
+    return list(_ATTEMPTED["orders"])
+
+
+def collect(svc, orders: Dict[str, dict]) -> dict:
+    """Full Drafts-tab check: a few Drive list calls total."""
+    folders = list_order_folders(svc)
+    by_folder_id = {v["id"]: k for k, v in folders.items()}
+    drafts = search_draft_embs(svc)
+    candidates: Dict[str, dict] = {}
+    for d in drafts:
+        for p in d["parents"]:
+            if by_folder_id.get(p) == d["order"]:
+                candidates[d["order"]] = folders[d["order"]]
+    set_attempted(candidates.keys())
+    files = list_folder_files(svc, [c["id"] for c in candidates.values()])
+    cards = build_cards(candidates, files, orders)
+    return {"cards": cards, "attempted": sorted(candidates.keys(), key=int)}

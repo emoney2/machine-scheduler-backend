@@ -169,6 +169,7 @@ import label_archive as lblarch
 import sewing_priority_waiting as sew_waiting
 import embroidery_progress as emb_progress
 import digitizing_ordered as dig_ordered
+import embroidery_drafts as emb_drafts
 import digitizing_inbox as dig_inbox
 from wilcom_dispatch import MACHINE_IDS as WILCOM_MACHINE_IDS
 from wilcom_dispatch import dispatch as wilcom_dispatch
@@ -23889,6 +23890,56 @@ def digitizing_ordered():
         logger.exception("[Digitizing] mark ordered API failed")
         return jsonify({"ok": False, "error": str(exc)}), 500
     return jsonify({"ok": True, "orderNumbers": ordered})
+
+
+def _emb_drafts_orders_lookup():
+    """Order # -> the few Production Orders fields the Drafts tab shows."""
+    keep = ("Company Name", "Design", "Product", "Stage", "Due Date", "Preview", "Image")
+    out = {}
+    try:
+        values, by_index = _orders_rows_snapshot()
+    except Exception:
+        logger.exception("[EmbDrafts] Production Orders read failed")
+        return out
+    for oid, idx in (by_index or {}).items():
+        row = _order_dict_at(idx) or {}
+        out[str(oid).strip()] = {k: row.get(k, "") for k in keep}
+    return out
+
+
+@app.route("/api/embroidery-drafts", methods=["GET", "OPTIONS"], endpoint="embroidery_drafts_api")
+@login_required_session
+def embroidery_drafts_list():
+    """
+    Drafts tab: order folders with Claude's ####_draft.EMB and no final yet.
+    Reads Drive only when called (tab open / Refresh). A few list calls total.
+    """
+    if request.method == "OPTIONS":
+        return ("", 204)
+    try:
+        out = emb_drafts.collect(get_drive_service(), _emb_drafts_orders_lookup())
+    except Exception as exc:
+        logger.exception("[EmbDrafts] Drive check failed")
+        return jsonify({"ok": False, "error": str(exc)}), 502
+    return jsonify({"ok": True, "checkedAt": datetime.utcnow().isoformat() + "Z", **out})
+
+
+@app.route(
+    "/api/embroidery-drafts/attempted",
+    methods=["GET", "OPTIONS"],
+    endpoint="embroidery_drafts_attempted_api",
+)
+@login_required_session
+def embroidery_drafts_attempted():
+    """Order numbers with a Claude draft (scheduler gold needle). Cached 30 min on the server."""
+    if request.method == "OPTIONS":
+        return ("", 204)
+    try:
+        ids = emb_drafts.get_attempted(get_drive_service)
+    except Exception as exc:
+        logger.exception("[EmbDrafts] attempted check failed")
+        return jsonify({"ok": False, "error": str(exc), "orderNumbers": []}), 502
+    return jsonify({"ok": True, "orderNumbers": ids})
 
 
 def _digitizing_inbox_resolve_order_folder(order_number):

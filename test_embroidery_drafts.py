@@ -1,0 +1,122 @@
+"""Unit tests for the Embroidery Drafts tab logic."""
+from __future__ import annotations
+
+import unittest
+
+import embroidery_drafts as ed
+
+
+class FinalAndDraftTests(unittest.TestCase):
+    def test_draft_name(self):
+        self.assertTrue(ed.is_draft_emb("1807_draft.EMB", "1807"))
+        self.assertTrue(ed.is_draft_emb("1807_draft.emb", "1807"))
+        self.assertFalse(ed.is_draft_emb("1807_draft.EMB", "1808"))
+        self.assertFalse(ed.is_draft_emb("1807_draft.DST", "1807"))
+        self.assertFalse(ed.is_draft_emb("1638_2x_draft.EMB", "1638"))
+
+    def test_final(self):
+        self.assertTrue(ed.is_final_file("1807_final.DST"))
+        self.assertTrue(ed.is_final_file("1807_final_2.DST"))
+        self.assertTrue(ed.is_final_file("1807.EMB"))
+        self.assertTrue(ed.is_final_file("AAC mallet v2.emb"))
+        self.assertFalse(ed.is_final_file("1807_draft.EMB"))
+        self.assertFalse(ed.is_final_file("960_patch_draft.EMB"))
+        self.assertFalse(ed.is_final_file("1807_draft.DST"))
+        self.assertFalse(ed.is_final_file("1807_Stamped.pdf"))
+
+    def test_mockup_skips_dgt_and_drafts(self):
+        files = [
+            {"id": "a", "name": "1821_draft.DGT", "size": "9000"},
+            {"id": "b", "name": "logo.png", "size": "900000"},
+            {"id": "c", "name": "D1025-A-center_shaft_mallet-flat.png", "size": "700000"},
+            {"id": "d", "name": "1821_draft.png", "size": "999999"},
+        ]
+        self.assertEqual(ed.pick_mockup(files)["id"], "c")
+        self.assertIsNone(ed.pick_mockup([{"id": "a", "name": "x.DGT"}]))
+
+
+class SetTests(unittest.TestCase):
+    def test_design_key_strips_products(self):
+        a = ed.design_key("Augusta CC", "AAC Grey Scatter Logo Blade", "Blade")
+        b = ed.design_key("Augusta CC", "AAC Grey Scatter Logo Mallet", "Mallet")
+        c = ed.design_key("Augusta CC", "AAC Navy Scatter Logo Mallet", "Mallet")
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, c)
+
+    def test_build_cards(self):
+        folders = {"1807": {"id": "F7"}, "1811": {"id": "F11"}}
+        files = {
+            "F7": [{"id": "e7", "name": "1807_draft.EMB"}, {"id": "m7", "name": "mockup.jpg", "size": "5"}],
+            "F11": [{"id": "e11", "name": "1811_draft.EMB"}, {"id": "f11", "name": "1811_final.DST"}],
+        }
+        orders = {
+            "1807": {"Company Name": "Sedgefield", "Design": "Gator Driver", "Product": "Driver", "Stage": "Ordered"},
+            "1808": {"Company Name": "Sedgefield", "Design": "Gator Fairway", "Product": "Fairway", "Stage": "Ordered"},
+            "1809": {"Company Name": "Sedgefield", "Design": "Gator Hybrid", "Product": "Hybrid", "Stage": "Ordered"},
+            "1810": {"Company Name": "Sedgefield", "Design": "Gator Blade", "Product": "Blade", "Stage": "Complete"},
+            "1811": {"Company Name": "Other", "Design": "Logo Driver", "Product": "Driver", "Stage": "Ordered"},
+        }
+        cards = ed.build_cards(folders, files, orders)
+        self.assertEqual([c["order"] for c in cards], ["1807"])
+        c = cards[0]
+        self.assertEqual(c["company"], "Sedgefield")
+        self.assertEqual(c["mockupFileId"], "m7")
+        self.assertEqual([w["order"] for w in c["waiting"]], ["1808", "1809"])
+
+
+class FakeFiles:
+    def __init__(self, pages):
+        self.pages = pages
+        self.calls = []
+
+    def list(self, **kw):
+        self.calls.append(kw["q"])
+        q = kw["q"]
+        for key, rows in self.pages.items():
+            if key in q:
+                return _Exec({"files": rows})
+        return _Exec({"files": []})
+
+
+class _Exec:
+    def __init__(self, v):
+        self.v = v
+
+    def execute(self):
+        return self.v
+
+
+class FakeSvc:
+    def __init__(self, pages):
+        self._f = FakeFiles(pages)
+
+    def files(self):
+        return self._f
+
+
+class CollectTests(unittest.TestCase):
+    def test_collect_skips_non_numbered_and_few_calls(self):
+        svc = FakeSvc(
+            {
+                "mimeType = 'application/vnd.google-apps.folder'": [
+                    {"id": "F7", "name": "1807"},
+                    {"id": "FA", "name": "_Adhoc"},
+                ],
+                "name contains '_draft'": [
+                    {"id": "e7", "name": "1807_draft.EMB", "parents": ["F7"]},
+                    {"id": "eA", "name": "1900_draft.EMB", "parents": ["FA"]},
+                    {"id": "d7", "name": "1807_draft.DST", "parents": ["F7"]},
+                ],
+                "'F7' in parents": [
+                    {"id": "e7", "name": "1807_draft.EMB", "parents": ["F7"]},
+                ],
+            }
+        )
+        out = ed.collect(svc, {"1807": {"Company Name": "X", "Design": "Y", "Product": "Driver"}})
+        self.assertEqual([c["order"] for c in out["cards"]], ["1807"])
+        self.assertEqual(out["attempted"], ["1807"])
+        self.assertEqual(len(svc.files().calls), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
