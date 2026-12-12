@@ -112,6 +112,42 @@ class NotesTests(unittest.TestCase):
         self.assertFalse(ed.is_reply_file("1808_review_reply.json", "1807"))
 
 
+class DueSortTests(unittest.TestCase):
+    def test_set_lead_uses_soonest_due_in_set(self):
+        folders = {"1807": {"id": "A"}, "1900": {"id": "B"}, "1901": {"id": "C"}}
+        files = {k: [{"id": k, "name": o + "_draft.EMB"}] for o, k in (("1807", "A"), ("1900", "B"), ("1901", "C"))}
+        orders = {
+            "1807": {"Company Name": "S", "Design": "Gator Driver", "Product": "Driver", "Due Date": "3/1/2027"},
+            "1808": {"Company Name": "S", "Design": "Gator Fairway", "Product": "Fairway", "Due Date": "12/15/2026"},
+            "1900": {"Company Name": "T", "Design": "Fox Driver", "Product": "Driver", "Due Date": "1/1/2027"},
+            "1902": {"Company Name": "T", "Design": "Fox Blade", "Product": "Blade", "Due Date": "1/1/2027"},
+            "1901": {"Company Name": "U", "Design": "Solo", "Product": "Driver", "Due Date": "12/1/2026"},
+        }
+        got = [c["order"] for c in ed.build_cards(folders, files, orders)]
+        self.assertEqual(got, ["1807", "1900", "1901"])
+
+    def test_parse_due(self):
+        self.assertEqual(ed.parse_due("12/20/2026"), "2026-12-20")
+        self.assertEqual(ed.parse_due("1/5/27"), "2027-01-05")
+        self.assertEqual(ed.parse_due("2026-12-20"), "2026-12-20")
+        self.assertEqual(ed.parse_due(46376), "2026-12-20")
+        self.assertIsNone(ed.parse_due(""))
+        self.assertIsNone(ed.parse_due("ASAP"))
+
+    def test_blockers_first_then_due(self):
+        folders = {o: {"id": "F" + o} for o in ("1700", "1701", "1702", "1807")}
+        files = {"F" + o: [{"id": "e" + o, "name": o + "_draft.EMB"}] for o in folders}
+        orders = {
+            "1700": {"Company Name": "A", "Design": "One Driver", "Product": "Driver", "Due Date": "1/30/2027"},
+            "1701": {"Company Name": "B", "Design": "Two Driver", "Product": "Driver", "Due Date": "12/18/2026"},
+            "1702": {"Company Name": "C", "Design": "Three Driver", "Product": "Driver", "Due Date": ""},
+            "1807": {"Company Name": "Set", "Design": "Gator Driver", "Product": "Driver", "Due Date": "2/1/2027"},
+            "1808": {"Company Name": "Set", "Design": "Gator Fairway", "Product": "Fairway"},
+        }
+        got = [c["order"] for c in ed.build_cards(folders, files, orders)]
+        self.assertEqual(got, ["1807", "1701", "1700", "1702"])
+
+
 class FakeFiles:
     def __init__(self, pages):
         self.pages = pages

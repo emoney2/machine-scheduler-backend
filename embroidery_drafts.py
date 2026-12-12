@@ -85,6 +85,33 @@ def design_key(company: str, design: str, product: str = "") -> str:
     return comp + "|" + " ".join(words)
 
 
+def parse_due(val) -> Optional[str]:
+    """Production Orders 'Due Date' (sheet serial, ISO, M/D/YYYY, M/D/YY or M/D) -> 'YYYY-MM-DD'."""
+    from datetime import date, timedelta
+
+    if val is None or val == "" or isinstance(val, bool):
+        return None
+    try:
+        if isinstance(val, (int, float)):
+            return (date(1899, 12, 30) + timedelta(days=float(val))).isoformat()
+        t = str(val).strip().split()[0].split("T")[0]
+        if re.match(r"^\d{4}-\d{1,2}-\d{1,2}$", t):
+            y, m, d = (int(x) for x in t.split("-"))
+            return date(y, m, d).isoformat()
+        if re.match(r"^\d{5}(\.\d+)?$", t):
+            return (date(1899, 12, 30) + timedelta(days=float(t))).isoformat()
+        parts = [p for p in re.split(r"[/.-]", t) if p]
+        if len(parts) in (2, 3) and all(p.isdigit() for p in parts):
+            m, d = int(parts[0]), int(parts[1])
+            y = int(parts[2]) if len(parts) == 3 else date.today().year
+            if y < 100:
+                y += 2000
+            return date(y, m, d).isoformat()
+    except Exception:
+        return None
+    return None
+
+
 def _is_done_stage(stage: str) -> bool:
     s = str(stage or "").strip().lower()
     return s in {"complete", "completed", "shipped", "cancelled", "canceled"}
@@ -132,7 +159,7 @@ def build_cards(
                 "company": str(row.get("Company Name") or "").strip(),
                 "design": str(row.get("Design") or "").strip(),
                 "product": str(row.get("Product") or "").strip(),
-                "dueDate": row.get("Due Date") or "",
+                "dueDate": parse_due(row.get("Due Date")) or "",
                 "mockupFileId": mock.get("id") if mock else None,
                 "mockupName": mock.get("name") if mock else None,
                 "previewRaw": str(row.get("Preview") or row.get("Image") or ""),
@@ -158,13 +185,23 @@ def build_cards(
                 continue
             lead = min(group, key=lambda c: int(c["order"]))
             lead["waiting"].append(
-                {"order": order, "product": str(row.get("Product") or "").strip()}
+                {
+                    "order": order,
+                    "product": str(row.get("Product") or "").strip(),
+                    "dueDate": parse_due(row.get("Due Date")) or "",
+                }
             )
         for c in cards:
             c["waiting"].sort(key=lambda w: int(w["order"]))
 
-    # Cards that other orders are waiting on go first, then by order number.
-    cards.sort(key=lambda c: (0 if c["waiting"] else 1, int(c["order"])))
+    # Cards that other orders are waiting on go first; within each group, soonest due date first
+    # (no due date last), then order number.
+    # A card holding up a set sorts by the soonest due date anywhere in that set.
+    def _soonest(c):
+        dates = [d for d in [c["dueDate"]] + [w.get("dueDate") for w in c["waiting"]] if d]
+        return min(dates) if dates else "9999-99-99"
+
+    cards.sort(key=lambda c: (0 if c["waiting"] else 1, _soonest(c), int(c["order"])))
     return cards
 
 
