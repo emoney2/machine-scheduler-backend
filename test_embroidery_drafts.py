@@ -126,6 +126,17 @@ class DueSortTests(unittest.TestCase):
         got = [c["order"] for c in ed.build_cards(folders, files, orders)]
         self.assertEqual(got, ["1807", "1900", "1901"])
 
+    def test_needlepoint_never_waits(self):
+        folders = {"1607": {"id": "A"}}
+        files = {"A": [{"id": "a", "name": "1607_draft.EMB"}]}
+        orders = {
+            "1607": {"Company Name": "GT", "Design": "Grey Pinstripe Back", "Product": "Driver Back"},
+            "1599": {"Company Name": "GT", "Design": "Grey Pinstripe", "Product": "Needle Point Belt"},
+            "1608": {"Company Name": "GT", "Design": "Grey Pinstripe Front", "Product": "Driver Front"},
+        }
+        c = ed.build_cards(folders, files, orders)[0]
+        self.assertEqual([w["order"] for w in c["waiting"]], ["1608"])
+
     def test_parse_due(self):
         self.assertEqual(ed.parse_due("12/20/2026"), "2026-12-20")
         self.assertEqual(ed.parse_due("1/5/27"), "2027-01-05")

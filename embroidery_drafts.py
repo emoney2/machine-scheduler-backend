@@ -25,7 +25,7 @@ _PRODUCT_WORDS = {
     "driver", "drivers", "fairway", "fairways", "fw", "hybrid", "hybrids", "blade", "blades",
     "mallet", "mallets", "mid", "cs", "center", "centre", "shaft", "shafted", "putter",
     "putters", "cover", "covers", "headcover", "headcovers", "wood", "woods", "utility",
-    "rescue", "dr", "hy", "df3",
+    "rescue", "dr", "hy", "df3", "front", "back", "full",
 }
 _IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
 _MOCKUP_HINT = re.compile(r"mock|preview|proof|flat|render", re.IGNORECASE)
@@ -179,6 +179,9 @@ def build_cards(
         for order, row in orders.items():
             if order in drafted or _past_digitizing(row.get("Stage")):
                 continue
+            prod = str(row.get("Product") or "").lower().replace(" ", "")
+            if "needlepoint" in prod or "keyfob" in prod:
+                continue  # needlepoint isn't digitized in Wilcom, so it never waits on a draft
             k = design_key(row.get("Company Name"), row.get("Design"), row.get("Product"))
             group = by_key.get(k)
             if not group:
