@@ -76,15 +76,22 @@ def prepare_logo(raw: bytes) -> tuple[bytes, float]:
 
 def grid_size(product: str, aspect: float, rows: int | None = None) -> tuple[int, int]:
     """(rows, cols) of the blank chart for this product."""
+    # rows given (the Studio's "Squares tall"): that many tall, as wide as the logo's shape needs
     if product == "headcover":   # a needlepoint logo sewn on a headcover: 38 stitches wide (2"), as tall as it needs
+        if rows:
+            r = max(6, min(90, int(rows)))
+            return r, max(6, min(38, int(round(r * aspect))))   # never wider than the 2" logo grid
         cols = 38
         r = int(round(cols / max(aspect, 0.25)))
         return max(10, min(90, r)), cols
     if product == "key-fob":
+        if rows:
+            r = max(6, min(40, int(rows)))
+            return r, max(6, min(21, int(round((r - 2) * aspect))))
         cols = 17
         r = int(round(cols / max(aspect, 0.2))) + 2
         return max(10, min(40, r)), cols
-    r = max(12, min(24, int(rows or 22)))
+    r = max(6, min(24, int(rows or 22)))
     c = int(round(r * aspect)) + 2
     return r, max(10, min(70, c))
 
