@@ -2610,7 +2610,11 @@ def _orders_header_index(headers):
 
 def _orders_rows_apply(values):
     values = values or []
-    headers = [str(h).strip() for h in (values[0] if values else [])]
+    # Column A is always Order #, even if someone renamed A1 (that made every
+    # photo station scan say "Order not found").
+    headers = _normalize_order_number_headers(values[0]) if values else []
+    if values and str(values[0][0] if values[0] else "").strip() != "Order #":
+        _production_orders_header_guard_soon()
     col_index = _orders_header_index(headers)
     order_i = col_index.get("Order #")
     by_index = {}
@@ -2643,11 +2647,87 @@ def _order_dict_at(index):
     return dict(zip(headers, row))
 
 
+_PO_A1_LOCK_DESC = "Order # header (locked by the scheduler app)"
+_po_header_guard = {"locked": False, "last": 0.0, "running": False}
+
+
+def _production_orders_header_guard():
+    """Put Order # back in A1 and lock that one cell so only the owner can edit it."""
+    g = _po_header_guard
+    try:
+        sheets = get_sheets_service().spreadsheets()
+        _ensure_order_number_header(sheets)
+        if g["locked"]:
+            return
+        meta = sheets.get(
+            spreadsheetId=SPREADSHEET_ID,
+            fields="sheets(properties(sheetId,title),protectedRanges(description))",
+        ).execute()
+        tab = next(
+            (
+                s
+                for s in meta.get("sheets", [])
+                if (s.get("properties") or {}).get("title") == "Production Orders"
+            ),
+            None,
+        )
+        if not tab:
+            return
+        if any(
+            (p.get("description") or "") == _PO_A1_LOCK_DESC
+            for p in tab.get("protectedRanges") or []
+        ):
+            g["locked"] = True
+            return
+        sheets.batchUpdate(
+            spreadsheetId=SPREADSHEET_ID,
+            body={
+                "requests": [
+                    {
+                        "addProtectedRange": {
+                            "protectedRange": {
+                                "range": {
+                                    "sheetId": tab["properties"]["sheetId"],
+                                    "startRowIndex": 0,
+                                    "endRowIndex": 1,
+                                    "startColumnIndex": 0,
+                                    "endColumnIndex": 1,
+                                },
+                                "description": _PO_A1_LOCK_DESC,
+                                "warningOnly": False,
+                                "editors": {"users": [], "domainUsersCanEdit": False},
+                            }
+                        }
+                    }
+                ]
+            },
+        ).execute()
+        g["locked"] = True
+        logger.warning("Locked Production Orders!A1 (Order # header)")
+    except Exception:
+        logger.exception("Production Orders A1 guard failed")
+    finally:
+        g["running"] = False
+
+
+def _production_orders_header_guard_soon():
+    """Run the A1 guard in the background, at most every 10 minutes."""
+    g = _po_header_guard
+    now = time.time()
+    if g["running"] or (now - g["last"]) < 600:
+        return
+    g["running"] = True
+    g["last"] = now
+    eventlet.spawn_n(_production_orders_header_guard)
+
+
 def _orders_rows_refresh_worker():
     global _orders_rows_inflight
     try:
         rows = _orders_list_for_changes()
         _orders_rows_apply(rows)
+        if not _po_header_guard["locked"]:
+            _production_orders_header_guard_soon()
     except Exception:
         logging.getLogger(__name__).exception(
             "_orders_rows_refresh_worker: Production Orders read failed"
