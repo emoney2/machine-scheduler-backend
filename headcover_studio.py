@@ -287,8 +287,13 @@ def convert_art_image(raw, filename=""):
     PSD: the saved composite image (no layers are touched); PDF: page 1 at 300 dpi."""
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
+    at = raw.find(b"%PDF-", 0, 4096)
+    if at > 0:   # an Illustrator (.ai) file saved with PDF compatibility: the PDF inside it
+        raw = raw[at:]
     head = raw[:8]
     dpi = 300
+    if head.startswith(b"%!PS"):
+        raise ValueError("That Illustrator file was saved without PDF compatibility. Save it again with Create PDF Compatible File ticked, or save it as a PDF.")
     if head.startswith(b"%PDF"):
         import fitz
         doc = fitz.open(stream=raw, filetype="pdf")
@@ -314,7 +319,7 @@ def convert_art_image(raw, filename=""):
         elif im.mode not in ("RGB", "RGBA"):
             im = im.convert("RGBA")
     else:
-        raise ValueError("Use a PNG, JPG, PDF or PSD file.")
+        raise ValueError("Use a PNG, JPG, PDF, AI or PSD file.")
     if max(im.size) > MAX_ART_SIDE:
         k = MAX_ART_SIDE / max(im.size)
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
@@ -1059,11 +1064,22 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
     @login_required
     def headcover_studio_pdf_pages():
         """A PDF of several designs (a page of needlepoint belts each): every page as its own picture, so each becomes
-        its own design in the Studio. Up to 60 pages, at most 4000 px on a side (the proof page, not a print file)."""
+        its own design in the Studio. Up to 60 pages, at most 4000 px on a side (the proof page, not a print file).
+        Illustrator (.ai) files are read the same way (they carry a PDF inside when saved with PDF compatibility).
+        logo=1: just the first page, on a clear background, cut down to the artwork (a club logo sent as a PDF / AI)."""
         up = request.files.get("file")
         raw = up.read() if up else b""
+        logo = request.form.get("logo") == "1"
+        name = (up.filename if up else "") or ""
         if not raw.startswith(b"%PDF"):
-            return jsonify({"error": "That isn't a PDF."}), 400
+            at = raw.find(b"%PDF-", 0, 4096)   # some Illustrator files start with a short header before the PDF
+            if at > 0:
+                raw = raw[at:]
+            elif raw.startswith(b"%!PS") or name.lower().endswith((".ai", ".eps")):
+                return jsonify({"error": "That Illustrator file was saved without PDF compatibility, so it can't be read. "
+                                         "Save it again with Create PDF Compatible File ticked, or save it as a PDF."}), 400
+            else:
+                return jsonify({"error": "That isn't a PDF or Illustrator file."}), 400
         if len(raw) > MAX_ART_BYTES:
             return jsonify({"error": "That PDF is over 250 MB."}), 400
         import base64
@@ -1072,11 +1088,20 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
         try:
             doc = fitz.open(stream=raw, filetype="pdf")
             pages = []
-            for i in range(min(doc.page_count, 60)):
+            for i in range(min(doc.page_count, 1 if logo else 60)):
                 pg = doc[i]
                 zoom = min(200 / 72, 4000 / max(pg.rect.width, pg.rect.height, 1))
-                pix = pg.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
-                im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                if logo:   # a logo: clear background, trimmed to the artwork with a small margin
+                    zoom = min(1600 / max(pg.rect.width, pg.rect.height, 1), 12)
+                    pix = pg.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=True)
+                    im = Image.frombytes("RGBA", (pix.width, pix.height), pix.samples)
+                    box = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
+                    if box:
+                        m = 12
+                        im = im.crop((max(0, box[0] - m), max(0, box[1] - m), min(im.width, box[2] + m), min(im.height, box[3] + m)))
+                else:
+                    pix = pg.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+                    im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
                 out = io.BytesIO()
                 im.save(out, "PNG", dpi=(round(72 * zoom),) * 2, compress_level=3)
                 pages.append({"png": "data:image/png;base64," + base64.b64encode(out.getvalue()).decode("ascii"),
