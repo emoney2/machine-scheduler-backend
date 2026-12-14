@@ -1009,6 +1009,14 @@ def register_routes(app, *, supabase=None, login_required, get_drive=None, logge
                 else:
                     cand = row["candidates"][int(body["candidate"])]
                     data, _ = _fetch(requests.Session(), cand["url"], binary=True)
+                if upload and data and (data.startswith(b"%PDF") or data.startswith(b"%!PS") or b"%PDF-" in data[:4096]):
+                    try:   # a PDF or Illustrator logo: the picture on a clear background
+                        from vector_logo import logo_png
+                        data = logo_png(data)
+                    except ValueError as e:
+                        return jsonify(error=str(e)), 400
+                    except Exception:
+                        return jsonify(error="That PDF couldn't be read."), 400
                 info = _image_info(data or b"")
                 if not info:
                     return jsonify(error="not an image"), 400

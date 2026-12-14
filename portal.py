@@ -942,10 +942,21 @@ class Portal:
         out = []
         for it in (items or [])[:MAX_LOGOS]:
             mime = str((it or {}).get("type") or "").lower()
-            if mime not in LOGO_TYPES:
-                raise PortalError("Logos can be PNG, JPG, SVG, WEBP or PDF.")
-            out.append({"name": clean(it.get("name"), 80) or "Logo", "mime": mime,
-                        "data": decode_b64(it.get("data"), MAX_LOGO_BYTES)})
+            name = clean((it or {}).get("name"), 80) or "Logo"
+            ai = mime in ("application/illustrator", "application/postscript") or name.lower().endswith(".ai")
+            if mime not in LOGO_TYPES and not ai:
+                raise PortalError("Logos can be PNG, JPG, SVG, WEBP, PDF or Illustrator (AI).")
+            data = decode_b64(it.get("data"), MAX_LOGO_BYTES)
+            if ai:   # kept as the PDF inside it, so it opens anywhere
+                from vector_logo import pdf_part
+                try:
+                    data = pdf_part(data)
+                except ValueError as e:
+                    raise PortalError(str(e))
+                if data is None:
+                    raise PortalError("That Illustrator file couldn't be read. Save it as a PDF and try again.")
+                mime = "application/pdf"
+            out.append({"name": name, "mime": mime, "data": data})
         return out
 
     def _save_logos(self, club, logos, m):
