@@ -1612,6 +1612,7 @@ class Portal:
         """The first quantity rule an order breaks, as a sentence, or None. Only lines with a quantity count."""
         r = self.rules_for(club)
         custom = {pg["letter"]: pg["custom"] if pg.get("custom") is not None else len(pg.get("products") or []) <= 1 for pg in pages}
+        anyq = {pg["letter"] for pg in pages if pg.get("anyQty")}   # opened up to any quantity in the Studio
         names = {pg["letter"]: pg.get("name") or f"Design {pg['letter']}" for pg in pages}
         by = {}
         for x in lines:
@@ -1619,6 +1620,8 @@ class Portal:
                 continue
             by.setdefault(x["letter"], []).append(x)
         for letter, xs in by.items():
+            if letter in anyq:
+                continue
             c = custom.get(letter, False)
             each, total = (r["customProduct"], r["customDesign"]) if c else (r["product"], r["design"])
             low = next((x for x in xs if x["qty"] < each), None)
@@ -1670,6 +1673,9 @@ class Portal:
         order = {p: i for i, p in enumerate(STUDIO_PRODUCT_ORDER)}
         for pg in pages.values():
             pg["products"].sort(key=lambda x: (not x["base"], order.get(x["product"], 99), x["product"]))
+        anyq = self._any_qty(club, d["number"])   # designs Justin opened up to any quantity (the Studio's box)
+        for pg in pages.values():
+            pg["anyQty"] = pg["letter"] in anyq
         want = self._page_order(club, d["number"])   # Justin's own order (Portal Admin), else A, B, C...
         at = {L: i for i, L in enumerate(want)}
         return sorted(pages.values(), key=lambda pg: (at.get(pg["letter"], len(at)), len(pg["letter"]), pg["letter"]))
@@ -1684,6 +1690,28 @@ class Portal:
             return []
         last = max(rows, key=lambda r: r.get("created_at") or "")
         return [str(x) for x in (last.get("payload") or {}).get("letters") or []]
+
+    def _any_qty(self, club, number) -> set:
+        """Letters of a design's pages the club can order in any quantity (no minimums); newest setting wins."""
+        if not club:
+            return set()
+        rows = [r for r in self.s.find("portal_alerts", club_id=club["id"])
+                if r.get("kind") == "design_anyqty" and (r.get("payload") or {}).get("designNo") == number]
+        if not rows:
+            return set()
+        last = max(rows, key=lambda r: r.get("created_at") or "")
+        return {str(x) for x in (last.get("payload") or {}).get("letters") or []}
+
+    def set_any_qty(self, club_id, number, letters) -> dict:
+        """The Studio's 'Any quantity' box on each design: these letters have no minimum in the club's portal."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        letters = sorted({clean(x, 4) for x in (letters or []) if isinstance(x, str)})[:200]
+        if set(letters) != self._any_qty(club, clean(number, 20)):
+            self.s.insert("portal_alerts", {"kind": "design_anyqty", "club_id": club["id"], "member_id": None, "status": "done",
+                                            "payload": {"designNo": clean(number, 20), "letters": letters}})
+        return {"number": number, "anyQty": letters}
 
     def admin_design_pages(self, club_id, number) -> dict:
         """A design's pages as the club sees them, in order, with each one's main picture (for arranging them)."""
@@ -3158,6 +3186,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
         if request.method == "POST":
             return ok(portal.set_design_order(club_id, number, body().get("letters")))
         return ok(portal.admin_design_pages(club_id, number))
+
+    @bp.route("/api/portal/admin/club/<club_id>/design/<number>/any-qty", methods=["POST"])
+    @login_required
+    @handle
+    def admin_design_any_qty(club_id, number):
+        return ok(portal.set_any_qty(club_id, number, body().get("letters")))
 
     @bp.route("/api/portal/admin/reminder-draft", methods=["GET"])
     @login_required
