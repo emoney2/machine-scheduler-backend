@@ -60,6 +60,12 @@ def design_no(value):
     return f"D{int(m.group(1))}" if m else ""
 
 
+def draft_id(v):
+    """A Studio session's own id (made in the browser: s + letters/digits, or n + a design number)."""
+    v = str(v or "").strip()
+    return v if re.fullmatch(r"[A-Za-z0-9_-]{3,60}", v) else ""
+
+
 def _safe_name(name):
     return re.sub(r'[\\/:*?"<>|]+', " ", name or "").strip() or "Untitled"
 MAX_SESSION_BYTES = 80 * 1024 * 1024
@@ -67,6 +73,7 @@ SHARES_FOLDER = "CustomerShares"
 # Each sent design drawn on every product, for the Client Portal's product buttons. appProperties:
 # jrPicFor (the session key), jrBatch (save time: only the newest batch counts), jrLetter, jrProduct, jrName, jrBase.
 PICTURES_FOLDER = "StudioPictures"
+DRAFTS_FOLDER = "StudioDrafts"   # every Studio session as it is being worked on, so it shows on every device (never in the Client Portal)
 CRASH_FOLDER = "StudioCrashReports"   # tablet crash breadcrumbs, one small JSON per report
 SHARE_TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,48}$")
 FOLDER_MIME = "application/vnd.google-apps.folder"
@@ -841,6 +848,128 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             if not t:
                 return app.response_class("", status=404)
             return app.response_class(_download(drive, t["id"]), mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
+        except Exception:   # pragma: no cover
+            return app.response_class("", status=404)
+
+    # ---- drafts: every session as it's being worked on, kept in StudioDrafts so the Sessions list is the same on
+    # every device. Separate from StudioSessions (saved designs), so a draft never reaches a club's Client Portal.
+    def _draft_files(drive, did=None, thumbs=False):
+        fid = _folder_id(drive, DRAFTS_FOLDER)
+        key = "jrDraftThumb" if thumbs else "jrDraftId"
+        q = f"'{fid}' in parents and trashed = false"
+        if did:
+            q += f" and appProperties has {{ key='{key}' and value='{did}' }}"
+        out, token = [], None
+        while True:
+            res = drive.files().list(q=q, pageToken=token, pageSize=1000, fields="nextPageToken, files(id,name,modifiedTime,appProperties)",
+                                     supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+            out += [f for f in res.get("files") or [] if (f.get("appProperties") or {}).get(key) and (not did or f["appProperties"][key] == did)]
+            token = res.get("nextPageToken")
+            if not token:
+                return fid, out
+
+    @app.route("/api/headcover-studio/drafts", methods=["GET"])
+    @login_required
+    def headcover_studio_list_drafts():
+        """The Sessions list on every device: each session's name, counts and when it last changed (newest first)."""
+        try:
+            _, files = _draft_files(get_drive())
+        except Exception as e:   # pragma: no cover - Drive errors: the Studio shows this browser's list
+            logger.exception("[headcover-studio] draft list failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+        rows = []
+        for f in files:
+            ap = f.get("appProperties") or {}
+            rows.append({"id": ap.get("jrDraftId"), "name": ap.get("club") or "Untitled session",
+                         "updated": int(ap.get("upd") or 0), "count": int(ap.get("count") or 0), "locked": int(ap.get("locked") or 0),
+                         "designNo": ap.get("designNo") or None})
+        rows.sort(key=lambda r: r["updated"], reverse=True)
+        return jsonify({"drafts": rows}), 200, {"Cache-Control": "no-store"}
+
+    @app.route("/api/headcover-studio/draft", methods=["POST"])
+    @login_required
+    def headcover_studio_put_draft():
+        """Body: id, name, updated (ms), count, locked, designNo, data (JSON file, same shape as a saved session), thumb (JPEG).
+        An older copy never replaces a newer one (two devices on the same session)."""
+        did = draft_id(request.form.get("id"))
+        up = request.files.get("data")
+        data = up.read().decode("utf-8", "replace") if up else ""
+        if not did:
+            return jsonify({"error": "Bad session id."}), 400
+        if not data or len(data) > MAX_SESSION_BYTES:
+            return jsonify({"error": "Session missing or too big."}), 400
+        try:
+            json.loads(data)
+        except ValueError:
+            return jsonify({"error": "Bad session data."}), 400
+        try:
+            upd = int(request.form.get("updated") or 0)
+        except ValueError:
+            upd = 0
+        name = (request.form.get("name") or "").strip()[:120] or "Untitled session"
+        props = {"jrDraftId": did, "club": name, "upd": str(upd), "count": str(int(request.form.get("count") or 0)),
+                 "locked": str(int(request.form.get("locked") or 0)), "designNo": design_no(request.form.get("designNo")) or ""}
+        try:
+            from googleapiclient.http import MediaIoBaseUpload
+            drive = get_drive()
+            fid, files = _draft_files(drive, did)
+            old = files[0] if files else None
+            if old and int((old.get("appProperties") or {}).get("upd") or 0) > upd:
+                return jsonify({"ok": True, "stale": True})   # another device saved a newer copy
+            fname = f"{_safe_name(name)} – {did}.json"
+            media = MediaIoBaseUpload(io.BytesIO(data.encode("utf-8")), mimetype="application/json", resumable=len(data) > 5 * 1024 * 1024)
+            if old:
+                drive.files().update(fileId=old["id"], body={"name": fname, "appProperties": props}, media_body=media, supportsAllDrives=True).execute()
+            else:
+                res = upload_bytes(io.BytesIO(data.encode("utf-8")), fname, "application/json", fid, resumable=len(data) > 5 * 1024 * 1024)
+                drive.files().update(fileId=res["id"], body={"appProperties": props}, supportsAllDrives=True).execute()
+            th = request.files.get("thumb")
+            raw = th.read() if th else b""
+            if raw[:3] == b"\xff\xd8\xff" and len(raw) < 400_000:
+                _, ts = _draft_files(drive, did, thumbs=True)
+                if ts:
+                    drive.files().update(fileId=ts[0]["id"], media_body=MediaIoBaseUpload(io.BytesIO(raw), mimetype="image/jpeg"), supportsAllDrives=True).execute()
+                else:
+                    r = upload_bytes(io.BytesIO(raw), f"{did} – thumb.jpg", "image/jpeg", fid)
+                    drive.files().update(fileId=r["id"], body={"appProperties": {"jrDraftThumb": did}}, supportsAllDrives=True).execute()
+            return jsonify({"ok": True})
+        except Exception as e:   # pragma: no cover - Drive errors: the browser keeps its copy and sends it again
+            logger.exception("[headcover-studio] draft save failed")
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
+    @app.route("/api/headcover-studio/draft/<did>", methods=["GET", "DELETE"])
+    @login_required
+    def headcover_studio_draft(did):
+        did = draft_id(did)
+        if not did:
+            return jsonify({"error": "Bad session id."}), 400
+        try:
+            drive = get_drive()
+            _, files = _draft_files(drive, did)
+            if request.method == "DELETE":   # deleted on one device: gone from the list everywhere (saved designs stay)
+                _, ts = _draft_files(drive, did, thumbs=True)
+                for f in files + ts:
+                    drive.files().update(fileId=f["id"], body={"trashed": True}, supportsAllDrives=True).execute()
+                return jsonify({"ok": True})
+            if not files:
+                return jsonify({"error": "That session isn't saved online."}), 404
+            data = json.loads(_download(drive, files[0]["id"]).decode("utf-8"))
+            data["updated"] = int((files[0].get("appProperties") or {}).get("upd") or 0)
+            return jsonify(data), 200, {"Cache-Control": "no-store"}
+        except Exception as e:   # pragma: no cover - Drive errors
+            logger.exception("[headcover-studio] draft %s failed", request.method)
+            return jsonify({"error": f"Drive error: {e}"}), 500
+
+    @app.route("/api/headcover-studio/draft/<did>/thumb", methods=["GET"])
+    @login_required
+    def headcover_studio_draft_thumb(did):
+        did = draft_id(did)
+        try:
+            drive = get_drive()
+            _, ts = _draft_files(drive, did, thumbs=True) if did else (None, [])
+            if not ts:
+                return app.response_class("", status=404)
+            return app.response_class(_download(drive, ts[0]["id"]), mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=60"})
         except Exception:   # pragma: no cover
             return app.response_class("", status=404)
 

@@ -84,7 +84,7 @@ class ShareTests(unittest.TestCase):
             def list(self, q="", **k):
                 if "in parents" in q:
                     fid = q.split("'")[1]
-                    return Call(lambda: {"files": [dict(id=i, **f) for i, f in files.items() if f.get("parent") == fid]})
+                    return Call(lambda: {"files": [dict(id=i, **f) for i, f in files.items() if f.get("parent") == fid and not f.get("trashed")]})
                 key = q.split("key='")[1].split("'")[0]
                 tok = q.split("value='")[1].split("'")[0]
                 return Call(lambda: {"files": [dict(id=i, **f) for i, f in files.items() if f.get("appProperties", {}).get(key) == tok]})
@@ -164,6 +164,27 @@ class ShareTests(unittest.TestCase):
         self.c.post("/api/headcover-studio/studio-session", data={"number": "D1001", "key": "k1", "name": "Peachtree", "count": "5",
                                                                   "data": (io.BytesIO(b"{}"), "s.json")})
         self.assertEqual(self.c.get("/api/headcover-studio/studio-sessions").get_json()["sessions"][0]["orders"], {"C": "1234"})
+
+    def test_drafts_sync_between_devices(self):
+        import sys, types
+        g = types.ModuleType("googleapiclient"); h = types.ModuleType("googleapiclient.http")
+        h.MediaIoBaseUpload = lambda *a, **k: object(); sys.modules.setdefault("googleapiclient", g); sys.modules.setdefault("googleapiclient.http", h)
+        put = lambda **f: self.c.post("/api/headcover-studio/draft", data={"data": (io.BytesIO(b'{"designs": []}'), "s.json"), **f})
+        self.assertEqual(put(id="s1abc", name="Peachtree", updated="100", count="5", locked="2").get_json(), {"ok": True})
+        put(id="s2xyz", name="Oakmont", updated="300", count="3", designNo="d1004",
+            thumb=(io.BytesIO(b"\xff\xd8\xff" + b"0" * 50), "t.jpg"))
+        rows = self.c.get("/api/headcover-studio/drafts").get_json()["drafts"]
+        self.assertEqual([(r["id"], r["name"], r["count"], r["designNo"]) for r in rows], [("s2xyz", "Oakmont", 3, "D1004"), ("s1abc", "Peachtree", 5, None)])
+        # an older copy from another device doesn't replace a newer one
+        self.assertTrue(put(id="s2xyz", name="Old", updated="200").get_json().get("stale"))
+        self.assertEqual(put(id="s1abc", name="Peachtree CC", updated="400").get_json(), {"ok": True})
+        rows = self.c.get("/api/headcover-studio/drafts").get_json()["drafts"]
+        self.assertEqual([(r["id"], r["name"]) for r in rows], [("s1abc", "Peachtree CC"), ("s2xyz", "Oakmont")])
+        # drafts never count as saved designs (so never reach the Client Portal)
+        self.assertEqual(self.c.get("/api/headcover-studio/studio-sessions").get_json()["sessions"], [])
+        self.assertEqual(self.c.delete("/api/headcover-studio/draft/s2xyz").get_json(), {"ok": True})
+        self.assertEqual([r["id"] for r in self.c.get("/api/headcover-studio/drafts").get_json()["drafts"]], ["s1abc"])
+        self.assertEqual(put(id="../x", updated="1").status_code, 400)
 
     def test_bad_token(self):
         self.assertEqual(self.c.get("/share/..%2f..").status_code, 404)
