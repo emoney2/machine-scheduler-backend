@@ -1659,7 +1659,14 @@ class Portal:
                 return f"{names.get(letter, letter)} {low['product']}: at least {each} of each product."
             # past the minimum, any number (by 1s) is fine (Justin, Dec 3)
             if sum(x["qty"] for x in xs) < total:
-                return f"{names.get(letter, letter)}: at least {total} in total for this design."
+                ps = [x["product"] for x in xs] + [q.get("product") for pg in pages if pg["letter"] == letter
+                                                   for q in (pg.get("products") or []) if isinstance(q, dict)] + ["Driver", "Fairway"]
+                a = ps[0]
+                b = next((q for q in ps if q and q != a), "Fairway")
+                pl = lambda q: q if q.lower().endswith("s") else q + "s"
+                split = (f" It can be split into {each}s across products, like {each} {pl(a)} and {each} {pl(b)}."
+                         if total >= each * 2 else f" It can be split across products, with at least {each} of each.")
+                return f"{names.get(letter, letter)}: at least {total} in total for this design.{split}"
         return None
 
     def set_min_qty(self, club_id, n):
@@ -1935,8 +1942,13 @@ class Portal:
             short = self.short_of_minimums(club, pages, kept)
             if short:
                 raise PortalError(short)
-        elif not note and not any(x["note"] or x["reaction"] in ("change", "drop") for x in lines):
-            raise PortalError("Tell us what you'd like changed.")
+        else:
+            if not note and not any(x["note"] or x["reaction"] in ("change", "drop") for x in lines):
+                raise PortalError("Tell us what you'd like changed.")
+            # quantities typed in on a change request follow the same minimums; an empty quantity is fine
+            short = self.short_of_minimums(club, pages, [x for x in kept if x["qty"] > 0])
+            if short:
+                raise PortalError(short)
         details = {"items": lines, "neededBy": needed, "reason": clean(reason, 200),
                    "maybe": [clean(x, 8) for x in (maybes or []) if isinstance(x, str)][:200]}
         hold = action == "approve" and self.needs_account(club)   # they fill in shipping, billing and tax next

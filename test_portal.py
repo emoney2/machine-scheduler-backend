@@ -830,6 +830,8 @@ class MinimumTests(unittest.TestCase):
         self.assertIsNone(short([L("A", "Driver", 0, "change")]))                         # changes without a count
         self.assertIsNone(short([L("A", "Driver", 7), L("A", "Fairway", 6)]))              # past the minimum: by 1s
         self.assertIsNone(short([L("B", "Driver", 13), L("B", "Fairway", 12)]))
+        self.assertIn("split into 6s across products, like 6 Drivers and 6 Fairways", short([L("A", "Driver", 6)]))
+        self.assertIn("split into 12s", short([L("B", "Driver", 12)]))
 
     def test_owandco_minimums_are_2(self):
         p, out = make()
@@ -897,13 +899,19 @@ class SecondRoundTests(unittest.TestCase):
         p.studio = FakeStudio()
         m = p.member_from_session(p.test_link(club["id"]).split("#session=")[1])
         p.review_design(m, "D4001", "changes", "", [
-            {"letter": "A", "product": "Driver", "reaction": "love", "qty": 12},
+            {"letter": "A", "product": "Driver", "reaction": "love", "qty": 24},
             {"letter": "B", "product": "Driver", "reaction": "change", "qty": 0, "note": "Darker"}], maybes=[])
         FakeStudio.rows[0]["updated"] = "2026-12-02T12:00:00Z"   # Justin saved the new version
         d = p.designs(m)[0]
         self.assertIsNone(d["details"])
         prev = {x["letter"]: x for x in d["previous"]["items"]}
-        self.assertEqual((prev["A"]["reaction"], prev["A"]["qty"], prev["B"]["note"]), ("love", 12, "Darker"))
+        self.assertEqual((prev["A"]["reaction"], prev["A"]["qty"], prev["B"]["note"]), ("love", 24, "Darker"))
+
+        with self.assertRaises(P.PortalError) as e:   # a kept design below its total is stopped on a change request too
+            p.review_design(m, "D4001", "changes", "", [
+                {"letter": "A", "product": "Driver", "reaction": "love", "qty": 6},
+                {"letter": "B", "product": "Driver", "reaction": "change", "qty": 0, "note": "Darker"}], maybes=[])
+        self.assertIn("at least 12", str(e.exception))
 
 
 class QrCodeTests(unittest.TestCase):
