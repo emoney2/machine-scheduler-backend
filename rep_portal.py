@@ -324,6 +324,63 @@ class RepDesk:
                 out.append(d)
         return out
 
+    def customer(self, m, name) -> dict:
+        """One of the rep's customers in full: the card, its open designs and every order (open and shipped)."""
+        from portal import PortalError
+        rep = self.require(m)
+        comps = self.companies(rep["name"])
+        want = str(name or "").strip().lower()
+        x = next((c for c in comps if c["name"].strip().lower() == want), None)
+        if not x:
+            raise PortalError("That customer isn't one of yours.", 404)
+        card = next((c for c in self.customers(m) if c["name"] == x["name"]), {"name": x["name"]})
+        names = tuple([x["name"]] + (self.p._studio_names(x["club"]) if x["club"] else []))
+        pics = {}
+        if x["club"]:   # the same 3D pictures the club sees
+            try:
+                got = self.p._orders_for(x["club"])
+                for o in (got.get("open") or []) + (got.get("past") or []):
+                    pics[str(o.get("number"))] = o.get("imageUrl")
+            except Exception:
+                log.exception("[reps] order pictures for %s", x["name"])
+        orders, seen = [], set()
+        for o in self._orders_of(rep["name"], comps):
+            if not self.p._is_club(names, str(o.get("company") or "")):
+                continue
+            n = str(o.get("number") or "").strip()
+            if not n or n in seen or self.p.is_back(o.get("product")):
+                continue
+            seen.add(n)
+            done = self._done(o)
+            stage = str(o.get("stage") or "").strip()
+            qty = self.p._qty(o.get("qty"))
+            orders.append({
+                "number": n,
+                "design": self.p.PART_WORDS.sub("", str(o.get("design") or "").strip()),
+                "product": self.p.product_label(o.get("product")), "quantity": qty,
+                "shipped": self.p._qty(o.get("shipped")),
+                "price": _money(o.get("price")), "total": round(qty * _money(o.get("price")), 2),
+                "date": self._date(o.get("date")), "due": self._date(o.get("due")),
+                "open": not done, "stage": "Shipped" if done else (stage.title() if stage else "Ordered"),
+                "step": STAGE_STEP.get(stage.lower(), 1 if stage else 0), "steps": STEPS,
+                "imageUrl": pics.get(n),
+            })
+        orders.sort(key=lambda o: (o["date"] or "", o["number"]), reverse=True)
+        designs = [self._public_design(d) for d in self._designs(rep["name"], comps) if self.p._is_club(names, d["company"])
+                   or (d.get("club") and x["club"] and d["club"]["id"] == x["club"]["id"])]
+        return {"customer": card, "designs": designs, "orders": orders}
+
+    @staticmethod
+    def _public_design(d) -> dict:
+        return {
+            "number": d["number"], "company": d["company"], "count": d["count"], "sent": d["sent"],
+            "status": d["status"], "note": d.get("note") or "", "opens": d["opens"], "lastOpened": d["lastOpened"],
+            "lastBy": d.get("lastBy"), "thumbUrl": d.get("thumbUrl"), "onPortal": bool(d.get("club")),
+            "log": [{"at": e["at"], "text": e["text"].replace("You saved", "JR & Co. saved")
+                     .replace("Sent a reminder", "JR & Co. sent a reminder").replace("Emailed", "JR & Co. emailed")}
+                    for e in d.get("log") or []],
+        }
+
     def designs(self, m) -> dict:
         rep = self.require(m)
         comps = self.companies(rep["name"])
@@ -668,6 +725,11 @@ def register_routes(bp, *, desk, portal, current_member, handle, handle_unlocked
     @handle
     def rep_customers():
         return ok({"customers": desk.customers(current_member())})
+
+    @bp.route("/api/portal/rep/customer", methods=["GET"])
+    @handle
+    def rep_customer():
+        return ok(desk.customer(current_member(), request.args.get("name")))
 
     @bp.route("/api/portal/rep/orders", methods=["GET"])
     @handle
