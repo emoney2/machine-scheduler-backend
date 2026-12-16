@@ -684,8 +684,41 @@ def paid_and_due_dates_safe() -> Tuple[str, str]:
     except Exception:
         pass
     d = now.date()
-    last = _last_day_of_month(d)
-    return _fmt_mdy_windows_safe(d), _fmt_mdy_windows_safe(last)
+    return _fmt_mdy_windows_safe(d), _fmt_mdy_windows_safe(rep_pay_due_for(d))
+
+
+def rep_pay_due_for(paid: date) -> date:
+    """Rep agreement section 13: the rep is paid at the end of the month FOLLOWING the customer's payment
+    (customer pays Dec 10 -> rep is due Jan 31)."""
+    nxt = date(paid.year + 1, 1, 1) if paid.month == 12 else date(paid.year, paid.month + 1, 1)
+    return _last_day_of_month(nxt)
+
+
+def realign_rep_pay_due(service, spreadsheet_id: str) -> int:
+    """Ledger rows the customer has paid but the rep hasn't been paid for get Rep pay due set from the
+    Invoice paid date per the agreement. Rows already paid to the rep stay as they were. Returns rows changed."""
+    _, rows = read_ledger_all(service, spreadsheet_id)
+    i_cust, i_pdate, i_due, i_rep = (LEDGER_HEADERS.index(h) for h in
+                                     ("Customer paid", "Invoice paid date", "Rep pay due", "Rep paid"))
+    col = _col_letter(i_due)
+    data = []
+    for ri, r in enumerate(rows[1:], start=2):
+        pad = list(r or []) + [""] * len(LEDGER_HEADERS)
+        if not str(pad[0] or "").strip() or _yn_flag(pad[i_cust]) != "Y" or _is_rep_paid_flag(pad[i_rep]):
+            continue
+        paid_iso = _fmt_day(pad[i_pdate])
+        if not paid_iso:
+            continue
+        want = _fmt_mdy_windows_safe(rep_pay_due_for(date.fromisoformat(paid_iso)))
+        if _fmt_day(pad[i_due]) == _fmt_day(want):
+            continue
+        data.append({"range": f"{COMMISSION_LEDGER_TAB}!{col}{ri}", "values": [[want]]})
+    if data:
+        service.spreadsheets().values().batchUpdate(
+            spreadsheetId=spreadsheet_id,
+            body={"valueInputOption": "USER_ENTERED", "data": data},
+        ).execute()
+    return len(data)
 
 
 def ensure_ledger_headers(service, spreadsheet_id: str) -> None:

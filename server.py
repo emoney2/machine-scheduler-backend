@@ -1303,11 +1303,59 @@ def _bootstrap_qbo_token_from_env():
         return False
 
 
+# Render wipes the server's disk on every deploy, so the QuickBooks sign-in is also kept in a private
+# Supabase Storage bucket and restored from there. Without this, every push logged QuickBooks out and the
+# commission sync (and invoicing) stopped until someone reconnected.
+QBO_TOKEN_BUCKET = "backend-private"
+QBO_TOKEN_OBJECT = "quickbooks/qbo_token.json"
+_qbo_bucket_ready = False
+
+
+def _qbo_token_save_remote(data: dict) -> None:
+    global _qbo_bucket_ready
+    if not supabase:
+        return
+    body = json.dumps(data, indent=2).encode("utf-8")
+    if not _qbo_bucket_ready:
+        try:
+            supabase.storage.create_bucket(QBO_TOKEN_BUCKET, options={"public": False})
+        except Exception:
+            pass  # already exists
+        _qbo_bucket_ready = True
+    try:
+        supabase.storage.from_(QBO_TOKEN_BUCKET).upload(
+            QBO_TOKEN_OBJECT, body, {"content-type": "application/json", "upsert": "true"}
+        )
+    except Exception as e:
+        print("⚠️ Couldn't save the QuickBooks sign-in to Supabase:", e)
+
+
+def _ensure_qbo_token_file() -> bool:
+    """Make sure qbo_token.json is on disk, restoring it from Supabase after a deploy. True if present."""
+    if os.path.exists(TOKEN_PATH):
+        return True
+    if not supabase:
+        return False
+    try:
+        raw = supabase.storage.from_(QBO_TOKEN_BUCKET).download(QBO_TOKEN_OBJECT)
+        info = json.loads(raw.decode("utf-8"))
+        if not isinstance(info, dict) or not info.get("refresh_token"):
+            return False
+        with open(TOKEN_PATH, "w", encoding="utf-8") as f:
+            json.dump(_normalize_qbo_token_dict(info), f, indent=2)
+        print("✅ QuickBooks sign-in restored from Supabase")
+        return True
+    except Exception as e:
+        print("ℹ️ No saved QuickBooks sign-in in Supabase yet:", e)
+        return False
+
+
 def _persist_qbo_token_to_disk(disk_data: dict) -> None:
-    """Write normalized QuickBooks token JSON (includes realmId)."""
+    """Write normalized QuickBooks token JSON (includes realmId), on disk and in Supabase."""
     data = _normalize_qbo_token_dict(disk_data)
     with open(TOKEN_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
+    _qbo_token_save_remote(data)
 
 
 def _qbo_env_for_oauth():
@@ -1321,6 +1369,7 @@ def _qbo_env_for_oauth():
     return (os.environ.get("QBO_ENV", "production")).strip().lower()
 
 
+_ensure_qbo_token_file()
 _bootstrap_qbo_token_from_env()
 
 
@@ -9324,7 +9373,7 @@ def build_packing_slip_pdf(
 def get_quickbooks_credentials():
     # Always read from disk to avoid storing large tokens in sessions
     # Sessions only store a flag (qbo_authenticated) to indicate auth status
-    if os.path.exists(TOKEN_PATH):
+    if _ensure_qbo_token_file():
         with open(TOKEN_PATH, encoding="utf-8") as f:
             file_token = _normalize_qbo_token_dict(json.load(f))
         realm_id = file_token.get("realmId")
@@ -9438,6 +9487,7 @@ def refresh_quickbooks_token():
     client_id, client_secret = get_qbo_oauth_credentials(env_override)
 
     # ── 2) Load existing token from disk ──────────────────────────
+    _ensure_qbo_token_file()
     with open(TOKEN_PATH, "r", encoding="utf-8") as f:
         disk_data = _normalize_qbo_token_dict(json.load(f))
 
@@ -11762,7 +11812,7 @@ def create_invoice_in_quickbooks(
 
     # Read token from disk instead of session to avoid memory issues
     token = None
-    if os.path.exists(TOKEN_PATH):
+    if _ensure_qbo_token_file():
         with open(TOKEN_PATH, encoding="utf-8") as f:
             disk_token = _normalize_qbo_token_dict(json.load(f))
             token = {
@@ -27950,6 +28000,11 @@ def sales_portal_cron_sync_qbo():
     got = (request.headers.get("X-Sales-Cron-Secret") or "").strip()
     if not expect or not secrets.compare_digest(got, expect):
         return _sales_cors(jsonify({"error": "unauthorized"})), 401
+    realigned = 0
+    try:   # needs no QuickBooks: keep Rep pay due on the agreement's schedule
+        realigned = scomm.realign_rep_pay_due(get_sheets_service(), SPREADSHEET_ID)
+    except Exception as e:
+        logger.exception("sales/cron/sync-qbo: rep pay due realign failed: %s", e)
     try:
         headers, realm_id = get_quickbooks_credentials()
     except RedirectException as redir:
@@ -27967,7 +28022,7 @@ def sales_portal_cron_sync_qbo():
             realm_id,
             env_override,
         )
-        return _sales_cors(jsonify({"ok": True, **result})), 200
+        return _sales_cors(jsonify({"ok": True, "repPayDueRealigned": realigned, **result})), 200
     except Exception as e:
         logger.exception("sales/cron/sync-qbo failed: %s", e)
         return _sales_cors(jsonify({"error": str(e)})), 500
