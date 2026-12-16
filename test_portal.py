@@ -833,6 +833,17 @@ class MinimumTests(unittest.TestCase):
         self.assertIn("split into 6s across products, like 6 Drivers and 6 Fairways", short([L("A", "Driver", 6)]))
         self.assertIn("split into 12s", short([L("B", "Driver", 12)]))
 
+    def test_custom_shape_is_24_of_one_product(self):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+        pages = [{"letter": "A", "name": "Gator", "products": [{"product": "Driver"}], "custom": True, "shape": True}]
+        L = lambda product, q: {"letter": "A", "product": product, "qty": q, "reaction": "love"}
+        short = lambda lines: p.short_of_minimums(club, pages, lines)
+        self.assertIsNone(short([L("Driver", 24)]))
+        self.assertIsNone(short([L("Driver", 30)]))
+        self.assertIn("can't be split", short([L("Driver", 12), L("Fairway", 12)]))
+        self.assertIn("at least 24", short([L("Driver", 12)]))
+
     def test_owandco_minimums_are_2(self):
         p, out = make()
         club = p.studio_company_sent("Ow&Co. Golf")

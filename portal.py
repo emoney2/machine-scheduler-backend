@@ -1600,6 +1600,7 @@ class Portal:
     # product and 24 of the design. Past a product's minimum, any number (by 1s).
     MIN_QTY = 6
     RULES = {"product": 6, "design": 12, "customProduct": 12, "customDesign": 24}
+    SHAPE_QTY = 24   # a true custom shape: 24 pieces of one product, can't be split across products (Justin, Dec 16)
 
     def flex_min(self, club):
         return None   # the same minimums for every club (Justin, Dec 1); the min_qty column is no longer used
@@ -1643,6 +1644,7 @@ class Portal:
         r = self.rules_for(club)
         custom = {pg["letter"]: pg["custom"] if pg.get("custom") is not None else len(pg.get("products") or []) <= 1 for pg in pages}
         anyq = {pg["letter"] for pg in pages if pg.get("anyQty")}   # opened up to any quantity in the Studio
+        shapes = {pg["letter"] for pg in pages if pg.get("shape")}   # true custom shapes: 24 of one product, never split
         names = {pg["letter"]: pg.get("name") or f"Design {pg['letter']}" for pg in pages}
         by = {}
         for x in lines:
@@ -1651,6 +1653,15 @@ class Portal:
             by.setdefault(x["letter"], []).append(x)
         for letter, xs in by.items():
             if letter in anyq:
+                continue
+            if letter in shapes:
+                n = self.SHAPE_QTY
+                if len({x["product"] for x in xs}) > 1:
+                    return (f"{names.get(letter, letter)}: a custom shape is {n} pieces of one product. "
+                            f"It can't be split across products.")
+                if sum(x["qty"] for x in xs) < n:
+                    return (f"{names.get(letter, letter)}: a custom shape is at least {n} pieces of one product. "
+                            f"It can't be split across products.")
                 continue
             c = custom.get(letter, False)
             each, total = (r["customProduct"], r["customDesign"]) if c else (r["product"], r["design"])
@@ -1711,8 +1722,10 @@ class Portal:
         for pg in pages.values():
             pg["products"].sort(key=lambda x: (not x["base"], order.get(x["product"], 99), x["product"]))
         anyq = self._any_qty(club, d["number"])   # designs Justin opened up to any quantity (the Studio's box)
+        shapes = self._letters_set(club, d["number"], "design_shape")   # true custom shapes (the Studio's box)
         for pg in pages.values():
             pg["anyQty"] = pg["letter"] in anyq
+            pg["shape"] = pg["letter"] in shapes and not pg["anyQty"]
         want = self._page_order(club, d["number"])   # Justin's own order (Portal Admin), else A, B, C...
         at = {L: i for i, L in enumerate(want)}
         return sorted(pages.values(), key=lambda pg: (at.get(pg["letter"], len(at)), len(pg["letter"]), pg["letter"]))
@@ -1730,10 +1743,14 @@ class Portal:
 
     def _any_qty(self, club, number) -> set:
         """Letters of a design's pages the club can order in any quantity (no minimums); newest setting wins."""
+        return self._letters_set(club, number, "design_anyqty")
+
+    def _letters_set(self, club, number, kind) -> set:
+        """Letters of a design's pages flagged in the Studio (any quantity, custom shape); newest setting wins."""
         if not club:
             return set()
         rows = [r for r in self.s.find("portal_alerts", club_id=club["id"])
-                if r.get("kind") == "design_anyqty" and (r.get("payload") or {}).get("designNo") == number]
+                if r.get("kind") == kind and (r.get("payload") or {}).get("designNo") == number]
         if not rows:
             return set()
         last = max(rows, key=lambda r: r.get("created_at") or "")
@@ -1749,6 +1766,17 @@ class Portal:
             self.s.insert("portal_alerts", {"kind": "design_anyqty", "club_id": club["id"], "member_id": None, "status": "done",
                                             "payload": {"designNo": clean(number, 20), "letters": letters}})
         return {"number": number, "anyQty": letters}
+
+    def set_shape(self, club_id, number, letters) -> dict:
+        """The Studio's 'Custom shape' box: these letters are true custom shapes, 24 of one product, never split."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        letters = sorted({clean(x, 4) for x in (letters or []) if isinstance(x, str)})[:200]
+        if set(letters) != self._letters_set(club, clean(number, 20), "design_shape"):
+            self.s.insert("portal_alerts", {"kind": "design_shape", "club_id": club["id"], "member_id": None, "status": "done",
+                                            "payload": {"designNo": clean(number, 20), "letters": letters}})
+        return {"number": number, "shape": letters}
 
     def admin_design_pages(self, club_id, number) -> dict:
         """A design's pages as the club sees them, in order, with each one's main picture (for arranging them)."""
@@ -3249,6 +3277,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_design_any_qty(club_id, number):
         return ok(portal.set_any_qty(club_id, number, body().get("letters")))
+
+    @bp.route("/api/portal/admin/club/<club_id>/design/<number>/shape", methods=["POST"])
+    @login_required
+    @handle
+    def admin_design_shape(club_id, number):
+        return ok(portal.set_shape(club_id, number, body().get("letters")))
 
     @bp.route("/api/portal/admin/reminder-draft", methods=["GET"])
     @login_required
