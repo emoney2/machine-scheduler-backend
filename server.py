@@ -31080,7 +31080,7 @@ def process_shipment():
                         if not scomm.invoice_id_exists_in_ledger(
                             ledger_vals, qbo_invoice_id
                         ):
-                            rate = float(os.environ.get("COMMISSION_RATE", "0.12"))
+                            rate = scomm._commission_rate()   # 10% (rep contract)
                             row_vals = scomm.ledger_row_for_pending_invoice(
                                 inv_row,
                                 order_ids,
@@ -34571,6 +34571,12 @@ try:
             _ensure_directory_rep_column()
         except Exception:
             logger.exception("[reps] couldn't add the Directory's Sales Rep column")
+        try:   # commission is 10%: unpaid ledger rows are restated (rows already paid stay as paid)
+            import sales_commission as _scomm
+
+            logger.info("[reps] ledger at 10%%: %s", _scomm.restate_unpaid_ledger_rate(get_sheets_service(), SPREADSHEET_ID))
+        except Exception:
+            logger.exception("[reps] restating the Commission Ledger at 10% failed")
 
     threading.Thread(target=_portal_add_rep_column, daemon=True, name="rep-column").start()
 

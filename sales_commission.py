@@ -14,7 +14,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 logger = logging.getLogger(__name__)
 
 COMMISSION_LEDGER_TAB = os.environ.get("COMMISSION_LEDGER_TAB", "Commission Ledger")
-COMMISSION_RATE_DEFAULT = float(os.environ.get("COMMISSION_RATE", "0.12"))
+# Reps are paid 10% of what the customer pays (the Independent Sales Representative Agreement).
+COMMISSION_RATE_DEFAULT = 0.10
 
 LEDGER_HEADERS: List[str] = [
     "Invoice QBO Id",
@@ -152,10 +153,42 @@ def _production_orders_range() -> str:
 
 
 def _commission_rate() -> float:
-    try:
-        return float(os.environ.get("COMMISSION_RATE", str(COMMISSION_RATE_DEFAULT)))
-    except (TypeError, ValueError):
-        return COMMISSION_RATE_DEFAULT
+    """Always 10%: an old COMMISSION_RATE setting on the server no longer changes it."""
+    return COMMISSION_RATE_DEFAULT
+
+
+def restate_unpaid_ledger_rate(service, spreadsheet_id: str, rate: Optional[float] = None) -> Dict[str, Any]:
+    """Commission Ledger rows the rep hasn't been paid for yet get the current rate (Commission % and Commission $ from
+    the product subtotal). Rows already paid stay as they were paid."""
+    rate = _commission_rate() if rate is None else rate
+    pct = round(rate * 100.0, 2)
+    headers, vals = read_ledger_all(service, spreadsheet_id)
+    if len(vals) < 2 or headers[:len(LEDGER_HEADERS)] != LEDGER_HEADERS[:len(headers[:len(LEDGER_HEADERS)])]:
+        return {"updated": 0}
+    ip, ic, isub, ipaid = (LEDGER_HEADERS.index(h) for h in ("Commission %", "Commission $", "Product subtotal", "Rep paid"))
+    data = []
+    for ri, r in enumerate(vals[1:], start=2):
+        row = list(r) + [""] * len(LEDGER_HEADERS)
+        if not str(row[0] or "").strip() or _is_rep_paid_flag(row[ipaid]):
+            continue
+        try:
+            sub = float(str(row[isub]).replace("$", "").replace(",", "") or 0)
+            cur = float(str(row[ip]).replace("%", "") or 0)
+        except ValueError:
+            continue
+        comm = round(sub * rate, 2)
+        try:
+            same = abs(cur - pct) < 0.001 and abs(float(str(row[ic]).replace("$", "").replace(",", "") or 0) - comm) < 0.005
+        except ValueError:
+            same = False
+        if same:
+            continue
+        c0, c1 = _col_letter(ip), _col_letter(ic)
+        data.append({"range": f"{COMMISSION_LEDGER_TAB}!{c0}{ri}:{c1}{ri}", "values": [[pct, comm]]})
+    if data:
+        service.spreadsheets().values().batchUpdate(
+            spreadsheetId=spreadsheet_id, body={"valueInputOption": "USER_ENTERED", "data": data}).execute()
+    return {"updated": len(data)}
 
 
 def read_production_order_rows(

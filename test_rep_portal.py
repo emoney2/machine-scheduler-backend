@@ -262,3 +262,37 @@ class RepCommissionTests(unittest.TestCase):
         self.assertEqual(r["totals"]["owed"], 79.2)
         self.assertEqual(r["totals"]["coming"], 72.0)
         self.assertEqual(r["totals"]["paidAllTime"], 63.36)
+
+
+class RateTests(unittest.TestCase):
+    def test_ten_percent_and_unpaid_rows_restated(self):
+        import sales_commission as sc
+        self.assertEqual(sc._commission_rate(), 0.10)
+        vals = [sc.LEDGER_HEADERS,
+                ["1", "141", "974", "", "528", "12", "63.36", "Y", "", "", "Y", "09/22/2026", ""],
+                ["2", "150", "990", "", "660", "12", "79.20", "Y", "", "", "N", "", ""],
+                ["3", "151", "991", "", "100", "10", "10", "N", "", "", "", "", ""]]
+        sent = []
+
+        class V:
+            def batchUpdate(self, spreadsheetId, body):
+                sent.extend(body["data"])
+                return self
+
+            def execute(self):
+                return {}
+
+        class Svc:
+            def spreadsheets(self):
+                return self
+
+            def values(self):
+                return V()
+        orig = sc.read_ledger_all
+        sc.read_ledger_all = lambda s, i: (sc.LEDGER_HEADERS, vals)
+        try:
+            r = sc.restate_unpaid_ledger_rate(Svc(), "x")
+        finally:
+            sc.read_ledger_all = orig
+        self.assertEqual(r["updated"], 1)
+        self.assertEqual(sent, [{"range": "Commission Ledger!F3:G3", "values": [[10.0, 66.0]]}])
