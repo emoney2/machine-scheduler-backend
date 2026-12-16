@@ -2791,7 +2791,9 @@ class Portal:
                 for k, v in rows) + "</table>"
         inner = para(line) + table + buttons + \
             f'<p style="margin:18px 0 0">{button(self.admin_url, "Open the portal inbox", dark=False)}</p>'
-        self.mail(self.admin_email, subj, subj, inner, re.sub("<[^>]+>", "", line) + f"\n{self.admin_url}")
+        # a club's changes or reply on a design: their sales rep is CC'd so he knows where it stands
+        cc = self._rep_cc(club) if kind in ("design_changes", "design_reply") else None
+        self.mail(self.admin_email, subj, subj, inner, re.sub("<[^>]+>", "", line) + f"\n{self.admin_url}", cc=cc or None)
 
     def inbox(self, design_no=None) -> list:
         # design_no: that design's answers from the club, closed ones too (to open the session sorted by them again)
@@ -2928,6 +2930,16 @@ class Portal:
                             "name": f"{r.get('first_name') or ''} {r.get('last_name') or ''}".strip(),
                             "signedIn": bool(r.get("last_login_at"))} for r in people]}
 
+    def _rep_cc(self, club) -> str:
+        """The club's sales rep's email (Blake for Greenville), or "" when the club has none."""
+        if not self.reps or not club:
+            return ""
+        try:
+            return self.reps.email_of(self.reps.club_rep(club)["rep"]) or ""
+        except Exception:
+            log.exception("[portal] looking up the club's rep failed")
+            return ""
+
     def notify_designs(self, club_id, design_no, kind, member_ids, alert_id=None, sample=False) -> dict:
         """Email the people Justin ticked that their new (or updated) designs are in the portal.
         sample: the same email, from the portal, to Justin only (nothing is closed or sent to the club)."""
@@ -2943,12 +2955,7 @@ class Portal:
         if not people:
             raise PortalError("Tick at least one person to email.")
         # the club's sales rep is CC'd (on the first email only, so they get one copy)
-        rep_cc = ""
-        if self.reps:
-            try:
-                rep_cc = self.reps.email_of(self.reps.club_rep(club)["rep"])
-            except Exception:
-                log.exception("[portal] looking up the club's rep failed")
+        rep_cc = self._rep_cc(club)
         for i, r in enumerate(people):
             self._designs_email(r["email"], kind, design_no, cc=rep_cc if i == 0 else None)
         # for the design's history on the Designs tab ("Emailed Camden the updated designs")

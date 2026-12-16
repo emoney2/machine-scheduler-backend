@@ -10,8 +10,8 @@ class Outbox:
     def __init__(self):
         self.sent = []
 
-    def __call__(self, to, subject, html_body, text):
-        self.sent.append({"to": to, "subject": subject, "html": html_body, "text": text})
+    def __call__(self, to, subject, html_body, text, cc=None):
+        self.sent.append({"to": to, "subject": subject, "html": html_body, "text": text, "cc": cc})
         return True
 
     def last_to(self, to):
@@ -954,6 +954,22 @@ class SecondRoundTests(unittest.TestCase):
                          [("club", "Make it the sign with a sock"), ("jr", "We don't make the sock, here's our take"), ("club", "Love it")])
         with self.assertRaises(P.PortalError):
             p.reply_design(m, "D4002", "A", "   ")
+
+        class FakeReps:   # the club's sales rep is CC'd on the club's changes and replies
+            def club_rep(self, club=None, name=None):
+                return {"rep": "Blake"}
+
+            def email_of(self, name):
+                return "blake@lybrandgolf.com"
+
+        p.reps = FakeReps()
+        p.reply_design(m, "D4002", "A", "One more thing")
+        self.assertEqual(out.sent[-1]["cc"], "blake@lybrandgolf.com")
+        self.assertIn("replied on D4002", out.sent[-1]["subject"])
+        p.review_design(m, "D4002", "changes", "", [
+            {"letter": "A", "product": "Driver", "reaction": "change", "qty": 0, "note": "Darker"}], maybes=[])
+        self.assertIn("wants changes", out.sent[-1]["subject"])
+        self.assertEqual(out.sent[-1]["cc"], "blake@lybrandgolf.com")
 
 
 class QrCodeTests(unittest.TestCase):
