@@ -27554,6 +27554,151 @@ def get_sales_reps():
     return resp
 
 
+# ─── Sales reps on customers ─────────────────────────────────────────────────
+# The Sales Rep tab lists each rep (name in A, address in B). The Directory has a Sales Rep column: that customer's
+# orders get that rep (Order Submission fills it in), and the rep sees the customer in their Client Portal login.
+
+_rep_cache = {"at": 0.0, "reps": None, "dir_at": 0.0, "dir": None}
+_rep_col_lock = threading.Lock()
+_rep_col_done = [False]
+
+
+def _sales_reps_with_email():
+    """[{name, email}] from the Sales Rep tab. Kept for five minutes."""
+    if _rep_cache["reps"] is not None and time.time() - _rep_cache["at"] < 300:
+        return _rep_cache["reps"]
+    out = []
+    try:
+        for r in fetch_sheet(SPREADSHEET_ID, "Sales Rep!A2:B50") or []:
+            name = str(r[0]).strip() if r and r[0] is not None else ""
+            addr = str(r[1]).strip().lower() if len(r) > 1 and r[1] is not None else ""
+            if name and not name.lower().startswith("sales rep"):
+                out.append({"name": name, "email": addr})
+    except Exception:
+        logger.exception("Sales Rep tab read failed")
+        return _rep_cache["reps"] or []
+    _rep_cache.update(at=time.time(), reps=out)
+    return out
+
+
+def _ensure_directory_rep_column():
+    """Add the Directory's Sales Rep column once, filled from the orders: a customer whose orders all carry the same
+    rep gets that rep. After that the column is only changed by hand (Edit Customer, the Studio's rep picker)."""
+    if _rep_col_done[0]:
+        return {"added": False}
+    with _rep_col_lock:
+        if _rep_col_done[0]:
+            return {"added": False}
+        import sales_commission as scomm
+        import directory_customer as dc
+
+        vals = get_sheets_service().spreadsheets().values()
+        directory = (
+            vals.get(spreadsheetId=SPREADSHEET_ID, range="Directory!A1:ZZ10000").execute().get("values", []) or []
+        )
+        if not directory:
+            return {"added": False}
+        headers = [str(h or "").strip() for h in directory[0]]
+        if any(h.lower() == "sales rep" for h in headers):
+            _rep_col_done[0] = True
+            return {"added": False}
+        if "Company Name" not in headers:
+            return {"added": False}
+        ci = headers.index("Company Name")
+        col = max((i for i, h in enumerate(headers) if h), default=-1) + 1
+        reps_by_company = {}
+        _, prod = scomm.read_production_order_rows(get_sheets_service(), SPREADSHEET_ID)
+        for rowd in prod:
+            company = " ".join(str(rowd.get("Company Name") or "").split()).casefold()
+            rep = scomm._rep_value_from_order_dict(rowd) or str(rowd.get("Sales Rep") or "").strip()
+            if company and rep:
+                reps_by_company.setdefault(company, set()).add(rep)
+        column = [["Sales Rep"]]
+        filled = []
+        for row in directory[1:]:
+            name = " ".join(str(row[ci] if ci < len(row) else "").split())
+            reps = reps_by_company.get(name.casefold()) or set()
+            rep = next(iter(reps)) if len(reps) == 1 else ""
+            column.append([rep])
+            if rep:
+                filled.append(f"{name}: {rep}")
+        letter = dc.col_letter(col)
+        vals.update(
+            spreadsheetId=SPREADSHEET_ID,
+            range=f"Directory!{letter}1:{letter}{len(column)}",
+            valueInputOption="RAW",
+            body={"values": column},
+        ).execute()
+        _rep_col_done[0] = True
+        _rep_cache["dir"] = None
+        logger.info("[reps] added the Directory's Sales Rep column (%s) and filled %s", letter, "; ".join(filled))
+        return {"added": True, "column": letter, "filled": filled}
+
+
+def _directory_reps():
+    """{Directory company name: rep} for every customer that has a rep. Kept for a minute."""
+    if _rep_cache["dir"] is not None and time.time() - _rep_cache["dir_at"] < 60:
+        return _rep_cache["dir"]
+    try:
+        _ensure_directory_rep_column()
+    except Exception:
+        logger.exception("[reps] couldn't add the Directory's Sales Rep column")
+    rows = fetch_sheet(SPREADSHEET_ID, "Directory!A1:ZZ10000") or []
+    out = {}
+    if rows:
+        headers = [str(h or "").strip().lower() for h in rows[0]]
+        ci = headers.index("company name") if "company name" in headers else None
+        ri = headers.index("sales rep") if "sales rep" in headers else None
+        if ci is not None and ri is not None:
+            for r in rows[1:]:
+                company = str(r[ci]).strip() if ci < len(r) and r[ci] is not None else ""
+                rep = str(r[ri]).strip() if ri < len(r) and r[ri] is not None else ""
+                if company and rep:
+                    out[company] = rep
+    _rep_cache.update(dir_at=time.time(), dir=out)
+    return out
+
+
+def _set_directory_rep(company, rep, overwrite=False):
+    """Put a rep on a Directory customer (only when it has none, unless overwrite). True when written."""
+    import directory_customer as dc
+
+    _ensure_directory_rep_column()
+    values = fetch_sheet(SPREADSHEET_ID, "Directory!A1:ZZ10000") or []
+    found = dc.find_company_row(values, company)
+    if not found:
+        return False
+    sheet_row, headers, row_dict = found
+    idx = next((i for i, h in enumerate(headers) if str(h or "").strip().lower() == "sales rep"), None)
+    if idx is None:
+        return False
+    if str(row_dict.get("Sales Rep") or "").strip() and not overwrite:
+        return False
+    get_sheets_service().spreadsheets().values().update(
+        spreadsheetId=SPREADSHEET_ID,
+        range=f"Directory!{dc.col_letter(idx)}{sheet_row}",
+        valueInputOption="RAW",
+        body={"values": [[str(rep or "").strip()]]},
+    ).execute()
+    _rep_cache["dir"] = None
+    return True
+
+
+@app.route("/api/directory/reps", methods=["GET"])
+@login_required_session
+def get_directory_reps():
+    """Each Directory customer's sales rep ({company: rep}) and the reps' names: Order Submission fills the REP from
+    this, the Studio shows it next to the customer."""
+    try:
+        payload = {"reps": _directory_reps(), "list": [{"name": r["name"]} for r in _sales_reps_with_email()]}
+    except Exception as e:
+        logger.exception("directory/reps failed")
+        return jsonify({"error": str(e)}), 500
+    resp = make_response(jsonify(payload), 200)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 def _sales_portal_session():
     return session.get("sales_portal_user") or None
 
@@ -34411,6 +34556,24 @@ try:
     _portal_signin_send = _portal_gmail.setup(app, supabase=supabase, login_required=login_required_session,
                                               logger=logger)
 
+    import rep_files as _rep_files
+
+    def _portal_rep_commissions(rep_name):
+        # A rep's commission page: owed, coming and paid (the same ledger the Sales tab uses)
+        import sales_commission as _scomm
+
+        return _scomm.build_rep_commissions(get_sheets_service(), SPREADSHEET_ID, rep_name)
+
+    def _portal_add_rep_column():
+        # The Directory's Sales Rep column, added and filled from the orders once (a minute after start)
+        time.sleep(60)
+        try:
+            _ensure_directory_rep_column()
+        except Exception:
+            logger.exception("[reps] couldn't add the Directory's Sales Rep column")
+
+    threading.Thread(target=_portal_add_rep_column, daemon=True, name="rep-column").start()
+
     _portal.register_routes(
         app,
         supabase=supabase,
@@ -34422,6 +34585,11 @@ try:
         # Designs saved in the Headcover Studio (with a customer copy) show up in the club's portal.
         studio=_studio_link.StudioLink(get_drive_service, _list_drive_children, logger),
         read_orders=_portal_read_orders,
+        # Sales reps sign in to the same portal (the addresses on the Sales Rep tab) and see their own customers.
+        read_reps=_sales_reps_with_email,
+        rep_commissions=_portal_rep_commissions,
+        set_directory_rep=_set_directory_rep,
+        rep_files=_rep_files.RepFiles(get_drive_service, _list_drive_children, _create_named_drive_folder, _drive_upload_bytes),
     )
 except Exception:
     logger.exception("Wholesale portal routes failed to load; the rest of the app is unaffected")

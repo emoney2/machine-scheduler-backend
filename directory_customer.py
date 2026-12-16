@@ -44,7 +44,12 @@ FIELD_WRITES = (
     ("billingState", ("Billing State",), "all"),
     ("billingZip", ("Billing Zip", "Billing Zip Code"), "all"),
     ("billingSameAsShipping", ("Billing Same as Shipping",), "all"),
+    # the customer's sales rep (their orders get this rep, and the rep sees the customer in their portal)
+    ("salesRep", ("Sales Rep",), "first"),
 )
+
+# fields only written when the caller sends them (an older form that doesn't know them never blanks them)
+ONLY_IF_SENT = ("salesRep",)
 
 API_KEYS = tuple(key for key, _headers, _mode in FIELD_WRITES)
 
@@ -179,6 +184,7 @@ def form_from_row(row) -> dict:
         "billingCity": pick_row_value(row, "Billing City"),
         "billingState": pick_row_value(row, "Billing State"),
         "billingZip": pick_row_value(row, "Billing Zip", "Billing Zip Code"),
+        "salesRep": pick_row_value(row, "Sales Rep"),
     }
 
 
@@ -188,6 +194,8 @@ def normalize_update_fields(data) -> dict:
     fields = {}
     for key in API_KEYS:
         if key in ("billingSameAsShipping",):
+            continue
+        if key in ONLY_IF_SENT and key not in src:
             continue
         raw = src.get(key)
         fields[key] = "" if raw is None else str(raw).strip()

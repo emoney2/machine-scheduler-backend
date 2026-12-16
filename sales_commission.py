@@ -918,3 +918,123 @@ def ledger_rows_admin(
             continue
         out.append(rowd)
     return out
+
+
+# ─── Rep's own commission page (Client Portal, rep login) ─────────────────────
+
+def _fmt_day(v: Any) -> str:
+    """Sheet dates (serial numbers, 6/30/2026, 2026-06-30) -> 'YYYY-MM-DD'; '' when it isn't a date."""
+    if v in (None, ""):
+        return ""
+    s = str(v).strip()
+    try:
+        n = float(s)
+        if 20000 < n < 80000:
+            from datetime import timedelta
+            return (date(1899, 12, 30) + timedelta(days=int(n))).isoformat()
+    except ValueError:
+        pass
+    for fmt in ("%m/%d/%Y", "%m/%d/%y", "%Y-%m-%d", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(s.split("T")[0] if fmt == "%Y-%m-%d" else s, fmt).date().isoformat()
+        except ValueError:
+            continue
+    return ""
+
+
+def rep_commission_rows(
+    prod_rows: List[Dict[str, Any]],
+    ledger_values: List[List[Any]],
+    rep_name: str,
+    rate: Optional[float] = None,
+) -> Dict[str, Any]:
+    """
+    Every commission line for one rep, one row per invoice (or per order that isn't invoiced yet).
+
+    state: "paid"     the rep has been paid (the archive)
+           "owed"     the customer paid, the rep hasn't been paid yet
+           "invoiced" invoiced, waiting on the customer to pay
+           "open"     not invoiced yet (the order is still being made): an estimate from the order's price
+    Sales and commission come from the Commission Ledger (QuickBooks invoice less shipping) once invoiced.
+    """
+    rate = _commission_rate() if rate is None else rate
+    pct = round(rate * 100.0, 2)
+    want = str(rep_name or "").strip().lower()
+    by_oid: Dict[str, Dict[str, Any]] = {}
+    if len(ledger_values) >= 2:
+        for r in ledger_values[1:]:
+            pad = list(r or []) + [""] * len(LEDGER_HEADERS)
+            rowd = {LEDGER_HEADERS[i]: pad[i] for i in range(len(LEDGER_HEADERS))}
+            for oid in _parse_order_ids_from_cell(rowd.get("Order #s")):
+                by_oid[str(oid).split(".")[0]] = rowd
+    lines: List[Dict[str, Any]] = []
+    for rowd in _dedupe_production_rows(prod_rows):
+        rep = _rep_value_from_order_dict(rowd) or str(rowd.get("Sales Rep") or "").strip()
+        if not rep or rep.strip().lower() != want:
+            continue
+        oid = str(rowd.get("Order #") or "").strip().split(".")[0]
+        order = _sales_order_from_sheet(rowd, rep, rate, pct, {oid: by_oid[oid]} if oid in by_oid else {})
+        order["orderId"] = oid
+        led = by_oid.get(oid) or {}
+        order["repPaidDate"] = _fmt_day(led.get("Rep paid date"))
+        order["invoicePaidDate"] = _fmt_day(order.get("invoicePaidDate"))
+        order["repPayDue"] = _fmt_day(order.get("repPayDue"))
+        order["orderDate"] = _fmt_day(rowd.get("Date"))
+        order["invoiceNum"] = str(order.get("invoiceNum") or "").split(".")[0]
+        try:
+            order["commissionPct"] = float(led.get("Commission %") or pct)
+        except (TypeError, ValueError):
+            order["commissionPct"] = pct
+        lines.append(order)
+    out_rows = []
+    for g in group_dashboard_orders(lines):
+        members = [x for x in lines if x["orderId"] in (g.get("orderIds") or [])]
+        if _is_rep_paid_flag(g.get("repPaid")):
+            state = "paid"
+        elif _yn_flag(g.get("customerPaid")) == "Y":
+            state = "owed"
+        elif str(g.get("invoiceQboId") or g.get("invoiceNum") or "").strip():
+            state = "invoiced"
+        else:
+            state = "open"
+        out_rows.append({
+            "key": _dashboard_group_key(g),
+            "state": state,
+            "company": g.get("company") or "",
+            "invoiceNum": g.get("invoiceNum") or "",
+            "orderIds": g.get("orderIds") or [],
+            "designs": g.get("design") or "",
+            "products": g.get("product") or "",
+            "pieces": g.get("quantity") or 0,
+            "sales": round(float(g.get("salesAmount") or 0), 2),
+            "commission": round(float(g.get("commission") or 0), 2),
+            "pct": g.get("commissionPct") or pct,
+            "orderDate": min((m.get("orderDate") for m in members if m.get("orderDate")), default=""),
+            "customerPaidDate": g.get("invoicePaidDate") or "",
+            "payDue": g.get("repPayDue") or "",
+            "paidDate": g.get("repPaidDate") or "",
+            "estimate": state == "open",
+        })
+    key = lambda r: (r["paidDate"] or r["customerPaidDate"] or r["orderDate"] or "", r["invoiceNum"])
+    order = {"owed": 0, "invoiced": 1, "open": 2}
+    current = sorted(sorted([r for r in out_rows if r["state"] != "paid"], key=key, reverse=True), key=lambda r: order[r["state"]])
+    archive = sorted([r for r in out_rows if r["state"] == "paid"], key=key, reverse=True)
+    year = str(date.today().year)
+    total = lambda rows: round(sum(r["commission"] for r in rows), 2)
+    return {
+        "rate": pct,
+        "current": current,
+        "archive": archive,
+        "totals": {
+            "owed": total([r for r in current if r["state"] == "owed"]),
+            "coming": total([r for r in current if r["state"] in ("invoiced", "open")]),
+            "paidThisYear": total([r for r in archive if (r["paidDate"] or "").startswith(year)]),
+            "paidAllTime": total(archive),
+        },
+    }
+
+
+def build_rep_commissions(service, spreadsheet_id: str, rep_name: str) -> Dict[str, Any]:
+    _, prod_rows = read_production_order_rows(service, spreadsheet_id)
+    _, ledger_vals = read_ledger_all(service, spreadsheet_id)
+    return rep_commission_rows(prod_rows, ledger_vals, rep_name)

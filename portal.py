@@ -347,7 +347,7 @@ class SupabaseStore:
 
 # ─── Email ────────────────────────────────────────────────────────────────────
 
-def smtp_send(to_email: str, subject: str, html_body: str, text_body: str) -> bool:
+def smtp_send(to_email: str, subject: str, html_body: str, text_body: str, cc=None) -> bool:
     host = (os.environ.get("SMTP_HOST") or "").strip()
     user = (os.environ.get("SMTP_USER") or "").strip()
     pw = (os.environ.get("SMTP_PASSWORD") or "").strip()
@@ -366,13 +366,16 @@ def smtp_send(to_email: str, subject: str, html_body: str, text_body: str) -> bo
     msg["Subject"] = subject
     msg["From"] = f"JR & Co. <{sender}>"
     msg["To"] = to_email
+    cc = [c for c in ([cc] if isinstance(cc, str) else (cc or [])) if c and c.lower() != to_email.lower()]
+    if cc:
+        msg["Cc"] = ", ".join(cc)
     msg.attach(MIMEText(text_body, "plain"))
     msg.attach(MIMEText(html_body, "html"))
     try:
         with smtplib.SMTP(host, port, timeout=20) as s:
             s.starttls()
             s.login(user, pw)
-            s.sendmail(sender, [to_email], msg.as_string())
+            s.sendmail(sender, [to_email] + cc, msg.as_string())
         return True
     except Exception:
         log.exception("[portal] email to %s failed", to_email)
@@ -470,6 +473,7 @@ class Portal:
         self.submit_account = submit_account or post_wholesale_form
         self.sync_customer = sync_customer
         self.studio = studio   # studio_link.StudioLink: the Headcover Studio sessions in Drive
+        self.reps = None       # rep_portal.RepDesk: sales reps' own login (set by register_routes)
         self.file_ser = URLSafeTimedSerializer(secret, salt="jrco-portal-design-file")
         # Pictures get links that stay the same from visit to visit, so the browser keeps them (fast pages).
         self.pic_ser = URLSafeSerializer(secret, salt="jrco-portal-picture")
@@ -481,13 +485,15 @@ class Portal:
         self._throttle: dict[str, list[float]] = {}
         self._lock = threading.Lock()
 
-    def mail(self, to, subject, title, inner, text):
+    def mail(self, to, subject, title, inner, text, cc=None):
+        if cc:   # only passed when there is one (other senders take four arguments)
+            return self.send(to, subject, email_shell(title, inner, self.logo_url), text, cc=cc)
         return self.send(to, subject, email_shell(title, inner, self.logo_url), text)
 
-    def signed_mail(self, to, subject, title, inner, text):
+    def signed_mail(self, to, subject, title, inner, text, cc=None):
         """A customer email with the sign-off that matches the sending address, and Justin's signature links."""
         sig = email_signature()
-        return self.mail(to, subject, title, inner + sig["html"], f"{text}\n\n{sig['text']}")
+        return self.mail(to, subject, title, inner + sig["html"], f"{text}\n\n{sig['text']}", cc=cc)
 
     # ── sign-in ──
     def start_signin(self, raw_email: str) -> None:
@@ -652,6 +658,10 @@ class Portal:
 
     # ── who am I ──
     def me(self, m) -> dict:
+        rep = self.reps.rep_for(m) if self.reps else None
+        if rep:   # a JR & Co. sales rep: their own pages, no club
+            return {"step": "rep", "preview": False, "member": self._public_member(m), "club": None, "rep": rep,
+                    "canManage": False, "options": {"states": sorted(STATES), "products": __import__("rep_portal").REQUEST_PRODUCTS}}
         club = self.s.get("portal_clubs", id=m["club_id"]) if m.get("club_id") else None
         qr_signup = m.get("joined_via") == "qr"   # the QR form asked only name and mobile, no role
         if not m.get("first_name") or not m.get("terms_accepted_at") or (not m.get("role") and not qr_signup):
@@ -1958,6 +1968,8 @@ class Portal:
         "due": ("due date",),
         "ship": ("ship date", "date shipped"),
         "shipped": ("shipped",),
+        "rep": ("sales rep", "rep", "referral"),
+        "price": ("price",),
         "image": ("preview", "image", "thumbnail", "image url", "image link", "photo", "mockup", "mockup link",
                   "front image", "artwork", "art", "picture", "picture url", "artwork link"),
     }
@@ -2790,8 +2802,15 @@ class Portal:
         people = [r for r in self._club_people(club) if r["id"] in set(member_ids or [])]
         if not people:
             raise PortalError("Tick at least one person to email.")
-        for r in people:
-            self._designs_email(r["email"], kind, design_no)
+        # the club's sales rep is CC'd (on the first email only, so they get one copy)
+        rep_cc = ""
+        if self.reps:
+            try:
+                rep_cc = self.reps.email_of(self.reps.club_rep(club)["rep"])
+            except Exception:
+                log.exception("[portal] looking up the club's rep failed")
+        for i, r in enumerate(people):
+            self._designs_email(r["email"], kind, design_no, cc=rep_cc if i == 0 else None)
         # for the design's history on the Designs tab ("Emailed Camden the updated designs")
         self.s.insert("portal_alerts", {"kind": "design_emailed", "club_id": club["id"], "member_id": None, "status": "done",
                                         "payload": {"designNo": design_no, "kind": kind,
@@ -2800,9 +2819,9 @@ class Portal:
             a = self.s.get("portal_alerts", id=alert_id) if alert_id else None
             if a and a.get("status") == "open":
                 self.s.update("portal_alerts", a["id"], {"status": "done", "action": "updated", "decided_at": iso()})
-        return {"sent": [r["email"] for r in people]}
+        return {"sent": [r["email"] for r in people] + ([f"{rep_cc} (CC)"] if rep_cc else [])}
 
-    def _designs_email(self, to, kind, design_no):
+    def _designs_email(self, to, kind, design_no, cc=None):
         """'Your new designs are ready' or 'Your updated designs are ready'."""
         if kind == "changes":
             label = f"design {design_no}" if design_no else "your designs"
@@ -2810,14 +2829,14 @@ class Portal:
                           "approve it and pick your quantities.") + button(self.portal_url, "See the new version"))
             self.signed_mail(to, f"Your updated designs are ready ({design_no})" if design_no else "Your updated designs are ready",
                       "Your changes are ready", inner,
-                      f"We made the changes you asked for on {label}. See the new version: {self.portal_url}")
+                      f"We made the changes you asked for on {label}. See the new version: {self.portal_url}", cc=cc)
         else:
             label = f"design {design_no}" if design_no else "new designs"
             inner = (para(f"Your new designs from JR &amp; Co. are ready in your portal ({html.escape(label)}). "
                           "Look through them, tell us what you love or want changed, and pick your quantities.") +
                      button(self.portal_url, "See your designs"))
             self.signed_mail(to, f"Your new designs are ready ({design_no})" if design_no else "Your new designs are ready",
-                      "Your designs are ready", inner, f"Your new designs are ready: {self.portal_url}")
+                      "Your designs are ready", inner, f"Your new designs are ready: {self.portal_url}", cc=cc)
 
     def _changes_ready(self, club, design_no, people=None):
         """'Your updated designs are ready': to the people given, or everyone at the club."""
@@ -2913,7 +2932,8 @@ def _decision_page(title, text, ok=True, logo_url=""):
 
 
 def register_routes(app, *, supabase, login_required, logger=None, read_directory=None, sync_customer=None,
-                    studio=None, read_orders=None, signin_send=None):
+                    studio=None, read_orders=None, signin_send=None, read_reps=None, rep_commissions=None,
+                    set_directory_rep=None, rep_files=None):
     global log
     if logger:
         log = logger
@@ -2936,6 +2956,11 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
                     read_directory=read_directory, sync_customer=sync_customer, studio=studio,
                     read_orders=read_orders, signin_send=signin_send)
     app.extensions["jrco_portal"] = portal
+    import rep_portal
+    desk = rep_portal.RepDesk(portal, read_reps=read_reps, commissions=rep_commissions,
+                              set_directory_rep=set_directory_rep, files=rep_files,
+                              studio_url=(os.environ.get("STUDIO_URL") or "https://machineschedule.netlify.app/headcover-studio"))
+    portal.reps = desk
     try:   # a portal picture the Studio just uploaded: straight into this server's cache and the public copy
         import headcover_studio as _hs
         _hs.PICTURE_HOOKS.append(portal.warm_picture)
@@ -3345,6 +3370,22 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
             what = f"{r['member']} at {what}"
         return _decision_page(words.get(r["action"], "Done"),
                               f"{what}. They'll get an email if anything changed for them.", logo_url=portal.logo_url), 200
+
+    def handle_unlocked(fn):   # uploads: a big file going up to Drive mustn't hold every other portal request
+        def wrapper(*a, **kw):
+            try:
+                return fn(*a, **kw)
+            except PortalError as e:
+                return jsonify({"ok": False, "error": str(e)}), e.status
+            except Exception:
+                log.exception("[portal] %s failed", request.path)
+                return jsonify({"ok": False, "error": "Something went wrong. Try again in a minute."}), 500
+        wrapper.__name__ = fn.__name__
+        return wrapper
+
+    rep_portal.register_routes(bp, desk=desk, portal=portal, current_member=current_member, handle=handle,
+                               handle_unlocked=handle_unlocked, ok=ok, body=body, login_required=login_required,
+                               request=request, PortalError=PortalError)
 
     app.register_blueprint(bp)
 

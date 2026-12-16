@@ -177,6 +177,7 @@ class StudioLink:
                              "updated": max(f.get("modifiedTime") or "", share.get("modifiedTime") or ""),
                              "sessionId": f["id"], "thumbId": thumbs.get(number), "proofId": share["id"],
                              "share": ap.get("jrSessionKey") or "",   # the QR code's token
+                             "rep": ap.get("jrRep") or "", "request": ap.get("jrRequest") or "",
                              "pictures": pics.get(ap.get("jrSessionKey") or "", []),
                              "picVer": pic_ver.get(ap.get("jrSessionKey") or "", ""),
                              "orders": {k[4:]: v for k, v in ap.items() if k.startswith("ord_")}})

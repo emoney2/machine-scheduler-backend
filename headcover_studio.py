@@ -676,6 +676,14 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
             keep = {k: v for k, v in ((old or {}).get("appProperties") or {}).items() if k.startswith("ord_")}   # orders stay
             props = {**keep, "jrDesignNo": number, "jrSessionKey": key, "club": name,
                      "count": str(int(request.form.get("count") or 0)), "locked": str(int(request.form.get("locked") or 0))}
+            # the session's sales rep (a new customer's rep is picked in the Studio) and the rep's design request it answers
+            rep = (request.form.get("rep") or "").strip()[:80]
+            req_id = re.sub(r"[^A-Za-z0-9-]", "", request.form.get("request") or "")[:60]
+            old_ap = (old or {}).get("appProperties") or {}
+            if rep or old_ap.get("jrRep"):
+                props["jrRep"] = rep if "rep" in request.form else old_ap.get("jrRep", "")
+            if req_id or old_ap.get("jrRequest"):
+                props["jrRequest"] = req_id or old_ap.get("jrRequest", "")
             if old:
                 if key and (old.get("appProperties") or {}).get("jrSessionKey") not in ("", None, key):
                     return jsonify({"error": "That design number is taken.", "taken": True}), 409
@@ -702,6 +710,11 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                     portal.design_saved(number)
                 except Exception:
                     logger.exception("[headcover-studio] clearing requests for %s failed", number)
+                if getattr(portal, "reps", None) and (props.get("jrRep") or props.get("jrRequest")):
+                    try:   # the rep goes on the club; a rep's design request becomes this design
+                        portal.reps.studio_saved(name, props.get("jrRep", ""), number, props.get("jrRequest", ""))
+                    except Exception:
+                        logger.exception("[headcover-studio] putting the rep on %s failed", name)
             return jsonify({"ok": True, "number": number})
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] session save failed")
