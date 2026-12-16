@@ -925,6 +925,37 @@ class SecondRoundTests(unittest.TestCase):
         self.assertIn("at least 12", str(e.exception))
 
 
+    def test_design_conversation_from_old_requests_and_replies(self):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+
+        class FakeStudio:
+            rows = [{"number": "D4002", "club": "Lakeside Golf Club", "count": 1, "updated": "2026-12-02T10:00:00Z",
+                     "orders": {}, "pictures": [
+                         {"id": "a", "batch": "1", "letter": "A", "product": "Driver", "name": "Sign", "base": True}]}]
+
+            def sessions(self):
+                return self.rows
+
+            def download(self, fid):
+                return b"x"
+
+        p.studio = FakeStudio()
+        m = p.member_from_session(p.test_link(club["id"]).split("#session=")[1])
+        p.review_design(m, "D4002", "changes", "Thanks!", [
+            {"letter": "A", "product": "Driver", "reaction": "change", "qty": 0, "note": "Make it the sign with a sock"}], maybes=[])
+        th = p.designs(m)[0]["threads"]   # an older request shows as the start of the conversation
+        self.assertEqual(th["A"][0]["text"], "Make it the sign with a sock")
+        self.assertEqual(th[""][0]["text"], "Thanks!")
+        p.admin_reply_design(club["id"], "D4002", "A", "We don't make the sock, here's our take")
+        p.reply_design(m, "D4002", "A", "Love it")
+        th = p.designs(m)[0]["threads"]["A"]
+        self.assertEqual([(x["from"], x["text"]) for x in th],
+                         [("club", "Make it the sign with a sock"), ("jr", "We don't make the sock, here's our take"), ("club", "Love it")])
+        with self.assertRaises(P.PortalError):
+            p.reply_design(m, "D4002", "A", "   ")
+
+
 class QrCodeTests(unittest.TestCase):
     def _setup(self, updated=None):
         p, out = make()

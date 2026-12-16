@@ -1180,8 +1180,80 @@ class Portal:
                 "reviewedAt": (last or {}).get("created_at"),
                 "earlierRequests": [{"note": r.get("note"), "at": r.get("created_at")} for r in mine
                                     if r.get("status") == "changes" and r is not last][-5:],
+                "threads": self._threads(club, d["number"], mine, people),
             })
         return out
+
+    # ── the conversation on a design: the club's change notes and JR & Co.'s replies, per design letter ──
+    # Built from every change request the club ever sent (so older requests show too) plus the replies either side
+    # sent since (portal_alerts kind design_reply). Key "" is the note on the whole design session.
+    def _threads(self, club, number, reviews=None, people=None) -> dict:
+        if reviews is None:
+            reviews = [r for r in self.s.find("portal_design_reviews", club_id=club["id"]) if r.get("design_no") == number]
+        if people is None:
+            people = {r["id"]: r for r in self.s.find("portal_members", club_id=club["id"])}
+        name = lambda mid: (lambda m: f"{m.get('first_name') or ''} {m.get('last_name') or ''}".strip() or club.get("name") or "")(people.get(mid) or {})
+        out = {}
+        add = lambda letter, msg: out.setdefault(letter or "", []).append(msg)
+        for r in reviews:
+            if r.get("status") != "changes":
+                continue
+            who, at = name(r.get("member_id")), r.get("created_at")
+            seen = set()
+            for x in ((r.get("details") or {}).get("items") or []):
+                n = (x.get("note") or "").strip()
+                L = x.get("letter") or ""
+                # "Please draw it on a Fairway" is how the portal asks for another product: not something they wrote
+                if not n or (L, n) in seen or (x.get("asked") and n.startswith("Please draw it on a")):
+                    continue
+                seen.add((L, n))
+                add(L, {"from": "club", "who": who, "text": n, "at": at})
+            if (r.get("note") or "").strip():
+                add("", {"from": "club", "who": who, "text": r["note"].strip(), "at": at})
+        for a in self.s.find("portal_alerts", club_id=club["id"]):
+            p = a.get("payload") or {}
+            if a.get("kind") != "design_reply" or str(p.get("designNo") or "") != str(number):
+                continue
+            jr = p.get("from") == "jr"
+            add(p.get("letter") or "", {"from": "jr" if jr else "club", "who": "JR & Co." if jr else name(a.get("member_id")),
+                                        "text": p.get("text") or "", "at": a.get("created_at")})
+        for v in out.values():
+            v.sort(key=lambda x: x.get("at") or "")
+        return out
+
+    def reply_design(self, m, number, letter, text) -> dict:
+        """The club answers on a design's conversation (no new review needed). Justin gets it in his inbox."""
+        club = self._my_club(m)
+        text = clean(text, 2000).strip()
+        if not text:
+            raise PortalError("Write a reply first.")
+        d = next((x for x in self._club_sessions(club) if x["number"] == number), None)
+        if not d:
+            raise PortalError("We couldn't find that design.", 404)
+        names = {pg["letter"]: pg["name"] for pg in self._design_pages(club, d)}
+        letter = clean(letter or "", 4)
+        self._alert("design_reply", club, m, {"designNo": number, "letter": letter, "design": names.get(letter, ""),
+                                              "text": text, "from": "club"})
+        return {"threads": self._threads(club, number)}
+
+    def admin_reply_design(self, club_id, number, letter, text) -> dict:
+        """Justin's reply on a design's conversation, from the Studio. Shows under that design in the club's portal."""
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        text = clean(text, 2000).strip()
+        if not text:
+            raise PortalError("Write a reply first.")
+        self.s.insert("portal_alerts", {"kind": "design_reply", "club_id": club["id"], "member_id": None, "status": "done",
+                                        "payload": {"designNo": clean(number, 20), "letter": clean(letter or "", 4),
+                                                    "text": text, "from": "jr"}})
+        return {"threads": self._threads(club, clean(number, 20))}
+
+    def admin_design_thread(self, club_id, number) -> dict:
+        club = self.s.get("portal_clubs", id=club_id)
+        if not club:
+            raise PortalError("Club not found.", 404)
+        return {"threads": self._threads(club, clean(number, 20))}
 
     # ── the Studio's QR code: opens the new design here; signing in from it joins that company ──
     QR_DAYS = 14
@@ -2695,6 +2767,15 @@ class Portal:
                     f"({html.escape(p.get('product') or '')}), from order #{html.escape(str(p.get('orderNo') or ''))}.")
             rows += [("Quantity", str(p.get("quantity"))), ("Last time", str(p.get("lastQuantity") or "")),
                      ("Their note", p.get("note") or "None"), ("Email", m.get("email", ""))]
+        elif kind == "design_reply":
+            subj = f"{club['name']} replied on {p.get('designNo')}"
+            line = (f"{html.escape(who)} at <b>{cname}</b> replied on design <b>{html.escape(p.get('designNo') or '')}</b>"
+                    + (f" ({html.escape(p.get('letter') or '')} {html.escape(p.get('design') or '')})" if p.get("letter") else "") + "."
+                    f'<span style="display:block;margin-top:10px;padding:12px 14px;background:#f4f4f2;border-left:3px solid #000">'
+                    f"{html.escape(p.get('text') or '')}</span>")
+            studio = (f"{re.sub(r'/portal-admin/?$', '', self.admin_url)}/headcover-studio?design={urllib.parse.quote(str(p.get('designNo') or ''))}"
+                      f"&alert=latest")
+            buttons = button(studio, "Open in the Studio")
         elif kind == "club_updated":
             subj = f"{club['name']} updated their account details"
             synced = p.get("synced") or ""
@@ -3277,6 +3358,25 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_design_any_qty(club_id, number):
         return ok(portal.set_any_qty(club_id, number, body().get("letters")))
+
+    @bp.route("/api/portal/designs/<number>/reply", methods=["POST"])
+    @handle
+    def design_reply(number):
+        b = body()
+        return ok(portal.reply_design(current_member(), number, b.get("letter"), b.get("text")))
+
+    @bp.route("/api/portal/admin/club/<club_id>/design/<number>/reply", methods=["POST"])
+    @login_required
+    @handle
+    def admin_design_reply(club_id, number):
+        b = body()
+        return ok(portal.admin_reply_design(club_id, number, b.get("letter"), b.get("text")))
+
+    @bp.route("/api/portal/admin/club/<club_id>/design/<number>/thread", methods=["GET"])
+    @login_required
+    @handle
+    def admin_design_thread_get(club_id, number):
+        return ok(portal.admin_design_thread(club_id, number))
 
     @bp.route("/api/portal/admin/club/<club_id>/design/<number>/shape", methods=["POST"])
     @login_required
