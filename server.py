@@ -27623,6 +27623,7 @@ def _ensure_directory_rep_column():
             if rep:
                 filled.append(f"{name}: {rep}")
         letter = dc.col_letter(col)
+        _ensure_sheet_size("Directory", cols=col + 1, rows=len(column))
         vals.update(
             spreadsheetId=SPREADSHEET_ID,
             range=f"Directory!{letter}1:{letter}{len(column)}",
@@ -27633,6 +27634,58 @@ def _ensure_directory_rep_column():
         _rep_cache["dir"] = None
         logger.info("[reps] added the Directory's Sales Rep column (%s) and filled %s", letter, "; ".join(filled))
         return {"added": True, "column": letter, "filled": filled}
+
+
+def _ensure_sheet_size(tab, cols=0, rows=0):
+    """Widen or lengthen a tab when a write would go past its edge (Sheets refuses writes outside the grid)."""
+    svc = get_sheets_service().spreadsheets()
+    meta = svc.get(spreadsheetId=SPREADSHEET_ID, fields="sheets.properties").execute()
+    props = next((x["properties"] for x in meta.get("sheets", []) if x["properties"].get("title") == tab), None)
+    if not props:
+        return
+    grid = props.get("gridProperties") or {}
+    reqs = []
+    have_cols, have_rows = int(grid.get("columnCount") or 0), int(grid.get("rowCount") or 0)
+    if cols and cols > have_cols:
+        reqs.append({"appendDimension": {"sheetId": props["sheetId"], "dimension": "COLUMNS", "length": cols - have_cols}})
+    if rows and rows > have_rows:
+        reqs.append({"appendDimension": {"sheetId": props["sheetId"], "dimension": "ROWS", "length": rows - have_rows}})
+    if reqs:
+        svc.batchUpdate(spreadsheetId=SPREADSHEET_ID, body={"requests": reqs}).execute()
+
+
+def _looks_like_address(v):
+    parts = v.split("@")
+    return len(parts) == 2 and bool(parts[0]) and "." in parts[1] and " " not in v
+
+
+@app.route("/api/sales-reps/emails", methods=["GET", "POST"])
+@login_required_session
+def sales_rep_emails():
+    """The Sales Rep tab with each rep's sign in address (GET), or change one rep's address (POST {name, email}).
+    The address is what the rep types at jrclientportal.com, and where design emails CC them."""
+    if request.method == "POST":
+        b = request.get_json(silent=True) or {}
+        name = str(b.get("name") or "").strip()
+        addr = str(b.get("email") or "").strip().lower()
+        if not name or not _looks_like_address(addr):
+            return jsonify({"error": "Add the rep's name and a full email address."}), 400
+        rows = fetch_sheet(SPREADSHEET_ID, "Sales Rep!A2:B50") or []
+        idx = next((i for i, r in enumerate(rows) if r and str(r[0]).strip().lower() == name.lower()), None)
+        if idx is None:
+            return jsonify({"error": f"{name} isn't on the Sales Rep tab."}), 404
+        get_sheets_service().spreadsheets().values().update(
+            spreadsheetId=SPREADSHEET_ID, range=f"Sales Rep!B{idx + 2}", valueInputOption="RAW",
+            body={"values": [[addr]]},
+        ).execute()
+        _rep_cache["reps"] = None
+    reps = _sales_reps_with_email()
+    counts = {}
+    for _company, rep in (_directory_reps() or {}).items():
+        counts[rep.lower()] = counts.get(rep.lower(), 0) + 1
+    resp = make_response(jsonify({"reps": [{**r, "customers": counts.get(r["name"].lower(), 0)} for r in reps]}), 200)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 def _directory_reps():

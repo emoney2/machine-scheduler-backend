@@ -97,6 +97,10 @@ class RepDesk:
         return next(({"name": r["name"], "email": e} for r in self.reps() if str(r.get("email") or "").lower() == e), None)
 
     def rep_for(self, m):
+        if m and m.get("rep_preview"):   # Justin looking at a rep's portal (read only)
+            want = str(m["rep_preview"]).strip().lower()
+            r = next((r for r in self.reps() if r["name"].strip().lower() == want), None)
+            return {"name": r["name"], "email": r.get("email") or ""} if r else None
         if not m or m.get("preview"):
             return None
         return self.rep_for_email(m.get("email"))

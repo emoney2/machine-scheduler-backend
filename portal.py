@@ -605,6 +605,8 @@ class Portal:
             data = self.session_ser.loads(raw or "", max_age=SESSION_DAYS * 86400)
         except (BadSignature, SignatureExpired):
             raise PortalError("Please sign in again.", 401)
+        if data.get("rep_preview"):
+            return self._rep_preview_member(data)
         if data.get("preview"):
             return self._preview_member(data)
         m = self.s.get("portal_members", id=data.get("m"))
@@ -627,6 +629,23 @@ class Portal:
         token = self.session_ser.dumps({"preview": club["id"], "t": int(time.time())})
         # In the #fragment so it never lands in server logs.
         return f"{self.portal_url}/#preview={token}"
+
+    def rep_preview_link(self, rep_name) -> str:
+        """Justin's read-only look at a sales rep's portal: exactly the rep's pages, nothing saves."""
+        want = str(rep_name or "").strip().lower()
+        rep = next((r for r in (self.reps.reps() if self.reps else []) if r["name"].strip().lower() == want), None)
+        if not rep:
+            raise PortalError("That rep isn't on the Sales Rep tab.", 404)
+        token = self.session_ser.dumps({"rep_preview": rep["name"], "t": int(time.time())})
+        return f"{self.portal_url}/#preview={token}"
+
+    def _rep_preview_member(self, data) -> dict:
+        if time.time() - int(data.get("t") or 0) > self.PREVIEW_MINUTES * 60:
+            raise PortalError("This preview has ended. Open it again from the Client Portal page.", 401)
+        name = str(data.get("rep_preview") or "")
+        return {"id": "rep-preview", "club_id": None, "status": "active", "preview": True, "rep_preview": name,
+                "first_name": name.split(" ")[0], "last_name": "", "role": "Other",
+                "email": self.reps.email_of(name) if self.reps else "", "terms_accepted_at": iso(), "session_version": 1}
 
     TEST_EMAIL = "jrco-test+{}@jrcogolf.com"   # never emailed: the link below signs it in
 
@@ -660,7 +679,7 @@ class Portal:
     def me(self, m) -> dict:
         rep = self.reps.rep_for(m) if self.reps else None
         if rep:   # a JR & Co. sales rep: their own pages, no club
-            return {"step": "rep", "preview": False, "member": self._public_member(m), "club": None, "rep": rep,
+            return {"step": "rep", "preview": bool(m.get("preview")), "member": self._public_member(m), "club": None, "rep": rep,
                     "canManage": False, "options": {"states": sorted(STATES), "products": __import__("rep_portal").REQUEST_PRODUCTS}}
         club = self.s.get("portal_clubs", id=m["club_id"]) if m.get("club_id") else None
         qr_signup = m.get("joined_via") == "qr"   # the QR form asked only name and mobile, no role
@@ -3246,6 +3265,12 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_club_test(club_id):
         return ok({"url": portal.test_link(club_id)})
+
+    @bp.route("/api/portal/admin/rep-preview", methods=["POST"])
+    @login_required
+    @handle
+    def admin_rep_preview():
+        return ok({"url": portal.rep_preview_link(body().get("name"))})
 
     @bp.route("/api/portal/admin/club/<club_id>/preview", methods=["POST"])
     @login_required
