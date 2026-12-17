@@ -7838,6 +7838,75 @@ def _qbo_invoice_email_fields(emails) -> dict:
     return out
 
 
+def _directory_rep_email_for_row(row: dict) -> str:
+    """The customer's sales rep's email (Directory Sales Rep → Sales Rep tab), or ""."""
+    rep = _directory_cell(row, "Sales Rep")
+    if not rep:
+        return ""
+    for r in _sales_reps_with_email() or []:
+        if str(r.get("name") or "").strip().lower() == rep.lower():
+            addr = str(r.get("email") or "").strip()
+            return addr if "@" in addr else ""
+    return ""
+
+
+def _qbo_add_rep_cc(fields: dict, rep_email: str) -> dict:
+    """Copy the sales rep on the invoice: add them to Cc (next to Billing Email 2 if there is one).
+    Skipped when the rep is already on the invoice or the Cc box would go over QuickBooks' 100 characters."""
+    rep_email = str(rep_email or "").strip()
+    if not rep_email or "@" not in rep_email:
+        return fields
+    out = dict(fields or {})
+    on_invoice = [
+        str((out.get(k) or {}).get("Address") or "") for k in ("BillEmail", "BillEmailCc", "BillEmailBcc")
+    ]
+    already = {e.lower() for v in on_invoice for e in _directory_unique_emails(v)}
+    if rep_email.lower() in already:
+        return out
+    cc_now = str((out.get("BillEmailCc") or {}).get("Address") or "").strip()
+    combined = f"{cc_now}, {rep_email}" if cc_now else rep_email
+    if len(combined) > 100:
+        logging.warning("Invoice rep CC skipped: Cc would be too long (%s)", combined)
+        return out
+    out["BillEmailCc"] = {"Address": combined}
+    out["_repCcEmail"] = rep_email
+    return out
+
+
+def _qbo_without_rep_cc(payload: dict):
+    """Payload with the sales rep taken back out of Cc (None when the rep wasn't added)."""
+    if not isinstance(payload, dict) or not payload.get("_repCcEmail"):
+        return None
+    rep = str(payload["_repCcEmail"]).lower()
+    out = {k: v for k, v in payload.items() if k != "_repCcEmail"}
+    cc = str((out.get("BillEmailCc") or {}).get("Address") or "")
+    rest = [e for e in _directory_unique_emails(cc) if e.lower() != rep]
+    if rest:
+        out["BillEmailCc"] = {"Address": ", ".join(rest)}
+    else:
+        out.pop("BillEmailCc", None)
+    return out
+
+
+def _qbo_post_invoice_with_rep_fallback(post_fn, payload: dict):
+    """POST the invoice; if QuickBooks refuses it while the rep is in Cc, try once more without the rep.
+    The marker key never goes to QuickBooks."""
+    clean = {k: v for k, v in (payload or {}).items() if k != "_repCcEmail"}
+    resp = post_fn(clean)
+    if resp.status_code in (200, 201):
+        return resp
+    without = _qbo_without_rep_cc(payload)
+    if without is None:
+        return resp
+    logging.warning(
+        "QBO invoice refused with the sales rep in Cc (%s); retrying without the rep: %s",
+        payload.get("_repCcEmail"),
+        (resp.text or "")[:500],
+    )
+    resp2 = post_fn(without)
+    return resp2 if resp2.status_code in (200, 201) else resp
+
+
 def _directory_qbo_invoice_overlays(company_name: str) -> dict:
     """Bill address + billing emails (and ship address) for a QBO invoice."""
     row = _fetch_directory_row_by_company(company_name)
@@ -7846,6 +7915,10 @@ def _directory_qbo_invoice_overlays(company_name: str) -> dict:
     bill = _directory_billing_snapshot(row)
     ship = _directory_shipping_snapshot(row)
     out = _qbo_invoice_email_fields(bill.get("emails") or [])
+    try:
+        out = _qbo_add_rep_cc(out, _directory_rep_email_for_row(row))
+    except Exception:
+        logging.exception("Invoice rep CC lookup failed for %s", company_name)
     bill_addr = _qbo_physical_addr_from_snapshot(bill)
     if bill_addr:
         out["BillAddr"] = bill_addr
@@ -11970,11 +12043,14 @@ def create_invoice_in_quickbooks(
     logging.info(json.dumps(invoice_payload, indent=2))
 
     def _post_inv(payload):
-        return requests.post(
-            invoice_url,
-            headers={**headers, "Content-Type": "application/json"},
-            json=payload,
-            timeout=QBO_HTTP_TIMEOUT,
+        return _qbo_post_invoice_with_rep_fallback(
+            lambda p: requests.post(
+                invoice_url,
+                headers={**headers, "Content-Type": "application/json"},
+                json=p,
+                timeout=QBO_HTTP_TIMEOUT,
+            ),
+            payload,
         )
 
     invoice_resp = _post_inv(invoice_payload)
@@ -12424,11 +12500,14 @@ def create_consolidated_invoice_in_quickbooks(
     url = f"{base}/v3/company/{realm_id}/invoice?minorversion={QBO_MINOR_VERSION}"
 
     def _post_inv(payload):
-        return requests.post(
-            url,
-            headers={**headers, "Content-Type": "application/json"},
-            json=payload,
-            timeout=QBO_HTTP_TIMEOUT,
+        return _qbo_post_invoice_with_rep_fallback(
+            lambda p: requests.post(
+                url,
+                headers={**headers, "Content-Type": "application/json"},
+                json=p,
+                timeout=QBO_HTTP_TIMEOUT,
+            ),
+            payload,
         )
 
     def _without_shipping_box_line(payload):
