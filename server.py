@@ -30577,6 +30577,11 @@ def qbo_open_invoice(invoice_id):
     return Response(page, status=200, mimetype="text/html; charset=utf-8")
 
 
+# Production Orders column that records an Invoice Early (invoice # + date). Added at the
+# end of the header row the first time it's needed.
+INVOICED_EARLY_HEADER = "Invoiced Early"
+
+
 @app.route("/api/process-shipment", methods=["OPTIONS", "POST"])
 @login_required_session
 def process_shipment():
@@ -30638,6 +30643,14 @@ def process_shipment():
     except (TypeError, ValueError):
         ups_purchased_rate = 0.0
     skip_ups = bool(data.get("skip_ups"))
+    # Invoice Early: customer wants to pay before the job ships. Build the QBO invoice
+    # (UPS quote + $5/box shipping) but do NOT buy a label, write Shipped, or print slips,
+    # so nothing is marked complete and production pages are untouched.
+    invoice_early = bool(data.get("invoice_early"))
+    if invoice_early:
+        skip_ups = True
+        if skip_invoice:
+            return jsonify({"error": "Invoice Early needs a QuickBooks invoice."}), 400
 
     print("🔍 order_ids:", order_ids)
     print("🔍 shipped_quantities:", shipped_quantities)
@@ -30672,6 +30685,25 @@ def process_shipment():
             qty_col = headers_row.index("Quantity")
         except ValueError:
             qty_col = None
+        try:
+            early_col = headers_row.index(INVOICED_EARLY_HEADER)
+        except ValueError:
+            early_col = None
+
+        # Never invoice the same job twice: once a job was invoiced early, only a
+        # label-only shipment (skip_invoice) is allowed for it.
+        if not skip_invoice and early_col is not None:
+            already = []
+            for row in rows[1:]:
+                oid = str(row[id_col]).strip() if id_col < len(row) else ""
+                if oid in order_ids and early_col < len(row) and str(row[early_col] or "").strip():
+                    already.append(f"{oid} ({str(row[early_col]).strip()})")
+            if already:
+                return jsonify({
+                    "error": "Already invoiced early: "
+                    + ", ".join(already)
+                    + ". Use the UPS ship-only button so the customer isn't billed twice."
+                }), 400
 
         updates = []
         all_order_data = []
@@ -30704,13 +30736,15 @@ def process_shipment():
                     if order_qty > 0:
                         new_total = min(new_total, order_qty)
 
-                # queue sheet update (cumulative total; invoice lines use this shipment qty)
-                updates.append(
-                    {
-                        "range": f"{sheet_name}!{chr(shipped_col + 65)}{i}",
-                        "values": [[str(new_total)]],
-                    }
-                )
+                # queue sheet update (cumulative total; invoice lines use this shipment qty).
+                # Invoice Early never touches Shipped, so the job stays open everywhere.
+                if not invoice_early:
+                    updates.append(
+                        {
+                            "range": f"{sheet_name}!{chr(shipped_col + 65)}{i}",
+                            "values": [[str(new_total)]],
+                        }
+                    )
 
                 # build order_data dict for invoice (pad row so AQ/REP column aligns with headers)
                 padded_row = list(row) + [""] * max(0, len(headers_row) - len(row))
@@ -30968,6 +31002,54 @@ def process_shipment():
                 invoice_url,
             )
 
+        # 5b) Invoice Early: tag the rows (invoice # + date) so the Ship page shows it and a
+        # later "Both"/"QuickBooks" can't bill the customer a second time.
+        invoice_early_label = ""
+        if invoice_early and qbo_invoice_id:
+            try:
+                import sales_commission as scomm_e
+
+                early_doc = ""
+                if headers and realm_id:
+                    try:
+                        inv_e, _ = _qbo_get_invoice(
+                            headers, realm_id, qbo_invoice_id, env_override
+                        )
+                        early_doc = str((inv_e or {}).get("DocNumber") or "").strip()
+                    except Exception:
+                        early_doc = ""
+                today_e = datetime.now(ZoneInfo("America/New_York")).strftime("%m/%d/%Y")
+                invoice_early_label = (
+                    f"#{early_doc or qbo_invoice_id} {today_e}"
+                )
+                ecol = early_col
+                early_updates = []
+                if ecol is None:
+                    ecol = len(headers_row)
+                    early_updates.append(
+                        {
+                            "range": f"{sheet_name}!{scomm_e._col_letter(ecol)}1",
+                            "values": [[INVOICED_EARLY_HEADER]],
+                        }
+                    )
+                for _oid, rownum in order_id_to_rownum.items():
+                    early_updates.append(
+                        {
+                            "range": f"{sheet_name}!{scomm_e._col_letter(ecol)}{rownum}",
+                            "values": [[invoice_early_label]],
+                        }
+                    )
+                service.spreadsheets().values().batchUpdate(
+                    spreadsheetId=sheet_id,
+                    body={"valueInputOption": "USER_ENTERED", "data": early_updates},
+                ).execute()
+                try:
+                    _jobs_company_cache.clear()
+                except Exception:
+                    pass
+            except Exception:
+                logging.exception("Invoice Early: could not tag Production Orders rows")
+
         # 6) Build one packing slip PDF per physical box
         try:
             company_info = (
@@ -30981,6 +31063,8 @@ def process_shipment():
         box_slips = _expand_boxes_for_packing_slips(
             boxes_summary, boxes, packages_ups
         )
+        if invoice_early:
+            box_slips = []  # nothing is going in a box yet: no packing slips
         n_slips = max(1, len(box_slips))
         slip_jobs = []  # {filename, tmp_path, pdf_bytes, print_name}
         ts = int(time.time())
@@ -31030,10 +31114,11 @@ def process_shipment():
             _print_packing_slip_pdf(job["tmp_path"])
 
         # 7) Public URL for the first slip (front-end); all files go to the print folder
-        filename = slip_jobs[0]["filename"]
-        pdf_bytes = slip_jobs[0]["pdf_bytes"]
-        tmp_path = slip_jobs[0]["tmp_path"]
-        slip_url = url_for("serve_slip", filename=filename, _external=True)
+        slip_url = (
+            url_for("serve_slip", filename=slip_jobs[0]["filename"], _external=True)
+            if slip_jobs
+            else None
+        )
         slip_urls = [
             url_for("serve_slip", filename=j["filename"], _external=True)
             for j in slip_jobs
@@ -31306,7 +31391,8 @@ def process_shipment():
                 company_name = str(
                     all_order_data[0].get("Company Name") or ""
                 ).strip()
-            prec = packhist.record_shipment_packing(
+            # Invoice Early isn't a real packing, so don't learn box suggestions from it.
+            prec = None if invoice_early else packhist.record_shipment_packing(
                 company=company_name,
                 order_ids=order_ids,
                 boxes=boxes_summary or boxes,
@@ -31324,7 +31410,10 @@ def process_shipment():
         resp_payload = {
             "labels": full_label_urls,
             "invoice": invoice_url,
-            "slips": slip_urls if slip_urls else [slip_url],
+            "slips": slip_urls if slip_urls else ([slip_url] if slip_url else []),
+            "invoice_early": invoice_early,
+            "invoice_early_label": invoice_early_label or None,
+            "shipping_line_amt": shipping_line_amt,
             "open_label_windows": open_lbl,
             "open_slip_windows": open_slip,
             "labels_copied_to_folder": bool(labels_copied_ok),
