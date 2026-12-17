@@ -362,6 +362,18 @@
    "source": "p23@1395,1063"
   },
   {
+   "id": "classic-leather-cobalt",
+   "name": "Cobalt",
+   "line": "Classic Leather",
+   "origin": "USA",
+   "kind": "material",
+   "hex": "#1f4aa0",
+   "solid": true,
+   "tile": "classic-leather-cobalt.jpg",
+   "tileInches": 2.1,
+   "source": "added: South Beach Cobalt (colour estimated, Dec 2026)"
+  },
+  {
    "id": "classic-leather-powder-blue",
    "name": "Powder Blue",
    "line": "Classic Leather",
