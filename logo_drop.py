@@ -73,9 +73,10 @@ def register_routes(app, *, login_required):
             kind = (f.mimetype or "").lower()
             if not OK_TYPES.match(kind):
                 low = f.filename.lower()
-                kind = "application/pdf" if low.endswith(".pdf") else "image/svg+xml" if low.endswith(".svg") else ""
+                kind = ("application/pdf" if low.endswith(".pdf") else "image/svg+xml" if low.endswith(".svg")
+                        else "application/postscript" if low.endswith((".eps", ".epsf", ".ai")) else "")
             if not kind:
-                return jsonify({"error": f"{f.filename} isn't a picture. Send a photo, screenshot, PNG, JPG or PDF."}), 415
+                return jsonify({"error": f"{f.filename} isn't a picture. Send a photo, screenshot, PNG, JPG, PDF or EPS."}), 415
             iid = uuid.uuid4().hex[:12]
             try:
                 os.makedirs(os.path.join(DIR, key), exist_ok=True)
