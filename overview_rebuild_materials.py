@@ -482,7 +482,8 @@ def _collect_material_job_demand(
         ship_cell = _lookup_order(ship_by_order, ord_)
         hs_cell = _lookup_order(hs_by_order, ord_) if hs_by_order else None
         d = _days_until_material_need(due_cell, ship_cell, hs_cell)
-        if d is None or d > FUTURE_DUE_DAYS:
+        # No readable date: treat as near-term so it is never hidden in Plan ahead.
+        if d is not None and d > FUTURE_DUE_DAYS:
             future_keys[key] = max(future_keys.get(key, 0.0), qty)
         else:
             now_keys[key] = max(now_keys.get(key, 0.0), qty)
@@ -514,10 +515,20 @@ def _material_buy_later_first(
     """
     toBuy from ledger hole; assign to later job shortfall first, remainder to now.
     """
+    """
+    Split what to buy into Order now (columns M) and Plan ahead (column N).
+
+    Material Inventory is a ledger: physical stock minus demand for jobs not yet
+    cut (Material Log OUT rows). So inventory + on order is already AFTER every
+    open job. To see which jobs the stock covers, add that demand back to get the
+    stock before jobs, use it on jobs due within 60 days (or overdue) first, and
+    only what is still short for jobs due 60+ days out goes to Plan ahead.
+    Any extra top-up to the reorder level that no job needs goes to Order now.
+    """
     inv = _zero_if_dust(on_hand)
     oo = _zero_if_dust(on_ord)
-    sum_now = _zero_if_dust(sum_now)
-    sum_future = _zero_if_dust(sum_future)
+    sum_now = max(0.0, _zero_if_dust(sum_now))
+    sum_future = max(0.0, _zero_if_dust(sum_future))
     net = inv + oo
     target = max(0.0, float(reorder or 0))
     raw_hole = target - net
@@ -525,27 +536,24 @@ def _material_buy_later_first(
         to_buy = 0
     else:
         to_buy = max(0, int(math.ceil(raw_hole - 1e-9)))
-    available = max(0.0, inv) + max(0.0, oo)
-    raw_now, raw_later, _ = _allocate_stock_cover_near_first(available, sum_now, sum_future)
+    # Stock (on hand + on order) before the open jobs took their share.
+    before_jobs = max(0.0, net + sum_now + sum_future)
+    raw_now, raw_later, _ = _allocate_stock_cover_near_first(before_jobs, sum_now, sum_future)
+    restock = max(0, to_buy - raw_now - raw_later)
+    need_now = raw_now + restock
+    need_later = raw_later
     meta = {
         "net": net,
         "toBuy": to_buy,
-        "available": available,
-        "sumNow": float(sum_now or 0),
-        "sumFuture": float(sum_future or 0),
+        "available": before_jobs,
+        "sumNow": float(sum_now),
+        "sumFuture": float(sum_future),
         "rawNow": raw_now,
         "rawLater": raw_later,
+        "restock": restock,
+        "shortNow": need_now,
+        "shortFuture": need_later,
     }
-    if to_buy <= 0:
-        return 0, 0, meta
-    if raw_now <= 0 and raw_later <= 0:
-        meta["shortNow"] = 0
-        meta["shortFuture"] = to_buy
-        return 0, to_buy, meta
-    need_later = min(to_buy, raw_later)
-    need_now = max(0, to_buy - need_later)
-    meta["shortNow"] = need_now
-    meta["shortFuture"] = need_later
     return need_now, need_later, meta
 
 
@@ -570,7 +578,7 @@ def _bucket_for_thread(
             continue
         min_days = d if min_days is None else min(min_days, d)
     if min_days is None:
-        return "future"
+        return "now"
     return "future" if min_days > FUTURE_DUE_DAYS else "now"
 
 

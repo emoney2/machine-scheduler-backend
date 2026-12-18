@@ -15527,7 +15527,27 @@ def _overview_uncut_jobs_by_material(cut_values, fur_values, complete_orders=Non
     return {"fur": fur_jobs, "cut": cut_jobs}
 
 
-def _overview_attach_uncut_jobs(groups, jobs_by_material):
+def _overview_job_is_plan_ahead(job, due_by_order=None):
+    """True when a job's Due Date is more than 60 days out (Plan ahead column).
+
+    Uses the Production Orders Due Date (same date the to-order math uses),
+    falling back to the Cut/Fur List due. Overdue or unreadable dates are near-term.
+    """
+    from overview_rebuild_materials import FUTURE_DUE_DAYS, _days_until_material_need
+
+    due = (due_by_order or {}).get(job.get("order"))
+    if due in (None, ""):
+        due = job.get("due")
+    days = _days_until_material_need(due, None)
+    return days is not None and days > FUTURE_DUE_DAYS
+
+
+def _overview_attach_uncut_jobs(groups, jobs_by_material, bucket=None, due_by_order=None):
+    """Attach the uncut jobs behind each material.
+
+    bucket "now" keeps jobs due within 60 days (or overdue); "future" keeps jobs
+    due more than 60 days out, so each column lists only the jobs it is for.
+    """
     jobs_by_material = jobs_by_material or {}
     fur_jobs = jobs_by_material.get("fur") or {}
     cut_jobs = jobs_by_material.get("cut") or {}
@@ -15537,7 +15557,14 @@ def _overview_attach_uncut_jobs(groups, jobs_by_material):
                 continue
             key = _overview_norm_material_name(item.get("name"))
             source = fur_jobs if _overview_material_uses_fur_list(item.get("name")) else cut_jobs
-            item["jobs"] = list(source.get(key) or [])
+            jobs = list(source.get(key) or [])
+            if bucket in ("now", "future"):
+                want_future = bucket == "future"
+                jobs = [
+                    j for j in jobs
+                    if _overview_job_is_plan_ahead(j, due_by_order) == want_future
+                ]
+            item["jobs"] = jobs
     return groups
 
 
@@ -15945,12 +15972,20 @@ def build_overview_payload():
             len(lines_future),
         )
 
+        due_by_order = {}
+        for o in orders_full_for_pairing or []:
+            oid = _overview_normalize_order_key(o.get("Order #"))
+            if oid:
+                due_by_order[oid] = o.get("Due Date")
+
         vendor_list = _overview_drop_idle_dust_materials(
             _overview_attach_uncut_jobs(
                 _overview_parse_material_lines_to_vendor_groups(
                     lines_now, material_color_map
                 ),
                 uncut_by_material,
+                bucket="now",
+                due_by_order=due_by_order,
             ),
             material_ledger,
         )
@@ -15960,6 +15995,8 @@ def build_overview_payload():
                     lines_future, material_color_map
                 ),
                 uncut_by_material,
+                bucket="future",
+                due_by_order=due_by_order,
             ),
             material_ledger,
         )
