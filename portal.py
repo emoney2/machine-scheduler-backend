@@ -530,6 +530,21 @@ class Portal:
                             for p in text.split("\n\n"))
         self.send(email, subject, f'<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">{html_note}</div>', text)
 
+    def day_link(self, raw_email: str, hours: int = 24) -> dict:
+        """Justin's sign-in link for one customer that works all day, for clubs whose email holds the code notes.
+        Nothing is emailed: Justin pastes it into his own email thread with them."""
+        email = norm_email(raw_email)
+        if not email:
+            raise PortalError("Enter a valid email address.")
+        hours = max(1, min(int(hours or 24), 72))
+        token = secrets.token_urlsafe(32)
+        expires = now() + _dt.timedelta(hours=hours)
+        self.s.insert("portal_login_codes", {
+            "email": email, "token_hash": sha(token), "code_hash": sha(email + ":day-link:" + secrets.token_hex(8)),
+            "expires_at": iso(expires), "tries": 0,
+        })
+        return {"url": f"{self.portal_url}/verify?t={token}", "expiresAt": iso(expires)}
+
     def verify(self, token: str = "", email: str = "", code: str = "") -> dict:
         row = None
         if token:
@@ -3418,6 +3433,13 @@ def register_routes(app, *, supabase, login_required, logger=None, read_director
     @handle
     def admin_club_test(club_id):
         return ok({"url": portal.test_link(club_id)})
+
+    @bp.route("/api/portal/admin/day-link", methods=["POST"])
+    @login_required
+    @handle
+    def admin_day_link():
+        b = body()
+        return ok(portal.day_link(b.get("email"), b.get("hours") or 24))
 
     @bp.route("/api/portal/admin/rep-preview", methods=["POST"])
     @login_required

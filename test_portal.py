@@ -1067,3 +1067,30 @@ class RecipientTests(unittest.TestCase):
         self.assertIn("new designs", out.sent[-1]["subject"])
         with self.assertRaises(P.PortalError):
             p.notify_designs(club["id"], "D5001", "new", [])
+
+
+class DayLinkTest(unittest.TestCase):
+    def test_day_link_lasts_the_day(self):
+        p, out = make()
+        r = p.day_link("Pat@SuccessionGolf.com")
+        token = r["url"].split("t=")[1]
+        self.assertEqual(out.sent, [])   # nothing emailed
+        real_now = P.now
+        try:
+            P.now = lambda: real_now() + dt.timedelta(hours=23)
+            self.assertIn("session", p.verify(token=token))
+        finally:
+            P.now = real_now
+        with self.assertRaises(P.PortalError):   # one use
+            p.verify(token=token)
+
+    def test_day_link_runs_out(self):
+        p, out = make()
+        token = p.day_link("pat@successiongolf.com")["url"].split("t=")[1]
+        real_now = P.now
+        try:
+            P.now = lambda: real_now() + dt.timedelta(hours=25)
+            with self.assertRaises(P.PortalError):
+                p.verify(token=token)
+        finally:
+            P.now = real_now
