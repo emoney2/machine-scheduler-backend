@@ -63,8 +63,10 @@ class MyChart:
             return {}
         try:
             data = self.sb.storage.from_(BUCKET).download(PATH)
-        except Exception:
-            return {}   # nothing saved yet
+        except Exception as e:
+            if re.search(r"not.?found|404|does not exist", str(e), re.I):
+                return {}   # nothing saved yet
+            raise RuntimeError("the DMC chart couldn't be read") from e
         try:
             rows = json.loads(data.decode("utf-8")).get("threads", [])
             return {r["code"]: r for r in rows if r.get("code") and r.get("hex")}
@@ -78,33 +80,59 @@ class MyChart:
         body = json.dumps({"threads": sorted(self.threads.values(), key=lambda r: r["code"])}, indent=1).encode("utf-8")
         self.sb.storage.from_(BUCKET).upload(PATH, body, {"content-type": "application/json", "upsert": "true"})
 
+    def _fresh(self):
+        """Always the chart as saved online, so every device and every server worker sees the same one."""
+        if self.sb:
+            try:
+                self.threads = self._read()
+            except Exception:
+                if self.threads is None:
+                    raise   # never save over the chart without having read it
+                logger.warning("[my-dmc] reading the chart failed; using the last copy read")
+        elif self.threads is None:
+            self.threads = {}
+
     def all(self) -> list[dict]:
         with self.lock:
-            if self.threads is None:
-                self.threads = self._read()
+            self._fresh()
             return sorted(self.threads.values(), key=lambda r: r["code"])
 
     def save(self, rows) -> list[dict]:
-        """Add or update threads: [{code, hex, name?}]. Returns the whole chart."""
+        """Add or update threads: [{code, hex, name?, checked?}]. Returns the whole chart.
+        A thread keeps its "checked" mark (Justin compared it with his real thread) while its color stays the
+        same; a new color takes the mark off until he checks it again."""
         names = dmc_names()
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self.lock:
-            if self.threads is None:
-                self.threads = self._read()
+            self._fresh()
             for r in rows or []:
                 code, hx = clean_code(r.get("code")), clean_hex(r.get("hex"))
                 if not code or not hx:
                     continue
-                name = str(r.get("name") or "").strip() or names.get(code.upper(), "")
-                self.threads[code] = {"code": code, "name": name, "hex": hx, "updated": now}
+                old = self.threads.get(code) or {}
+                name = str(r.get("name") or "").strip() or old.get("name") or names.get(code.upper(), "")
+                checked = bool(old.get("checked")) and old.get("hex") == hx
+                if "checked" in r:
+                    checked = bool(r.get("checked"))
+                self.threads[code] = {"code": code, "name": name, "hex": hx, "updated": now, "checked": checked}
             self._write()
+            return sorted(self.threads.values(), key=lambda r: r["code"])
+
+    def set_checked(self, code, checked: bool) -> list[dict]:
+        code = clean_code(code)
+        with self.lock:
+            self._fresh()
+            t = self.threads.get(code)
+            if t is not None:
+                t["checked"] = bool(checked)
+                t["checkedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds") if checked else None
+                self._write()
             return sorted(self.threads.values(), key=lambda r: r["code"])
 
     def remove(self, code) -> list[dict]:
         code = clean_code(code)
         with self.lock:
-            if self.threads is None:
-                self.threads = self._read()
+            self._fresh()
             if self.threads.pop(code, None) is not None:
                 self._write()
             return sorted(self.threads.values(), key=lambda r: r["code"])

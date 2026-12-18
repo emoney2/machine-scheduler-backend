@@ -294,7 +294,10 @@ def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None,
     images = ask_ai(logo_png, chart_png, prompt_for(r + 2, c + 2, product), size)
     if chart is None:
         import my_dmc_chart
-        chart = my_dmc_chart.chart().all()   # may be empty: then every color comes back to be numbered
+        try:
+            chart = my_dmc_chart.chart().all()   # may be empty: then every color comes back to be numbered
+        except Exception:
+            chart = []
     options = []
     for png in images:
         try:

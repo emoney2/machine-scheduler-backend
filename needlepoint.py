@@ -43,14 +43,19 @@ def register_routes(app, *, login_required, supabase=None):
             return jsonify({"error": "Something went wrong making the drafts. Try again."}), 500
 
     def _out(rows):
-        return [{"code": t["code"], "name": t["name"], "hex": t["hex"]} for t in rows]
+        return [{"code": t["code"], "name": t["name"], "hex": t["hex"], "checked": bool(t.get("checked"))} for t in rows]
 
     @app.route(f"{PREFIX}/dmc", methods=["GET"])
     @login_required
     def needlepoint_dmc_chart():
         """The shop's own DMC chart (only the numbers given a color so far) plus every DMC name for lookups."""
         import my_dmc_chart
-        return jsonify({"threads": _out(my_dmc_chart.chart().all()), "names": my_dmc_chart.dmc_names()})
+        try:
+            rows = my_dmc_chart.chart().all()
+        except Exception:
+            app.logger.exception("Reading the DMC chart failed")
+            return jsonify({"error": "Your DMC chart couldn't be loaded. Try again."}), 502
+        return jsonify({"threads": _out(rows), "names": my_dmc_chart.dmc_names()})
 
     @app.route(f"{PREFIX}/dmc", methods=["POST"])
     @login_required
@@ -64,6 +69,18 @@ def register_routes(app, *, login_required, supabase=None):
             app.logger.exception("Saving the DMC chart failed")
             return jsonify({"error": "The DMC chart couldn't be saved. Try again."}), 500
         return jsonify({"threads": _out(saved)})
+
+    @app.route(f"{PREFIX}/dmc/<code>/checked", methods=["POST"])
+    @login_required
+    def needlepoint_dmc_checked(code):
+        """Mark a thread checked against the real DMC thread (or take the mark off): {"checked": true|false}."""
+        import my_dmc_chart
+        on = bool((request.get_json(silent=True) or {}).get("checked", True))
+        try:
+            return jsonify({"threads": _out(my_dmc_chart.chart().set_checked(code, on))})
+        except Exception:
+            app.logger.exception("Marking a DMC thread checked failed")
+            return jsonify({"error": "That couldn't be saved. Try again."}), 500
 
     @app.route(f"{PREFIX}/dmc/<code>", methods=["DELETE"])
     @login_required
