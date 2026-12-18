@@ -2963,8 +2963,9 @@ class Portal:
             raise PortalError("Club not found.", 404)
         design_no = clean(design_no, 20)
         kind = "changes" if kind == "changes" else "new"
+        questions = self._open_questions(club, design_no)   # read before this email is logged as sent
         if sample:
-            self._designs_email(self.admin_email, kind, design_no)
+            self._designs_email(self.admin_email, kind, design_no, questions=questions)
             return {"sent": [self.admin_email]}
         people = [r for r in self._club_people(club) if r["id"] in set(member_ids or [])]
         if not people:
@@ -2972,7 +2973,7 @@ class Portal:
         # the club's sales rep is CC'd (on the first email only, so they get one copy)
         rep_cc = self._rep_cc(club)
         for i, r in enumerate(people):
-            self._designs_email(r["email"], kind, design_no, cc=rep_cc if i == 0 else None)
+            self._designs_email(r["email"], kind, design_no, cc=rep_cc if i == 0 else None, questions=questions)
         # for the design's history on the Designs tab ("Emailed Camden the updated designs")
         self.s.insert("portal_alerts", {"kind": "design_emailed", "club_id": club["id"], "member_id": None, "status": "done",
                                         "payload": {"designNo": design_no, "kind": kind,
@@ -2983,10 +2984,59 @@ class Portal:
                 self.s.update("portal_alerts", a["id"], {"status": "done", "action": "updated", "decided_at": iso()})
         return {"sent": [r["email"] for r in people] + ([f"{rep_cc} (CC)"] if rep_cc else [])}
 
-    def _designs_email(self, to, kind, design_no, cc=None):
-        """'Your new designs are ready' or 'Your updated designs are ready'."""
+    def _open_questions(self, club, design_no) -> list:
+        """Justin's replies on a design (typed in the Studio) since the club was last emailed about it, oldest first,
+        as (design name, text). They ride along on the next Save and email so the club sees what he asked."""
+        if not club or not design_no:
+            return []
+        alerts = self.s.find("portal_alerts", club_id=club["id"])
+        mine = lambda a: str((a.get("payload") or {}).get("designNo") or "") == str(design_no)
+        last = max((a.get("created_at") or "" for a in alerts if a.get("kind") == "design_emailed" and mine(a)), default="")
+        replies = sorted((a for a in alerts if a.get("kind") == "design_reply" and mine(a)
+                          and (a.get("payload") or {}).get("from") == "jr" and (a.get("created_at") or "") > last),
+                         key=lambda a: a.get("created_at") or "")
+        if not replies:
+            return []
+        names = {}
+        try:
+            d = next((x for x in self._club_sessions(club) if x["number"] == design_no), None)
+            if d:
+                names = {pg["letter"]: pg["name"] for pg in self._design_pages(club, d)}
+        except Exception as e:   # names are a nicety: the questions still go out
+            log.warning("portal: design names for %s not loaded: %s", design_no, e)
+        out = []
+        for a in replies:
+            p = a.get("payload") or {}
+            L = p.get("letter") or ""
+            if not L:
+                label = "All your designs"
+            else:
+                nm = names.get(L) or p.get("design") or ""
+                label = f"Design {L}, {nm}" if nm else f"Design {L}"
+            out.append((label, p.get("text") or ""))
+        return out
+
+    def _designs_email(self, to, kind, design_no, cc=None, questions=None):
+        """'Your new designs are ready' or 'Your updated designs are ready'. When Justin replied on a design in the
+        Studio (questions), the email quotes each one so the club answers before approving."""
+        questions = questions or []
+        qs_html = "".join(
+            f'<p style="line-height:1.5;margin:0 0 12px;font-size:15px;border-left:3px solid #000000;padding-left:12px">'
+            f'<b>{html.escape(lbl)}</b><br>{html.escape(t)}</p>' for lbl, t in questions)
+        qs_text = "".join(f"\n{lbl}: {t}" for lbl, t in questions)
         if kind == "changes":
             label = f"design {design_no}" if design_no else "your designs"
+            if questions:
+                inner = (para(f"We updated {html.escape(label)}, and we have a question before you approve:"
+                              if len(questions) == 1 else
+                              f"We updated {html.escape(label)}, and we have a few questions before you approve:") +
+                         qs_html + para("Answer right under the design in your portal, then approve and pick your quantities.") +
+                         button(self.portal_url, "Answer and see your designs"))
+                self.signed_mail(to, f"A question on your designs ({design_no})" if design_no else "A question on your designs",
+                          "A question on your designs", inner,
+                          f"We updated {label}, and we have a question before you approve:{qs_text}\n\n"
+                          f"Answer under the design in your portal: {self.portal_url}", cc=cc)
+                return
             inner = (para(f"We made the changes you asked for on {html.escape(label)}. Take a look, and when it's right, "
                           "approve it and pick your quantities.") + button(self.portal_url, "See the new version"))
             self.signed_mail(to, f"Your updated designs are ready ({design_no})" if design_no else "Your updated designs are ready",
@@ -2996,15 +3046,20 @@ class Portal:
             label = f"design {design_no}" if design_no else "new designs"
             inner = (para(f"Your new designs from JR &amp; Co. are ready in your portal ({html.escape(label)}). "
                           "Look through them, tell us what you love or want changed, and pick your quantities.") +
-                     button(self.portal_url, "See your designs"))
+                     (para("We also have a question for you:" if len(questions) == 1 else "We also have a few questions for you:")
+                      + qs_html if questions else "") +
+                     button(self.portal_url, "Answer and see your designs" if questions else "See your designs"))
             self.signed_mail(to, f"Your new designs are ready ({design_no})" if design_no else "Your new designs are ready",
-                      "Your designs are ready", inner, f"Your new designs are ready: {self.portal_url}", cc=cc)
+                      "Your designs are ready", inner,
+                      f"Your new designs are ready: {self.portal_url}" + (f"\n\nWe have a question for you:{qs_text}" if questions else ""),
+                      cc=cc)
 
     def _changes_ready(self, club, design_no, people=None):
         """'Your updated designs are ready': to the people given, or everyone at the club."""
         people = self._club_people(club) if people is None else people
+        questions = self._open_questions(club, design_no)
         for r in people:
-            self._designs_email(r["email"], "changes", design_no)
+            self._designs_email(r["email"], "changes", design_no, questions=questions)
         return len(people)
 
     def _welcome(self, m, club):

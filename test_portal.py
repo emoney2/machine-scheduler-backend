@@ -972,6 +972,43 @@ class SecondRoundTests(unittest.TestCase):
         self.assertEqual(out.sent[-1]["cc"], "blake@lybrandgolf.com")
 
 
+class QuestionsInEmailTests(unittest.TestCase):
+    def test_studio_replies_ride_along_on_save_and_email(self):
+        p, out = make()
+        club = p.studio_company_sent("Lakeside Golf Club")
+
+        class FakeStudio:
+            rows = [{"number": "D4003", "club": "Lakeside Golf Club", "count": 1, "updated": "2026-12-02T10:00:00Z",
+                     "orders": {}, "pictures": [
+                         {"id": "a", "batch": "1", "letter": "B", "product": "Driver", "name": "Camo", "base": True}]}]
+
+            def sessions(self):
+                return self.rows
+
+            def download(self, fid):
+                return b"x"
+
+        p.studio = FakeStudio()
+        p.admin_add_person(club["id"], "Sam", "Lake", "sam@lakeside.com")
+        p.test_link(club["id"])
+        sid = next(x["id"] for x in p.design_recipients("Lakeside Golf Club")["people"] if x["email"] == "sam@lakeside.com")
+        # no replies: the email is the usual one
+        p.notify_designs(club["id"], "D4003", "changes", [sid])
+        self.assertIn("updated designs are ready", out.sent[-1]["subject"])
+        self.assertNotIn("question", out.sent[-1]["html"])
+        # a reply in the Studio: the next save and email quotes it under the design's name
+        p.admin_reply_design(club["id"], "D4003", "B", "Do you mean the logo bigger, or moved up?")
+        p.notify_designs(club["id"], "D4003", "changes", [sid])
+        m = out.sent[-1]
+        self.assertIn("question", m["subject"])
+        self.assertIn("Do you mean the logo bigger, or moved up?", m["html"])
+        self.assertIn("Design B", m["html"])
+        self.assertIn("Answer and see your designs", m["html"])
+        # already sent: the one after that doesn't repeat it
+        p.notify_designs(club["id"], "D4003", "changes", [sid])
+        self.assertNotIn("Do you mean", out.sent[-1]["html"])
+
+
 class QrCodeTests(unittest.TestCase):
     def _setup(self, updated=None):
         p, out = make()
