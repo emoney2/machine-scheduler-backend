@@ -15557,7 +15557,14 @@ def _overview_attach_uncut_jobs(groups, jobs_by_material, bucket=None, due_by_or
                 continue
             key = _overview_norm_material_name(item.get("name"))
             source = fur_jobs if _overview_material_uses_fur_list(item.get("name")) else cut_jobs
-            jobs = list(source.get(key) or [])
+            # Show the Production Orders Due Date: the Cut/Fur List "Due Date"
+            # column is often blank or stale (e.g. #217 says 4/3, real due 4/15/2027).
+            jobs = []
+            for j in source.get(key) or []:
+                real_due = (due_by_order or {}).get(j.get("order"))
+                if real_due not in (None, ""):
+                    j = {**j, "due": _overview_json_cell(real_due)}
+                jobs.append(j)
             if bucket in ("now", "future"):
                 want_future = bucket == "future"
                 jobs = [
