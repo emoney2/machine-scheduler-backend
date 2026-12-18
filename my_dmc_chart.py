@@ -68,16 +68,24 @@ class MyChart:
                 return {}   # nothing saved yet
             raise RuntimeError("the DMC chart couldn't be read") from e
         try:
-            rows = json.loads(data.decode("utf-8")).get("threads", [])
-            return {r["code"]: r for r in rows if r.get("code") and r.get("hex")}
-        except Exception:
+            body = json.loads(data.decode("utf-8"))
+        except Exception as e:
             logger.exception("[my-dmc] the saved chart couldn't be read")
-            return {}
+            raise RuntimeError("the DMC chart couldn't be read") from e   # never treated as empty, so never saved over
+        rows = body.get("threads", [])
+        got = {r["code"]: r for r in rows if r.get("code") and r.get("hex")}
+        if not body.get("checkedSince"):
+            # the checked mark (Dec 18 2026) came after the chart: every thread already on it is one Justin saved
+            # himself, so they all start checked; threads added from now on start unchecked
+            for r in got.values():
+                r["checked"] = True
+            self._backfilled = True
+        return got
 
     def _write(self):
         if not self.sb:
             return
-        body = json.dumps({"threads": sorted(self.threads.values(), key=lambda r: r["code"])}, indent=1).encode("utf-8")
+        body = json.dumps({"checkedSince": "2026-12-18", "threads": sorted(self.threads.values(), key=lambda r: r["code"])}, indent=1).encode("utf-8")
         self.sb.storage.from_(BUCKET).upload(PATH, body, {"content-type": "application/json", "upsert": "true"})
 
     def _fresh(self):
@@ -95,6 +103,12 @@ class MyChart:
     def all(self) -> list[dict]:
         with self.lock:
             self._fresh()
+            if getattr(self, "_backfilled", False) and self.threads:
+                self._backfilled = False
+                try:
+                    self._write()
+                except Exception:
+                    logger.exception("[my-dmc] saving the first checked marks failed")
             return sorted(self.threads.values(), key=lambda r: r["code"])
 
     def save(self, rows) -> list[dict]:
