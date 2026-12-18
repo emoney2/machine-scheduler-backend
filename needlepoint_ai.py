@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 MODEL = os.environ.get("OPENAI_NEEDLEPOINT_MODEL", "gpt-image-2")
 OPTIONS = 3
 MAX_COLORS = 6
+BELT_MAX_COLS = 150   # a belt is 704 long; a wordmark 12 tall needs well over 100
 PREFILL_DIST = 12   # how close (Lab) a draft color must be to a thread on the shop's chart to pre-fill its number
 
 
@@ -93,7 +94,7 @@ def grid_size(product: str, aspect: float, rows: int | None = None) -> tuple[int
         return max(10, min(40, r)), cols
     r = max(6, min(24, int(rows or 22)))
     c = int(round(r * aspect)) + 2
-    return r, max(10, min(70, c))
+    return r, max(10, min(BELT_MAX_COLS, c))   # a long wordmark keeps its real proportions (it used to be squeezed into 70)
 
 
 def blank_chart(rows: int, cols: int):
@@ -122,7 +123,9 @@ def prompt_for(rows: int, cols: int, product: str) -> str:
         f"and make the logo as large as it can be inside that border. Use the logo's own colors, at most {MAX_COLORS - 1} of them. "
         "Make it bold and readable at this small size: solid shapes, strokes one or two squares thick and always "
         "connected, smooth stepped curves, simplify tiny details to a few squares, and drop thin outer rings or "
-        "badges around the logo. Keep any letters clearly readable."
+        "badges around the logo. Keep any letters clearly readable. Keep the logo's real proportions: never stretch or "
+        "squash it, and give each letter its true width. Anything symmetrical in the logo (round letters like O, letters "
+        "like A, H, M, T, V, circles, crests) must be exactly symmetrical, square for square."
     )
 
 
@@ -285,6 +288,138 @@ def to_dmc(grid, chart):
     return cells, palette
 
 
+# ── a draft made by code: the logo's exact shape, no AI ──
+def exact_draft(raw: bytes, rows: int, cols: int, coverage: float = 0.4):
+    """The logo laid on the grid by measuring how much of each square it covers: true proportions, nothing redrawn.
+    Grid of colors (or None), rows x cols, with an empty ring round the edge, like the AI's charts."""
+    im = Image.open(io.BytesIO(raw)); im.load(); im = im.convert("RGBA")
+    flat = Image.new("RGB", im.size, (255, 255, 255)); flat.paste(im, mask=im.split()[3])
+    box = flat.convert("L").point(lambda v: 255 if v < 235 else 0).getbbox()
+    if not box:
+        return None
+    flat = flat.crop(box)
+    flat.thumbnail((1600, 1600))
+    a = flat.width / max(1, flat.height)
+    ih, iw = rows - 2, cols - 2
+    if iw / ih > a:
+        gh, gw = ih, max(1, round(ih * a))
+    else:
+        gw, gh = iw, max(1, round(iw / a))
+    from PIL import ImageChops, ImageFilter
+    # ink = anything clearly off the white background; its colors come from the ink alone
+    ink = flat.convert("L").point(lambda v: 255 if v < 215 else 0)
+    q = flat.quantize(colors=MAX_COLORS, method=Image.Quantize.MEDIANCUT)
+    pal = q.getpalette()[: MAX_COLORS * 3]
+    counts = {}
+    qa, ia = q.load(), ink.load()
+    step = max(1, int((flat.width * flat.height / 200000) ** 0.5))
+    for y in range(0, flat.height, step):
+        for x in range(0, flat.width, step):
+            if ia[x, y]:
+                counts[qa[x, y]] = counts.get(qa[x, y], 0) + 1
+    total = sum(counts.values())
+    if not total:
+        return None
+    inks = [k for k, v in counts.items() if v >= total * 0.02]
+    # the soft light edge around dark shapes isn't a color of its own: a near-white color is kept only if it is a
+    # real part of the logo (a good share of the ink), not just anti-aliasing
+    light = lambda k: min(pal[k * 3: k * 3 + 3]) > 190
+    inks = [k for k in inks if not light(k) or counts[k] >= total * 0.15] or inks
+    # a color that is just a darker color faded toward white (the soft edge of a letter) joins that color
+    col = lambda k: pal[k * 3: k * 3 + 3]
+    def faded_from(k):
+        a = col(k)
+        for j in sorted(inks, key=lambda j: -counts[j]):
+            if j == k or sum(col(j)) >= sum(a):
+                continue
+            c = col(j)
+            ts = [(a[i] - c[i]) / (255 - c[i]) for i in range(3) if 255 - c[i] > 20]
+            if ts and 0 < min(ts) and max(ts) < 1 and max(ts) - min(ts) < 0.18:
+                return j
+        return None
+    parent = {k: faded_from(k) for k in inks}
+    if any(v is not None for v in parent.values()):
+        def root(k):
+            seen = set()
+            while parent.get(k) is not None and k not in seen:
+                seen.add(k); k = parent[k]
+            return k
+        group = {}
+        for k in inks:
+            group.setdefault(root(k), []).append(k)
+    else:
+        group = {k: [k] for k in inks}
+    # thin strokes (serifs, hairlines) would fall between squares and vanish: the ink is thickened by about a
+    # third of a square to decide which squares get a stitch; each square's color comes from the ink as it is
+    cellpx = flat.width / gw
+    rad = max(1, int(round(cellpx * 0.3)))
+    size = rad * 2 + 1
+    fat = ink.filter(ImageFilter.MaxFilter(size)) if size >= 3 else ink
+    fill = fat.resize((gw, gh), Image.BOX).load()
+    raw_l, fat_l = {}, {}
+    for k, members in group.items():
+        m = ImageChops.multiply(q.point(lambda v, ms=tuple(members): 255 if v in ms else 0).convert("L"), ink)
+        raw_l[k] = m.resize((gw, gh), Image.BOX).load()
+        fat_l[k] = (m.filter(ImageFilter.MaxFilter(size)) if size >= 3 else m).resize((gw, gh), Image.BOX).load()
+    ox, oy = (cols - gw) // 2, (rows - gh) // 2
+    grid = [[None] * cols for _ in range(rows)]
+    for y in range(gh):
+        for x in range(gw):
+            if fill[x, y] / 255 < coverage:
+                continue
+            cov = {k: raw_l[k][x, y] for k in group}
+            if max(cov.values()) == 0:
+                cov = {k: fat_l[k][x, y] for k in group}
+            k = max(cov, key=cov.get)
+            grid[oy + y][ox + x] = tuple(pal[k * 3: k * 3 + 3])
+    return grid
+
+
+def symmetrize(cells):
+    """Shapes that are nearly symmetrical (an O, an A, a circle, a crest) made exactly symmetrical, left to right
+    and top to bottom: each separate shape is checked on its own, and so is the whole logo."""
+    h, w = len(cells), len(cells[0]) if cells else 0
+    if not h or not w:
+        return cells
+    out = [row[:] for row in cells]
+
+    def even_out(pts, x0, x1, y0, y1, need=0.9):
+        S = set(pts)
+        for axis in ("lr", "tb"):
+            mirror = (lambda p: (p[0], x0 + x1 - p[1])) if axis == "lr" else (lambda p: (y0 + y1 - p[0], p[1]))
+            both = sum(1 for p in S if mirror(p) in S)
+            if len(S) < 6 or both / len(S) < need or both == len(S):
+                continue
+            for p in list(S):
+                m = mirror(p)
+                if m not in S and 0 <= m[0] < h and 0 <= m[1] < w:
+                    if out[m[0]][m[1]] < 0:
+                        out[m[0]][m[1]] = out[p[0]][p[1]]
+                    S.add(m)
+        return S
+
+    seen = [[False] * w for _ in range(h)]
+    for sy in range(h):
+        for sx in range(w):
+            if seen[sy][sx] or out[sy][sx] < 0:
+                continue
+            stack, pts = [(sy, sx)], []
+            seen[sy][sx] = True
+            while stack:
+                y, x = stack.pop(); pts.append((y, x))
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):   # touching sides only, so letters stay apart
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < h and 0 <= xx < w and not seen[yy][xx] and out[yy][xx] >= 0:
+                        seen[yy][xx] = True; stack.append((yy, xx))
+            ys = [p[0] for p in pts]; xs = [p[1] for p in pts]
+            even_out(pts, min(xs), max(xs), min(ys), max(ys))
+    allp = [(y, x) for y in range(h) for x in range(w) if out[y][x] >= 0]
+    if allp:
+        ys = [p[0] for p in allp]; xs = [p[1] for p in allp]
+        even_out(allp, min(xs), max(xs), min(ys), max(ys), need=0.93)
+    return out
+
+
 def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None, chart=None) -> dict:
     product = product if product in ("key-fob", "headcover") else "belt"
     logo_png, aspect = prepare_logo(raw_logo)
@@ -299,6 +434,17 @@ def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None,
         except Exception:
             chart = []
     options = []
+    # first: the exact shape, made by code (true proportions, nothing redrawn)
+    try:
+        g = exact_draft(raw_logo, r + 2, c + 2)
+        got = to_dmc(g, chart) if g else None
+    except Exception:
+        logger.exception("[needlepoint-ai] the exact draft failed")
+        got = None
+    if got:
+        cells, palette = got
+        cells = symmetrize(cells)
+        options.append({"rows": len(cells), "cols": len(cells[0]), "cells": cells, "palette": palette, "label": "Exact shape"})
     for png in images:
         try:
             got = to_dmc(drop_background(read_chart(png, geo)), chart)
@@ -307,7 +453,8 @@ def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None,
             got = None
         if got:
             cells, palette = got
-            options.append({"rows": len(cells), "cols": len(cells[0]), "cells": cells, "palette": palette})
+            cells = symmetrize(cells)
+            options.append({"rows": len(cells), "cols": len(cells[0]), "cells": cells, "palette": palette, "label": "AI"})
     if not options:
         raise NeedlepointAIError("The AI's drafts couldn't be read. Try again.")
     return {"product": product, "chart": {"rows": r, "cols": c}, "options": options}
