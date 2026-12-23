@@ -145,6 +145,40 @@ class ShareTests(unittest.TestCase):
         self.assertEqual(self.c.post("/api/headcover-studio/studio-session", data={"number": "12", "data": "{}"}).status_code, 400)
         self.assertEqual(len([f for f in self.files.values() if f.get("appProperties", {}).get("jrDesignNo")]), 1)
 
+    def test_design_notes_are_emailed_once(self):
+        import sys, types
+        g = types.ModuleType("googleapiclient"); h = types.ModuleType("googleapiclient.http")
+        h.MediaIoBaseUpload = lambda *a, **k: object(); sys.modules.setdefault("googleapiclient", g); sys.modules.setdefault("googleapiclient.http", h)
+        mails, ok = [], [False]
+
+        class Portal:
+            admin_email = "me@x.com"
+
+            def design_saved(self, n):
+                pass
+
+            def mail(self, to, subject, title, inner, text, cc=None):
+                mails.append((to, subject, inner, text, cc))
+                return ok[0]
+        self.c.application.extensions["jrco_portal"] = Portal()
+
+        def save(notes):
+            d = {"number": "D1001", "key": "k1", "name": "Peachtree", "data": "{}"}
+            if notes is not None:
+                d["notes"] = json.dumps(notes)
+            return self.c.post("/api/headcover-studio/studio-session", data=d).get_json()
+        a = [{"letter": "B", "design": "Camo Driver", "text": "Wants a <tassel>"}]
+        self.assertNotIn("notesEmail", save(None))
+        self.assertNotIn("notesEmail", save([{"letter": "A", "text": "  "}]))
+        self.assertEqual(save(a)["notesEmail"], "failed")   # the session is still saved, and it tries again next time
+        ok[0] = True
+        self.assertEqual(save(a)["notesEmail"], "sent")
+        self.assertNotIn("notesEmail", save(a))   # the same notes aren't sent twice
+        self.assertEqual(save(a + [{"letter": "C", "design": "Belt", "text": "Longer"}])["notesEmail"], "sent")
+        self.assertEqual((len(mails), mails[1][0], mails[1][4]), (3, "me@x.com", None))
+        self.assertIn("D1001-B · Camo Driver", mails[1][2])
+        self.assertIn("&lt;tassel&gt;", mails[1][2])
+
     def test_design_numbers_in_order_and_designs_list(self):
         import sys, types
         g = types.ModuleType("googleapiclient"); h = types.ModuleType("googleapiclient.http")

@@ -27,6 +27,7 @@ import-time dependency on server.py.
 import datetime
 import difflib
 import hashlib
+import html
 import io
 import json
 import os
@@ -359,6 +360,41 @@ def share_wait_page(token):
 
 PICTURE_HOOKS = []   # fn(drive_id, modified_digits, jpeg_bytes) after a portal picture is up (the portal warms its copy)
 SAVED_AT = [0.0]   # when the Studio last sent something the Client Portal shows (studio_link reads it)
+
+
+def studio_notes(raw) -> list:
+    """The notes on a session's designs, as the Studio sends them: [{letter, design, text}]."""
+    try:
+        rows = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        text = str(r.get("text") or "").strip()[:2000] if isinstance(r, dict) else ""
+        if text:
+            out.append({"letter": str(r.get("letter") or "")[:4], "design": str(r.get("design") or "")[:160], "text": text})
+    return out[:100]
+
+
+def email_studio_notes(portal, number: str, club: str, notes: list) -> bool:
+    """Reminds Justin (nobody else) of what he noted on a session's designs."""
+    from portal import button, para
+    if not portal.admin_email:
+        return False
+    esc = html.escape
+    base = (os.environ.get("STUDIO_URL") or "https://machineschedule.netlify.app/headcover-studio").rstrip("/")
+    link = f"{base}?design={number}"
+    many = len(notes) > 1
+    subject = f"To do for {club} ({number}): {len(notes)} design note{'s' if many else ''}"
+    label = lambda n: " · ".join(x for x in (f"{number}-{n['letter']}" if n["letter"] else "", n["design"]) if x)
+    inner = para(f"You left {'these notes' if many else 'this note'} on <b>{esc(club)}</b>'s designs. "
+                 "The changes or extra designs still need to be added.")
+    inner += "".join(f'<div style="margin:0 0 14px;padding:12px 14px;background:#f4f4f2;border-left:3px solid #000">'
+                     f'<b>{esc(label(n))}</b><br>{esc(n["text"]).replace(chr(10), "<br>")}</div>' for n in notes)
+    inner += button(link, "Open in the Studio") + para("When one is finished, tap Done on its note so it drops off this list.")
+    text = "\n\n".join(f"{label(n)}\n{n['text']}" for n in notes)
+    return bool(portal.mail(portal.admin_email, subject, "Design notes to finish", inner,
+                            f"Notes to finish for {club}:\n\n{text}\n\n{link}"))
 
 
 def register_routes(app, *, login_required, get_drive, send_cached_json, material_rows,
@@ -715,7 +751,21 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
                         portal.reps.studio_saved(name, props.get("jrRep", ""), number, props.get("jrRequest", ""))
                     except Exception:
                         logger.exception("[headcover-studio] putting the rep on %s failed", name)
-            return jsonify({"ok": True, "number": number})
+            out = {"ok": True, "number": number}
+            notes = studio_notes(request.form.get("notes"))
+            if notes:   # Justin's own notes on designs: emailed when they're new or changed, not on every save
+                sig = hashlib.sha256(json.dumps(notes).encode("utf-8")).hexdigest()[:16]
+                if old_ap.get("jrNotes") != sig:
+                    sent = False
+                    try:
+                        sent = bool(portal) and email_studio_notes(portal, number, name, notes)
+                        if sent:
+                            f = _session_file(drive, number)
+                            drive.files().update(fileId=f["id"], body={"appProperties": {"jrNotes": sig}}, supportsAllDrives=True).execute()
+                    except Exception:
+                        logger.exception("[headcover-studio] notes email for %s failed", number)
+                    out["notesEmail"] = "sent" if sent else "failed"
+            return jsonify(out)
         except Exception as e:   # pragma: no cover - Drive errors
             logger.exception("[headcover-studio] session save failed")
             return jsonify({"error": f"Drive error: {e}"}), 500
