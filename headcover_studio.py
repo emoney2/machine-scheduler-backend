@@ -400,6 +400,9 @@ def email_studio_notes(portal, number: str, club: str, notes: list) -> bool:
 def register_routes(app, *, login_required, get_drive, send_cached_json, material_rows,
                     list_children, create_folder, upload_bytes, logger):
     """Wire the Headcover Studio routes into the Flask app (called once from server.py)."""
+    import patch_files
+
+    patch_files.register_routes(app, login_required=login_required, get_drive=get_drive, logger=logger)   # circle patch DXFs -> the order's folder
 
     @app.after_request
     def _note_studio_save(resp):
