@@ -1,6 +1,7 @@
 """Circle Patch laser files.
 
-The order form draws a circle patch order's DXFs (two cut circles and the engraving sheet) in the browser, from the
+The order form draws a circle patch order's DXFs (two cut circles and the engraving sheet) and its two LightBurn files
+(LASER-<order>-JIG and LASER-<order>-ENGRAVE, opened by JR Scan on the laser computer) in the browser, from the
 Headcover Studio's own drawing, once the order has its number. This saves them in that order's Drive folder.
 Sending them again (an edited order) replaces the files instead of adding copies.
 """
@@ -15,7 +16,7 @@ _NAME = re.compile(r"^[\w .+()-]{1,140}\.dxf$", re.I)
 
 
 def check_files(order, files):
-    """-> (list of (name, bytes), error). Only DXFs named for this order get through."""
+    """-> (list of (name, bytes), error). Only DXFs and LightBurn files named for this order get through."""
     order = str(order or "").strip()
     if not re.fullmatch(r"[0-9]{1,6}", order):
         return [], "That order number isn't valid."
@@ -24,6 +25,11 @@ def check_files(order, files):
     out = []
     for name, raw in files:
         name = str(name or "").strip()
+        if re.fullmatch(rf"LASER-{order}-(JIG|ENGRAVE)\.lbrn2", name):
+            if not raw or len(raw) > MAX_BYTES or b"<LightBurnProject" not in raw[:400]:
+                return [], f"{name} isn't a readable LightBurn file."
+            out.append((name, raw))
+            continue
         if not _NAME.match(name) or not name.startswith(f"{order}_"):
             return [], f"{name or 'A file'} isn't a laser file for order {order}."
         if not raw or len(raw) > MAX_BYTES or b"SECTION" not in raw[:400]:
@@ -44,11 +50,12 @@ def save_files(drive, folder_id, files):
                   pageSize=5, supportsAllDrives=True, includeItemsFromAllDrives=True)
             .execute().get("files", [])
         )
-        media = MediaIoBaseUpload(BytesIO(raw), mimetype="application/dxf", resumable=False)
+        mime = "application/xml" if name.endswith(".lbrn2") else "application/dxf"
+        media = MediaIoBaseUpload(BytesIO(raw), mimetype=mime, resumable=False)
         if found:
             drive.files().update(fileId=found[0]["id"], media_body=media, fields="id", supportsAllDrives=True).execute()
         else:
-            drive.files().create(body={"name": name, "parents": [folder_id], "mimeType": "application/dxf"},
+            drive.files().create(body={"name": name, "parents": [folder_id], "mimeType": mime},
                                  media_body=media, fields="id", supportsAllDrives=True).execute()
         saved.append(name)
     return saved

@@ -43,6 +43,16 @@ class PatchFiles(unittest.TestCase):
                              ("1840", [("1840_a/b.dxf", DXF)]), ("1840", [("1840_a'b.dxf", DXF)]), ("1840", [("1840_x.dxf", b"hello")])]:
             self.assertTrue(pf.check_files(order, files)[1], (order, files))
 
+    def test_lightburn(self):
+        lb = b'<?xml version="1.0"?>\n<LightBurnProject AppVersion="2.0.04">'
+        ok = [("LASER-1840-JIG.lbrn2", lb), ("LASER-1840-ENGRAVE.lbrn2", lb), ("1840_a.dxf", DXF)]
+        self.assertEqual(pf.check_files("1840", ok), (ok, None))
+        for n, raw in [("LASER-1841-JIG.lbrn2", lb), ("LASER-1840-CUT.lbrn2", lb), ("LASER-1840-JIG.lbrn2", b"hello"), ("1840_a.lbrn2", lb)]:
+            self.assertTrue(pf.check_files("1840", [(n, raw)])[1], n)
+        d = Drive({"LASER-1840-JIG.lbrn2": "old"})
+        pf.save_files(d, "F", ok)
+        self.assertEqual((d.updated, len(d.made)), (["old"], 2))
+
     def test_replaces(self):
         d = Drive({"1840_a.dxf": "old"})
         self.assertEqual(pf.save_files(d, "F", [("1840_a.dxf", DXF), ("1840_b.dxf", DXF)]), ["1840_a.dxf", "1840_b.dxf"])
