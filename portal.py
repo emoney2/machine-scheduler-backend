@@ -1706,6 +1706,9 @@ class Portal:
         # Sedgefield Country Club: custom art at 12 of a design instead of 24 (still 12 of each product) (Justin, Dec 10)
         "sedgefieldcountryclub": {"customDesign": 12},
         "sedgefieldcc": {"customDesign": 12},
+        # Oakmont Country Club: every design is 12, split by 6s across products, custom art too (Justin, Dec 27)
+        "oakmontcountryclub": {"product": 6, "design": 12, "customProduct": 6, "customDesign": 12},
+        "oakmontcc": {"product": 6, "design": 12, "customProduct": 6, "customDesign": 12},
     }
 
     def _rule_override(self, club) -> dict:

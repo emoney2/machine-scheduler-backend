@@ -861,6 +861,21 @@ class MinimumTests(unittest.TestCase):
         other = p.studio_company_sent("Lakeside Golf Club")
         self.assertEqual(p.rules_for(other)["customDesign"], 24)
 
+    def test_oakmont_is_12_split_by_6s_custom_too(self):
+        p, out = make()
+        club = p.studio_company_sent("Oakmont Country Club")
+        pages = [{"letter": "A", "name": "Camo", "custom": False, "products": [{"product": "Driver"}, {"product": "Fairway"}]},
+                 {"letter": "B", "name": "Clubhouse", "custom": True, "products": [{"product": "Driver"}]}]
+        L = lambda letter, product, q: {"letter": letter, "product": product, "qty": q, "reaction": "love"}
+        short = lambda lines: p.short_of_minimums(club, pages, lines)
+        for d in "AB":
+            self.assertIsNone(short([L(d, "Driver", 12)]))
+            self.assertIsNone(short([L(d, "Driver", 6), L(d, "Fairway", 6)]))
+            self.assertIn("at least 12", short([L(d, "Driver", 6)]))
+            self.assertIn("at least 6", short([L(d, "Driver", 9), L(d, "Fairway", 3)]))
+        self.assertEqual(p.rules_for({"name": "Oakmont CC"})["customDesign"], 12)
+        self.assertEqual(p.rules_for({"name": "Oakmont Hills Golf Club"})["customDesign"], 24)
+
 
 class TestLinkTests(unittest.TestCase):
     def test_test_as_customer_signs_in_for_real(self):
