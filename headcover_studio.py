@@ -403,6 +403,8 @@ def register_routes(app, *, login_required, get_drive, send_cached_json, materia
     import patch_files
 
     patch_files.register_routes(app, login_required=login_required, get_drive=get_drive, logger=logger)   # circle patch DXFs -> the order's folder
+    import order_art
+    order_art.register_routes(app, login_required=login_required, get_drive=get_drive, logger=logger)   # Illustrator originals -> the order's folder
 
     @app.after_request
     def _note_studio_save(resp):
