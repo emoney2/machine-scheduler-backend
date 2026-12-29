@@ -45,7 +45,7 @@ log = logging.getLogger("portal")
 MAX_UPLOAD_BYTES = 150 * 1024 * 1024   # a layered PSD or a big AI file
 MAX_FILES = 20
 REQUEST_PRODUCTS = ["Driver", "Fairway", "Hybrid", "Blade", "Mallet", "Mid Mallet", "Center Shaft Mallet", "DF3 Mallet",
-                    "Barrel", "Alignment Stick Cover", "Range Finder Case", "Zipper Pouch", "Valuables Pouch",
+                    "Barrel", "Barrel Fairway", "Alignment Stick Cover", "Range Finder Case", "Zipper Pouch", "Valuables Pouch",
                     "Yardage Book Holder", "Scorecard Holder", "Wine Tote", "Needlepoint Belt", "Needlepoint Key Fob",
                     "Printed Towel", "Striped Towel"]
 MERGE_DAYS = 60   # a second request for the same club while the first is still open adds to it

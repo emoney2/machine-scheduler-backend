@@ -1,0 +1,30 @@
+{
+ "name": "Painted Course",
+ "product": "Barrel Fairway",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 492.39,
+  "y": 310.75,
+  "w": 89.34,
+  "h": 89.34,
+  "rot": 0
+ },
+ "slots": [],
+ "design": "painted",
+ "printed": true,
+ "paint": {
+  "all": "paint-all.png",
+  "front": "paint-front.png"
+ },
+ "paintArea": "all",
+ "frame": "frame.png",
+ "notes": [
+  "made from the Barrel's template by headcover_tools/barrel_fairway.py"
+ ]
+}

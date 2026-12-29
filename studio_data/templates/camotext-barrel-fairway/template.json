@@ -1,0 +1,48 @@
+{
+ "name": "Camo Text",
+ "product": "Barrel Fairway",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 492.39,
+  "y": 310.75,
+  "w": 89.34,
+  "h": 89.34,
+  "rot": 0
+ },
+ "design": "camotext",
+ "slots": [],
+ "camotext": {
+  "cx": 537.9,
+  "cy": 815.2,
+  "len": 487,
+  "thick": 127,
+  "rot": 90,
+  "camo": [
+   343.1,
+   503.6,
+   373.9,
+   616.2
+  ],
+  "camoRot": false,
+  "mask": "text-area.png"
+ },
+ "logos": [
+  {
+   "x": 506.39,
+   "y": 331.56,
+   "w": 57.47,
+   "h": 57.47,
+   "rot": 0
+  }
+ ],
+ "frame": "frame.png",
+ "notes": [
+  "made from the Barrel's template by headcover_tools/barrel_fairway.py"
+ ]
+}

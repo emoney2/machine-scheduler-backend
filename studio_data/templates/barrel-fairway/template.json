@@ -1,0 +1,30 @@
+{
+ "name": "Solid",
+ "product": "Barrel Fairway",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "slots": [],
+ "notes": [
+  "made from the Barrel's template by headcover_tools/barrel_fairway.py"
+ ],
+ "markers": {
+  "JRCO_FUR_NAME": "Light Grey Fur"
+ },
+ "body": {
+  "name": "PRINT",
+  "material": null
+ },
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 492.39,
+  "y": 310.75,
+  "w": 89.34,
+  "h": 89.34,
+  "rot": 0
+ },
+ "frame": "frame.png"
+}

@@ -1,0 +1,55 @@
+{
+ "name": "Logo Pattern",
+ "product": "Barrel Fairway",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "design": "pattern",
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 482.59,
+  "y": 300.95,
+  "w": 108.96,
+  "h": 108.96,
+  "rot": 0
+ },
+ "notes": [
+  "made from the Barrel's template by headcover_tools/barrel_fairway.py"
+ ],
+ "pattern": {
+  "all": "pattern-all.png",
+  "front": "pattern-front.png"
+ },
+ "numberOnly": true,
+ "oldSchool": {
+  "num": [
+   0.3731,
+   0.06,
+   0.5879,
+   0.2437
+  ],
+  "band": {
+   "fx": 0.4982,
+   "fy": 0.7642,
+   "ang": 0,
+   "w": 1.0
+  },
+  "logo": {
+   "fx": 0.4693,
+   "fy": 0.5559,
+   "w": 2.72,
+   "maxW": 3.82,
+   "m": [
+    1,
+    0,
+    0,
+    0.78
+   ]
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "product": "Barrel Fairway",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 505.78,
+  "y": 324.1,
+  "w": 62.58,
+  "h": 62.58,
+  "rot": 0
+ },
+ "frame": "frame.png",
+ "name": "Light Camo",
+ "design": "stockcamo",
+ "printed": true,
+ "stock": [
+  "#ffffff",
+  "#f3f3f3",
+  "#e7e7e7"
+ ],
+ "stockNames": [
+  "White",
+  "Light grey",
+  "Grey"
+ ],
+ "slots": [
+  {
+   "name": "White",
+   "mask": "slot-0.png"
+  },
+  {
+   "name": "Light grey",
+   "mask": "slot-1.png"
+  },
+  {
+   "name": "Grey",
+   "mask": "slot-2.png"
+  }
+ ],
+ "notes": [
+  "made from the Barrel's template by headcover_tools/barrel_fairway.py"
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "name": "Exotic",
+ "product": "Barrel Fairway",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "design": "exotic",
+ "slots": [],
+ "frame": "frame.png",
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 482.59,
+  "y": 300.95,
+  "w": 108.96,
+  "h": 108.96,
+  "rot": 0
+ },
+ "notes": [
+  "made from the Barrel's template by headcover_tools/barrel_fairway.py"
+ ],
+ "logoFrom": "barrel-fairway"
+}

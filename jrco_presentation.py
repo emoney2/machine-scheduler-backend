@@ -241,6 +241,7 @@ def classify_flat_png_id(file_id: str) -> str:
 PRINT_OUTLINE_NAMES = {
     "alignment_stick_cover": "AlignmentStickCoverBlackOutline",
     "barrel": "BarrelDriverBlackOutline",
+    "barrel_fairway": "BarrelFairwayBlackOutline",
     "blade": "BladeBlackOutline",
     "center_shaft_mallet": "CenterShaftMalletTBlackOutline",
     "df3_mallet": "DF3MalletBlackOutline",

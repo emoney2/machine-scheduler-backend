@@ -39,6 +39,10 @@
       "dir": "templates/barrel/"
     },
     {
+      "id": "barrel-fairway",
+      "dir": "templates/barrel-fairway/"
+    },
+    {
       "id": "alignment-stick-cover",
       "dir": "templates/alignment-stick-cover/"
     },
@@ -109,6 +113,10 @@
     {
       "id": "exotic-barrel",
       "dir": "templates/exotic-barrel/"
+    },
+    {
+      "id": "exotic-barrel-fairway",
+      "dir": "templates/exotic-barrel-fairway/"
     },
     {
       "id": "stripes-driver",
@@ -267,6 +275,10 @@
       "dir": "templates/duckcamo-barrel/"
     },
     {
+      "id": "duckcamo-barrel-fairway",
+      "dir": "templates/duckcamo-barrel-fairway/"
+    },
+    {
       "id": "duckcamo-alignment-stick-cover",
       "dir": "templates/duckcamo-alignment-stick-cover/"
     },
@@ -309,6 +321,10 @@
     {
       "id": "lightcamo-barrel",
       "dir": "templates/lightcamo-barrel/"
+    },
+    {
+      "id": "lightcamo-barrel-fairway",
+      "dir": "templates/lightcamo-barrel-fairway/"
     },
     {
       "id": "lightcamo-alignment-stick-cover",
@@ -363,6 +379,10 @@
       "dir": "templates/pattern-barrel/"
     },
     {
+      "id": "pattern-barrel-fairway",
+      "dir": "templates/pattern-barrel-fairway/"
+    },
+    {
       "id": "pattern-alignment-stick-cover",
       "dir": "templates/pattern-alignment-stick-cover/"
     },
@@ -403,6 +423,10 @@
       "dir": "templates/painted-barrel/"
     },
     {
+      "id": "painted-barrel-fairway",
+      "dir": "templates/painted-barrel-fairway/"
+    },
+    {
       "id": "painted-zipper-pouch",
       "dir": "templates/painted-zipper-pouch/"
     },
@@ -421,6 +445,10 @@
     {
       "id": "camotext-barrel",
       "dir": "templates/camotext-barrel/"
+    },
+    {
+      "id": "camotext-barrel-fairway",
+      "dir": "templates/camotext-barrel-fairway/"
     },
     {
       "id": "camotext-zipper-pouch",
@@ -481,6 +509,10 @@
     {
       "id": "patch-barrel",
       "dir": "templates/patch-barrel/"
+    },
+    {
+      "id": "patch-barrel-fairway",
+      "dir": "templates/patch-barrel-fairway/"
     },
     {
       "id": "patch-zipper-pouch",
@@ -579,6 +611,10 @@
       "dir": "templates/stripes-barrel/"
     },
     {
+      "id": "stripes-barrel-fairway",
+      "dir": "templates/stripes-barrel-fairway/"
+    },
+    {
       "id": "stripes-alignment-stick-cover",
       "dir": "templates/stripes-alignment-stick-cover/"
     },
@@ -659,6 +695,10 @@
     {
       "id": "range-finder-case",
       "dir": "proofs/range-finder-case/"
+    },
+    {
+      "id": "barrel-fairway",
+      "dir": "proofs/barrel-fairway/"
     }
   ]
 }

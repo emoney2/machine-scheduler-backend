@@ -1,0 +1,29 @@
+{
+ "name": "Circle Patch",
+ "product": "Barrel Fairway",
+ "w": 1071,
+ "h": 1235,
+ "pxPerInch": 60.0,
+ "fur": {
+  "name": "Light Grey Fur",
+  "mask": "fur.png"
+ },
+ "logo": {
+  "x": 492.39,
+  "y": 310.75,
+  "w": 89.34,
+  "h": 89.34,
+  "rot": 0
+ },
+ "slots": [],
+ "design": "patch",
+ "patch": {
+  "cx": 536.8,
+  "cy": 355.1,
+  "r": 61.5
+ },
+ "frame": "frame.png",
+ "notes": [
+  "made from the Barrel's template by headcover_tools/barrel_fairway.py"
+ ]
+}
