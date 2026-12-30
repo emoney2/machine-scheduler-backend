@@ -104,7 +104,7 @@ def register_routes(app, *, login_required, supabase=None):
     def needlepoint_ai_status():
         off = {"pair_count": 0, "ready": False, "ready_threshold": 0, "message": "Learning is on the desktop app only."}
         return jsonify({"configured": False, "provider": "none", "model": None, "models": [], "learning": off,
-                        "message": "AI suggestions are on the desktop app only."})
+                        "message": "Suggestions are on the desktop app only."})
 
     @app.route(f"{PREFIX}/api/learning/status", methods=["GET"])
     @login_required

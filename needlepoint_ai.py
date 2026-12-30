@@ -133,7 +133,7 @@ def prompt_for(rows: int, cols: int, product: str) -> str:
 def ask_ai(logo_png: bytes, chart_png: bytes, prompt: str, size: str) -> list[bytes]:
     key = api_key()
     if not key:
-        raise NeedlepointAIError("The AI key isn't set up on the server yet.")
+        raise NeedlepointAIError("Logo drawing isn't set up on the server yet.")
     files = [
         ("image[]", ("logo.png", logo_png, "image/png")),
         ("image[]", ("chart.png", chart_png, "image/png")),
@@ -143,14 +143,14 @@ def ask_ai(logo_png: bytes, chart_png: bytes, prompt: str, size: str) -> list[by
         r = requests.post("https://api.openai.com/v1/images/edits", headers={"Authorization": f"Bearer {key}"},
                           data=data, files=files, timeout=180)
     except requests.RequestException as e:
-        raise NeedlepointAIError("The AI didn't answer. Try again in a moment.") from e
+        raise NeedlepointAIError("The drawing didn't come back. Try again in a moment.") from e
     j = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
     if r.status_code != 200:
         msg = (j.get("error") or {}).get("message") if isinstance(j, dict) else None
         logger.warning("[needlepoint-ai] OpenAI %s: %s", r.status_code, msg)
         if r.status_code == 429:
-            raise NeedlepointAIError("The AI key hit its monthly limit or is busy. Try again later.")
-        raise NeedlepointAIError("The AI couldn't chart that logo. Try again.")
+            raise NeedlepointAIError("Logo drawing hit its monthly limit or is busy. Try again later.")
+        raise NeedlepointAIError("That logo couldn't be drawn. Try again.")
     return [base64.b64decode(d["b64_json"]) for d in j.get("data", []) if d.get("b64_json")]
 
 
@@ -454,7 +454,7 @@ def make_drafts(raw_logo: bytes, product: str = "belt", rows: int | None = None,
         if got:
             cells, palette = got
             cells = symmetrize(cells)
-            options.append({"rows": len(cells), "cols": len(cells[0]), "cells": cells, "palette": palette, "label": "AI"})
+            options.append({"rows": len(cells), "cols": len(cells[0]), "cells": cells, "palette": palette, "label": "Redrawn"})
     if not options:
-        raise NeedlepointAIError("The AI's drafts couldn't be read. Try again.")
+        raise NeedlepointAIError("The drawings couldn't be read. Try again.")
     return {"product": product, "chart": {"rows": r, "cols": c}, "options": options}

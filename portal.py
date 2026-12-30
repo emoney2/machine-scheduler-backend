@@ -989,7 +989,7 @@ class Portal:
             name = clean((it or {}).get("name"), 80) or "Logo"
             ai = mime in ("application/illustrator", "application/postscript") or name.lower().endswith(".ai")
             if mime not in LOGO_TYPES and not ai:
-                raise PortalError("Logos can be PNG, JPG, SVG, WEBP, PDF or Illustrator (AI).")
+                raise PortalError("Logos can be PNG, JPG, SVG, WEBP, PDF or Illustrator.")
             data = decode_b64(it.get("data"), MAX_LOGO_BYTES)
             if ai:   # kept as the PDF inside it, so it opens anywhere
                 from vector_logo import pdf_part
