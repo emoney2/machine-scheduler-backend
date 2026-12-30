@@ -358,7 +358,7 @@ def exact_draft(raw: bytes, rows: int, cols: int, coverage: float = 0.4):
     fill = fat.resize((gw, gh), Image.BOX).load()
     raw_l, fat_l = {}, {}
     for k, members in group.items():
-        m = ImageChops.multiply(q.point(lambda v, ms=tuple(members): 255 if v in ms else 0).convert("L"), ink)
+        m = ImageChops.multiply(q.point(lambda v, ms=tuple(members): 255 if v in ms else 0, "L"), ink)
         raw_l[k] = m.resize((gw, gh), Image.BOX).load()
         fat_l[k] = (m.filter(ImageFilter.MaxFilter(size)) if size >= 3 else m).resize((gw, gh), Image.BOX).load()
     ox, oy = (cols - gw) // 2, (rows - gh) // 2
