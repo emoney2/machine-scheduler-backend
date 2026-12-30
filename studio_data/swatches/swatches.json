@@ -439,12 +439,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#a8aca9",
+   "hex": "#d0d1d0",
    "solid": false,
    "tile": "gator-leather-metallic-silver-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@4172,1896",
-   "chip": "gator-leather-metallic-silver-chip.jpg"
+   "chip": "gator-leather-metallic-silver-chip.jpg",
+   "noLift": true,
+   "sheen": 0.55
   },
   {
    "id": "gator-leather-metallic-gold",
@@ -452,12 +454,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#b09051",
+   "hex": "#c79b4e",
    "solid": false,
    "tile": "gator-leather-metallic-gold-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@3920,1896",
-   "chip": "gator-leather-metallic-gold-chip.jpg"
+   "chip": "gator-leather-metallic-gold-chip.jpg",
+   "noLift": true,
+   "sheen": 0.46
   },
   {
    "id": "gator-leather-pink",
@@ -465,12 +469,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#e2928a",
+   "hex": "#e39d96",
    "solid": false,
    "tile": "gator-leather-pink-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@3668,1896",
-   "chip": "gator-leather-pink-chip.jpg"
+   "chip": "gator-leather-pink-chip.jpg",
+   "noLift": true,
+   "sheen": 0.15
   },
   {
    "id": "gator-leather-orange",
@@ -478,12 +484,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#c7572b",
+   "hex": "#db7b2d",
    "solid": false,
    "tile": "gator-leather-orange-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@3416,1896",
-   "chip": "gator-leather-orange-chip.jpg"
+   "chip": "gator-leather-orange-chip.jpg",
+   "noLift": true,
+   "sheen": 0.34
   },
   {
    "id": "gator-leather-red",
@@ -491,12 +499,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#853337",
+   "hex": "#872530",
    "solid": false,
    "tile": "gator-leather-red-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@3164,1895",
-   "chip": "gator-leather-red-chip.jpg"
+   "chip": "gator-leather-red-chip.jpg",
+   "noLift": true,
+   "sheen": 0.36
   },
   {
    "id": "gator-leather-navy-blue",
@@ -504,12 +514,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#262932",
+   "hex": "#323b4b",
    "solid": false,
    "tile": "gator-leather-navy-blue-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@2912,1896",
-   "chip": "gator-leather-navy-blue-chip.jpg"
+   "chip": "gator-leather-navy-blue-chip.jpg",
+   "noLift": true,
+   "sheen": 0.12
   },
   {
    "id": "gator-leather-denim",
@@ -517,12 +529,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#4a5160",
+   "hex": "#49566e",
    "solid": false,
    "tile": "gator-leather-denim-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@2660,1895",
-   "chip": "gator-leather-denim-chip.jpg"
+   "chip": "gator-leather-denim-chip.jpg",
+   "noLift": true,
+   "sheen": 0.32
   },
   {
    "id": "gator-leather-light-blue",
@@ -530,12 +544,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#507aab",
+   "hex": "#6ea3d5",
    "solid": false,
    "tile": "gator-leather-light-blue-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@2408,1895",
-   "chip": "gator-leather-light-blue-chip.jpg"
+   "chip": "gator-leather-light-blue-chip.jpg",
+   "noLift": true,
+   "sheen": 0.24
   },
   {
    "id": "gator-leather-dark-green",
@@ -543,12 +559,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#21312d",
+   "hex": "#295147",
    "solid": false,
    "tile": "gator-leather-dark-green-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@2151,1895",
-   "chip": "gator-leather-dark-green-chip.jpg"
+   "chip": "gator-leather-dark-green-chip.jpg",
+   "noLift": true,
+   "sheen": 0.24
   },
   {
    "id": "gator-leather-yellow",
@@ -556,12 +574,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#e8b81a",
+   "hex": "#ecc82e",
    "solid": false,
    "tile": "gator-leather-yellow-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@1904,1898",
-   "chip": "gator-leather-yellow-chip.jpg"
+   "chip": "gator-leather-yellow-chip.jpg",
+   "noLift": true,
+   "sheen": 0.15
   },
   {
    "id": "gator-leather-white",
@@ -569,12 +589,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#e2e2e2",
+   "hex": "#ecebe9",
    "solid": false,
    "tile": "gator-leather-white-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@1647,1895",
-   "chip": "gator-leather-white-chip.jpg"
+   "chip": "gator-leather-white-chip.jpg",
+   "noLift": true,
+   "sheen": 0.18
   },
   {
    "id": "gator-leather-cognac",
@@ -582,13 +604,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#803c1c",
+   "hex": "#8e532e",
    "solid": false,
    "tile": "gator-leather-cognac-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@1395,1898",
    "chip": "gator-leather-cognac-chip.jpg",
-   "noLift": true
+   "noLift": true,
+   "sheen": 0.3
   },
   {
    "id": "gator-leather-brown",
@@ -596,12 +619,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#2e2525",
+   "hex": "#42312b",
    "solid": false,
    "tile": "gator-leather-brown-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@1143,1898",
-   "chip": "gator-leather-brown-chip.jpg"
+   "chip": "gator-leather-brown-chip.jpg",
+   "noLift": true,
+   "sheen": 0.46
   },
   {
    "id": "gator-leather-light-grey",
@@ -609,12 +634,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#72716b",
+   "hex": "#9ca39e",
    "solid": false,
    "tile": "gator-leather-light-grey-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@891,1901",
-   "chip": "gator-leather-light-grey-chip.jpg"
+   "chip": "gator-leather-light-grey-chip.jpg",
+   "noLift": true,
+   "sheen": 0.4
   },
   {
    "id": "gator-leather-dark-grey",
@@ -622,12 +649,14 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#383839",
+   "hex": "#5f6262",
    "solid": false,
    "tile": "gator-leather-dark-grey-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@639,1901",
-   "chip": "gator-leather-dark-grey-chip.jpg"
+   "chip": "gator-leather-dark-grey-chip.jpg",
+   "noLift": true,
+   "sheen": 0.17
   },
   {
    "id": "gator-leather-black",
@@ -635,12 +664,74 @@
    "line": "Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#1c1c1d",
+   "hex": "#303033",
    "solid": false,
    "tile": "gator-leather-black-hide.jpg",
-   "tileInches": 24.0,
+   "tileInches": 6.667,
    "source": "p23@382,1901",
-   "chip": "gator-leather-black-chip.jpg"
+   "chip": "gator-leather-black-chip.jpg",
+   "noLift": true,
+   "sheen": 0.26
+  },
+  {
+   "id": "gator-leather-kelly-green",
+   "name": "Kelly Green",
+   "line": "Gator Leather",
+   "origin": "Italy",
+   "kind": "material",
+   "hex": "#347951",
+   "solid": false,
+   "tile": "gator-leather-kelly-green-hide.jpg",
+   "tileInches": 6.667,
+   "source": "photo-2026-12-30",
+   "chip": "gator-leather-kelly-green-chip.jpg",
+   "noLift": true,
+   "sheen": 0.4
+  },
+  {
+   "id": "gator-leather-cream",
+   "name": "Cream",
+   "line": "Gator Leather",
+   "origin": "Italy",
+   "kind": "material",
+   "hex": "#ded6b9",
+   "solid": false,
+   "tile": "gator-leather-cream-hide.jpg",
+   "tileInches": 6.667,
+   "source": "photo-2026-12-30",
+   "chip": "gator-leather-cream-chip.jpg",
+   "noLift": true,
+   "sheen": 0.28
+  },
+  {
+   "id": "gator-leather-metallic-copper",
+   "name": "Metallic Copper",
+   "line": "Gator Leather",
+   "origin": "Italy",
+   "kind": "material",
+   "hex": "#bf6d4c",
+   "solid": false,
+   "tile": "gator-leather-metallic-copper-hide.jpg",
+   "tileInches": 6.667,
+   "source": "photo-2026-12-30",
+   "chip": "gator-leather-metallic-copper-chip.jpg",
+   "noLift": true,
+   "sheen": 0.42
+  },
+  {
+   "id": "gator-leather-metallic-steel",
+   "name": "Metallic Steel",
+   "line": "Gator Leather",
+   "origin": "Italy",
+   "kind": "material",
+   "hex": "#585a63",
+   "solid": false,
+   "tile": "gator-leather-metallic-steel-hide.jpg",
+   "tileInches": 6.667,
+   "source": "photo-2026-12-30",
+   "chip": "gator-leather-metallic-steel-chip.jpg",
+   "noLift": true,
+   "sheen": 0.36
   },
   {
    "id": "ostrich-leather-brown-black",
@@ -877,12 +968,14 @@
    "line": "Rustic Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#774d42",
+   "hex": "#6f4934",
    "solid": false,
    "tile": "rustic-gator-leather-cognac-hide.jpg",
-   "tileInches": 6.5,
+   "tileInches": 6.667,
    "source": "p24@3689,350",
-   "chip": "rustic-gator-leather-cognac-chip.jpg"
+   "chip": "rustic-gator-leather-cognac-chip.jpg",
+   "noLift": true,
+   "sheen": 0.1
   },
   {
    "id": "rustic-gator-leather-brown",
@@ -890,12 +983,14 @@
    "line": "Rustic Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#473c3b",
+   "hex": "#453d38",
    "solid": false,
    "tile": "rustic-gator-leather-brown-hide.jpg",
-   "tileInches": 6.5,
+   "tileInches": 6.667,
    "source": "p24@3437,350",
-   "chip": "rustic-gator-leather-brown-chip.jpg"
+   "chip": "rustic-gator-leather-brown-chip.jpg",
+   "noLift": true,
+   "sheen": 0.11
   },
   {
    "id": "rustic-gator-leather-black",
@@ -903,12 +998,14 @@
    "line": "Rustic Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#363639",
+   "hex": "#353940",
    "solid": false,
    "tile": "rustic-gator-leather-black-hide.jpg",
-   "tileInches": 6.5,
+   "tileInches": 6.667,
    "source": "p24@3180,350",
-   "chip": "rustic-gator-leather-black-chip.jpg"
+   "chip": "rustic-gator-leather-black-chip.jpg",
+   "noLift": true,
+   "sheen": 0.15
   },
   {
    "id": "split-tone-gator-leather-black-charcoal",
