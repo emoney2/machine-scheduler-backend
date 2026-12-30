@@ -34,9 +34,15 @@ def crack(s):
     a=noise(s); b=noise(s*.6); return np.clip(1-np.abs(a)*5,0,1)*.7+np.clip(1-np.abs(b)*5,0,1)*.5
 noise1=noise(1.4)
 web=np.clip(crack(3.2)+crack(5)*.8,0,1.3)                    # fine pull-up crackle for the rustic hides
+SC=np.array(Image.open(S+'gator_scales.png').convert('L')).astype(float)/255   # how high each scale stands
+_s=G(SC,1.0); SH=((np.roll(_s,-1,1)-np.roll(_s,1,1))*.7+(np.roll(_s,-1,0)-np.roll(_s,1,0)))*4.5   # lit from the upper left
 C=lambda s:np.array([int(s[i:i+2],16) for i in (1,3,5)],float)
-def make(base,dark,light,contrast=1.35,gloss=.3,sheen=.2,burn=0,burnc=None,metal=0,rustic=0,rub=None,glossc=None):
+def make(base,dark,light,contrast=1.35,gloss=.3,sheen=.2,burn=0,burnc=None,metal=0,rustic=0,rub=None,glossc=None,soft=0):
     base,dark,light=C(base),C(dark),C(light)
+    if soft:   # white and cream: smooth scales with fine soft creases, as on the real covers
+        c=base*(1+soft*np.clip(SH,-1,1)[...,None]*np.where(SH>0,.35,1)[...,None])
+        c=c+(dark-c)*(np.clip(.62-SC,0,1)*.55)[...,None]
+        return np.clip(c*(1+.012*fine[...,None]),0,255)
     v=np.clip(flat*.36*contrast,-1,1)[...,None]
     c=np.where(v<0,base+(dark-base)*(-v),base+(light-base)*v)
     c=c*(1+.025*fine[...,None])
@@ -53,28 +59,28 @@ def make(base,dark,light,contrast=1.35,gloss=.3,sheen=.2,burn=0,burnc=None,metal
     return np.clip(c+(gc-c)*a,0,255)
 R={
 # base, groove, light
-'gator-leather-kelly-green':dict(base='#27754a',dark='#0e4426',light='#4b9d6c',gloss=.42,sheen=.26),
+'gator-leather-kelly-green':dict(base='#27754a',dark='#0e4426',light='#4b9d6c',gloss=.24,sheen=.26),
 'gator-leather-metallic-copper':dict(base='#c56a46',dark='#743017',light='#e29573',gloss=.38,sheen=.30,metal=1),
 'rustic-gator-leather-cognac':dict(base='#573a2e',dark='#2a1a17',light='#7a5442',gloss=.08,sheen=.12,rustic=1.0,rub='#a5683f'),
 'rustic-gator-leather-brown':dict(base='#3f3530',dark='#1c1614',light='#5d5049',gloss=.10,sheen=.07,rustic=.85,rub='#83695a'),
 'rustic-gator-leather-black':dict(base='#2c2d31',dark='#131316',light='#474950',gloss=.12,sheen=.12,rustic=.80,rub='#6d7078'),
 'gator-leather-pink':dict(base='#e8a099',dark='#c87068',light='#f6c4bd',gloss=.16,sheen=.10,burn=.40,burnc='#d9857a'),
-'gator-leather-cream':dict(base='#e4dcbd',dark='#b8ad88',light='#f3edd6',gloss=.28,sheen=.14),
+'gator-leather-cream':dict(soft=0.2,base='#e4dcbd',dark='#b8ad88',light='#f3edd6',gloss=.28,sheen=.14),
 'gator-leather-metallic-steel':dict(base='#53555f',dark='#22242c',light='#85868f',gloss=.24,sheen=.20,metal=1.1),
 'gator-leather-metallic-silver':dict(base='#e0e1e0',dark='#8b8e90',light='#f6f6f5',gloss=.35,sheen=.25,metal=.8),
 'gator-leather-metallic-gold':dict(base='#cc9c45',dark='#84591a',light='#ecc77e',gloss=.34,sheen=.28,metal=1),
 'gator-leather-navy-blue':dict(base='#2c3646',dark='#151b27',light='#4a566a',gloss=.18,sheen=.07),
-'gator-leather-red':dict(base='#8a1826',dark='#4a0712',light='#b53a48',gloss=.36,sheen=.22,burn=.45,burnc='#560a17'),
+'gator-leather-red':dict(base='#8a1826',dark='#4a0712',light='#b53a48',gloss=.20,sheen=.22,burn=.45,burnc='#560a17'),
 'gator-leather-orange':dict(base='#e27a1f',dark='#a94b0c',light='#f59b4c',gloss=.34,sheen=.24),
 'gator-leather-dark-grey':dict(base='#5b5f5f',dark='#333636',light='#808585',gloss=.24,sheen=.14),
 'gator-leather-black':dict(base='#29292c',dark='#0e0e10',light='#46464a',gloss=.26,sheen=.13),
 'gator-leather-yellow':dict(base='#f6cf1f',dark='#c69a08',light='#fbe25e',gloss=.18,sheen=.10,burn=.30,burnc='#dcb00c'),
-'gator-leather-white':dict(base='#fbfaf8',dark='#c9c7c3',light='#ffffff',gloss=.10,sheen=.12,contrast=.85),
+'gator-leather-white':dict(soft=0.2,base='#fbfaf8',dark='#d2d0cc',light='#ffffff',gloss=.10,sheen=.12,contrast=.8),
 'gator-leather-cognac':dict(base='#985228',dark='#4e2510',light='#c4824a',gloss=.30,sheen=.18,burn=.80,burnc='#47200f'),
-'gator-leather-brown':dict(base='#2d1b13',dark='#0e0705',light='#4a3226',gloss=.50,sheen=.40),
-'gator-leather-light-grey':dict(base='#9ba29d',dark='#6e7571',light='#bcc2bd',gloss=.52,sheen=.26),
+'gator-leather-brown':dict(base='#2d1b13',dark='#0e0705',light='#46302a',gloss=.22,sheen=.40),
+'gator-leather-light-grey':dict(base='#9ba29d',dark='#6e7571',light='#bcc2bd',gloss=.32,sheen=.26),
 'gator-leather-dark-green':dict(base='#1f4d42',dark='#0b231f',light='#46776a',gloss=.24,sheen=.16,burn=.35,burnc='#12332c'),
-'gator-leather-denim':dict(base='#3f4f6b',dark='#1b2438',light='#76869f',gloss=.36,sheen=.22,burn=.55,burnc='#25314a'),
+'gator-leather-denim':dict(base='#3f4f6b',dark='#1b2438',light='#76869f',gloss=.22,sheen=.22,burn=.55,burnc='#25314a'),
 'gator-leather-light-blue':dict(base='#69a4da',dark='#3f78b0',light='#95c3ec',gloss=.28,sheen=.16),
 }
 if __name__=='__main__':
