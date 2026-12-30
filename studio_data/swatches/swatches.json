@@ -1233,13 +1233,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#171c29",
+   "hex": "#333a4b",
    "solid": false,
    "tile": "distressed-leather-navy-blue-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@2651,1127",
    "noLift": true,
-   "chip": "distressed-leather-navy-blue-chip.jpg"
+   "chip": "distressed-leather-navy-blue-chip.jpg",
+   "sheen": 0.04
   },
   {
    "id": "distressed-leather-forest-green",
@@ -1247,13 +1248,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#232a28",
+   "hex": "#345143",
    "solid": false,
    "tile": "distressed-leather-forest-green-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@2399,1127",
    "noLift": true,
-   "chip": "distressed-leather-forest-green-chip.jpg"
+   "chip": "distressed-leather-forest-green-chip.jpg",
+   "sheen": 0.06
   },
   {
    "id": "distressed-leather-olive",
@@ -1261,13 +1263,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#2c2d24",
+   "hex": "#555d42",
    "solid": false,
    "tile": "distressed-leather-olive-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@2142,1127",
    "noLift": true,
-   "chip": "distressed-leather-olive-chip.jpg"
+   "chip": "distressed-leather-olive-chip.jpg",
+   "sheen": 0.05
   },
   {
    "id": "distressed-leather-sand",
@@ -1275,13 +1278,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#aa9074",
+   "hex": "#f3ce95",
    "solid": false,
    "tile": "distressed-leather-sand-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@1895,1130",
    "noLift": true,
-   "chip": "distressed-leather-sand-chip.jpg"
+   "chip": "distressed-leather-sand-chip.jpg",
+   "sheen": 0.04
   },
   {
    "id": "distressed-leather-brown",
@@ -1289,13 +1293,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#41322a",
+   "hex": "#a26034",
    "solid": false,
    "tile": "distressed-leather-brown-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@1638,1127",
    "noLift": true,
-   "chip": "distressed-leather-brown-chip.jpg"
+   "chip": "distressed-leather-brown-chip.jpg",
+   "sheen": 0.06
   },
   {
    "id": "distressed-leather-chestnut",
@@ -1303,13 +1308,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#42211c",
+   "hex": "#8d4b30",
    "solid": false,
    "tile": "distressed-leather-chestnut-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@1386,1126",
    "noLift": true,
-   "chip": "distressed-leather-chestnut-chip.jpg"
+   "chip": "distressed-leather-chestnut-chip.jpg",
+   "sheen": 0.07
   },
   {
    "id": "distressed-leather-dark-brown",
@@ -1317,13 +1323,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#2a1d1e",
+   "hex": "#3c2d26",
    "solid": false,
    "tile": "distressed-leather-dark-brown-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@1134,1126",
    "noLift": true,
-   "chip": "distressed-leather-dark-brown-chip.jpg"
+   "chip": "distressed-leather-dark-brown-chip.jpg",
+   "sheen": 0.07
   },
   {
    "id": "distressed-leather-slate-grey",
@@ -1331,13 +1338,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#5e5b56",
+   "hex": "#8e8b83",
    "solid": false,
    "tile": "distressed-leather-slate-grey-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@882,1129",
    "noLift": true,
-   "chip": "distressed-leather-slate-grey-chip.jpg"
+   "chip": "distressed-leather-slate-grey-chip.jpg",
+   "sheen": 0.03
   },
   {
    "id": "distressed-leather-charcoal",
@@ -1345,13 +1353,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#47413d",
+   "hex": "#565251",
    "solid": false,
    "tile": "distressed-leather-charcoal-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@630,1129",
    "noLift": true,
-   "chip": "distressed-leather-charcoal-chip.jpg"
+   "chip": "distressed-leather-charcoal-chip.jpg",
+   "sheen": 0.05
   },
   {
    "id": "distressed-leather-black",
@@ -1359,13 +1368,14 @@
    "line": "Distressed Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#232325",
+   "hex": "#2c2c2e",
    "solid": false,
    "tile": "distressed-leather-black-hide.jpg",
-   "tileInches": 4.5,
+   "tileInches": 10.24,
    "source": "p24@373,1129",
    "noLift": true,
-   "chip": "distressed-leather-black-chip.jpg"
+   "chip": "distressed-leather-black-chip.jpg",
+   "sheen": 0.07
   },
   {
    "id": "fur-interior-lining-tiger-print",
