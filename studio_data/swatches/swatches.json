@@ -813,12 +813,14 @@
    "line": "Ostrich Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#393839",
+   "hex": "#232325",
    "solid": false,
    "tile": "ostrich-leather-black-hide.jpg",
-   "tileInches": 10.19,
+   "tileInches": 10.24,
    "source": "p24@4107,1127",
-   "chip": "ostrich-leather-black-chip.jpg"
+   "chip": "ostrich-leather-black-chip.jpg",
+   "noLift": true,
+   "sheen": 0.1
   },
   {
    "id": "ostrich-leather-brown",
@@ -826,12 +828,14 @@
    "line": "Ostrich Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#534138",
+   "hex": "#614a3c",
    "solid": false,
    "tile": "ostrich-leather-brown-hide.jpg",
-   "tileInches": 10.19,
+   "tileInches": 10.24,
    "source": "p24@3855,1130",
-   "chip": "ostrich-leather-brown-chip.jpg"
+   "chip": "ostrich-leather-brown-chip.jpg",
+   "noLift": true,
+   "sheen": 0.04
   },
   {
    "id": "ostrich-leather-light-brown",
@@ -839,12 +843,14 @@
    "line": "Ostrich Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#834e34",
+   "hex": "#a7623f",
    "solid": false,
    "tile": "ostrich-leather-light-brown-hide.jpg",
-   "tileInches": 10.19,
+   "tileInches": 10.24,
    "source": "p24@3603,1130",
-   "chip": "ostrich-leather-light-brown-chip.jpg"
+   "chip": "ostrich-leather-light-brown-chip.jpg",
+   "noLift": true,
+   "sheen": 0.06
   },
   {
    "id": "ostrich-leather-tan",
@@ -852,12 +858,14 @@
    "line": "Ostrich Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#8d5b35",
+   "hex": "#ca8b4d",
    "solid": false,
    "tile": "ostrich-leather-tan-hide.jpg",
-   "tileInches": 10.19,
+   "tileInches": 10.24,
    "source": "p24@3346,1130",
-   "chip": "ostrich-leather-tan-chip.jpg"
+   "chip": "ostrich-leather-tan-chip.jpg",
+   "noLift": true,
+   "sheen": 0.04
   },
   {
    "id": "metallic-leather-red",
