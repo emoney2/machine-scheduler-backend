@@ -2038,36 +2038,42 @@
    "name": "Cognac",
    "line": "Weave Leather",
    "kind": "material",
-   "hex": "#6f452e",
+   "hex": "#9e633e",
    "solid": false,
    "tile": "weave-leather-cognac-hide.jpg",
-   "tileInches": 4.0,
+   "tileInches": 9.76,
    "chip": "weave-leather-cognac-chip.jpg",
-   "source": "p28"
+   "source": "p28",
+   "noLift": true,
+   "sheen": 0.06
   },
   {
    "id": "weave-leather-black",
    "name": "Black",
    "line": "Weave Leather",
    "kind": "material",
-   "hex": "#312e30",
+   "hex": "#29292c",
    "solid": false,
    "tile": "weave-leather-black-hide.jpg",
-   "tileInches": 4.0,
+   "tileInches": 10.2,
    "chip": "weave-leather-black-chip.jpg",
-   "source": "p28"
+   "source": "p28",
+   "noLift": true,
+   "sheen": 0.1
   },
   {
    "id": "weave-leather-brown",
    "name": "Brown",
    "line": "Weave Leather",
    "kind": "material",
-   "hex": "#41352d",
+   "hex": "#453731",
    "solid": false,
    "tile": "weave-leather-brown-hide.jpg",
-   "tileInches": 4.0,
+   "tileInches": 9.6,
    "chip": "weave-leather-brown-chip.jpg",
-   "source": "p28"
+   "source": "p28",
+   "noLift": true,
+   "sheen": 0.16
   },
   {
    "id": "ballistic-nylon-black",
