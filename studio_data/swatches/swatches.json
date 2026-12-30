@@ -1098,12 +1098,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#232425",
+   "hex": "#2d2f36",
    "solid": false,
    "tile": "split-tone-gator-leather-black-charcoal-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@2399,356",
-   "chip": "split-tone-gator-leather-black-charcoal-chip.jpg"
+   "chip": "split-tone-gator-leather-black-charcoal-chip.jpg",
+   "noLift": true,
+   "sheen": 0.36
   },
   {
    "id": "split-tone-gator-leather-black-lime",
@@ -1111,12 +1113,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#464b30",
+   "hex": "#3a4b27",
    "solid": false,
    "tile": "split-tone-gator-leather-black-lime-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@2142,356",
-   "chip": "split-tone-gator-leather-black-lime-chip.jpg"
+   "chip": "split-tone-gator-leather-black-lime-chip.jpg",
+   "noLift": true,
+   "sheen": 0.3
   },
   {
    "id": "split-tone-gator-leather-grey-grey",
@@ -1124,12 +1128,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#b6ad9a",
+   "hex": "#cbc4b2",
    "solid": false,
    "tile": "split-tone-gator-leather-grey-grey-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@1895,359",
-   "chip": "split-tone-gator-leather-grey-grey-chip.jpg"
+   "chip": "split-tone-gator-leather-grey-grey-chip.jpg",
+   "noLift": true,
+   "sheen": 0.22
   },
   {
    "id": "split-tone-gator-leather-brown-blue",
@@ -1137,12 +1143,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#251a1d",
+   "hex": "#473437",
    "solid": false,
    "tile": "split-tone-gator-leather-brown-blue-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@1638,356",
-   "chip": "split-tone-gator-leather-brown-blue-chip.jpg"
+   "chip": "split-tone-gator-leather-brown-blue-chip.jpg",
+   "noLift": true,
+   "sheen": 0.22
   },
   {
    "id": "split-tone-gator-leather-brown-caramel",
@@ -1150,12 +1158,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#513927",
+   "hex": "#6a4b2e",
    "solid": false,
    "tile": "split-tone-gator-leather-brown-caramel-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@1386,355",
-   "chip": "split-tone-gator-leather-brown-caramel-chip.jpg"
+   "chip": "split-tone-gator-leather-brown-caramel-chip.jpg",
+   "noLift": true,
+   "sheen": 0.2
   },
   {
    "id": "split-tone-gator-leather-black-brown",
@@ -1163,12 +1173,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#3c312e",
+   "hex": "#3b2e2a",
    "solid": false,
    "tile": "split-tone-gator-leather-black-brown-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@1134,355",
-   "chip": "split-tone-gator-leather-black-brown-chip.jpg"
+   "chip": "split-tone-gator-leather-black-brown-chip.jpg",
+   "noLift": true,
+   "sheen": 0.38
   },
   {
    "id": "split-tone-gator-leather-navy-brown",
@@ -1176,12 +1188,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#3e3a3a",
+   "hex": "#48454a",
    "solid": false,
    "tile": "split-tone-gator-leather-navy-brown-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@882,358",
-   "chip": "split-tone-gator-leather-navy-brown-chip.jpg"
+   "chip": "split-tone-gator-leather-navy-brown-chip.jpg",
+   "noLift": true,
+   "sheen": 0.26
   },
   {
    "id": "split-tone-gator-leather-brown-copper",
@@ -1189,12 +1203,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#9e6e54",
+   "hex": "#7d482a",
    "solid": false,
    "tile": "split-tone-gator-leather-brown-copper-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@630,358",
-   "chip": "split-tone-gator-leather-brown-copper-chip.jpg"
+   "chip": "split-tone-gator-leather-brown-copper-chip.jpg",
+   "noLift": true,
+   "sheen": 0.22
   },
   {
    "id": "split-tone-gator-leather-black-grey",
@@ -1202,12 +1218,14 @@
    "line": "Split-tone Gator Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#605d57",
+   "hex": "#474745",
    "solid": false,
    "tile": "split-tone-gator-leather-black-grey-hide.jpg",
-   "tileInches": 11.78,
+   "tileInches": 6.667,
    "source": "p24@373,358",
-   "chip": "split-tone-gator-leather-black-grey-chip.jpg"
+   "chip": "split-tone-gator-leather-black-grey-chip.jpg",
+   "noLift": true,
+   "sheen": 0.32
   },
   {
    "id": "distressed-leather-navy-blue",
