@@ -35,13 +35,17 @@ def crack(s):
 noise1=noise(1.4)
 web=np.clip(crack(3.2)+crack(5)*.8,0,1.3)                    # fine pull-up crackle for the rustic hides
 SC=np.array(Image.open(S+'gator_scales.png').convert('L')).astype(float)/255   # how high each scale stands
-_s=G(SC,1.0); SH=((np.roll(_s,-1,1)-np.roll(_s,1,1))*.7+(np.roll(_s,-1,0)-np.roll(_s,1,0)))*4.5   # lit from the upper left
+_y=[0,100,200,250,350,480,580,680,822]; _l=[300,310,300,300,305,290,275,262,300]; _r=[690,685,670,650,650,650,670,680,690]   # the strip of small scales
+_Y,_X=np.mgrid[0:HH,0:WW]; _X=(_X+190)%WW; ZONE=G(((_X>np.interp(_Y,_y,_l))&(_X<np.interp(_Y,_y,_r))).astype(float),7)
+SCH=G(SC,.8)-G(SC,4)   # just the thin creases between the small scales
 C=lambda s:np.array([int(s[i:i+2],16) for i in (1,3,5)],float)
 def make(base,dark,light,contrast=1.35,gloss=.3,sheen=.2,burn=0,burnc=None,metal=0,rustic=0,rub=None,glossc=None,soft=0):
     base,dark,light=C(base),C(dark),C(light)
-    if soft:   # white and cream: smooth scales with fine soft creases, as on the real covers
-        c=base*(1+soft*np.clip(SH,-1,1)[...,None]*np.where(SH>0,.35,1)[...,None])
-        c=c+(dark-c)*(np.clip(.62-SC,0,1)*.55)[...,None]
+    if soft:   # white and cream: flat scales with thin creases, no puffed middle (Justin, Dec 30); the side scales outlined, not dotted
+        big=np.clip(-flat-.35,0,2.2)/2.2*.75+groove*.35; side=np.clip(-SCH-.012,0,.09)/.09*.62
+        c=base+(dark-base)*np.clip(soft*(big*(1-ZONE)+side*ZONE),0,1)[...,None]
+        m=G(c.mean(2),30); c=c*(m.max()/m)[...,None]   # the sides exactly as light as the middle
+        c=c+(light-c)*(ridge*.30*(1-ZONE))[...,None]
         return np.clip(c*(1+.012*fine[...,None]),0,255)
     v=np.clip(flat*.36*contrast,-1,1)[...,None]
     c=np.where(v<0,base+(dark-base)*(-v),base+(light-base)*v)
@@ -65,7 +69,7 @@ R={
 'rustic-gator-leather-brown':dict(base='#3f3530',dark='#1c1614',light='#5d5049',gloss=.10,sheen=.07,rustic=.85,rub='#83695a'),
 'rustic-gator-leather-black':dict(base='#2c2d31',dark='#131316',light='#474950',gloss=.12,sheen=.12,rustic=.80,rub='#6d7078'),
 'gator-leather-pink':dict(base='#e8a099',dark='#c87068',light='#f6c4bd',gloss=.16,sheen=.10,burn=.40,burnc='#d9857a'),
-'gator-leather-cream':dict(soft=0.2,base='#e4dcbd',dark='#b8ad88',light='#f3edd6',gloss=.28,sheen=.14),
+'gator-leather-cream':dict(soft=1.0,base='#e4dcbd',dark='#b8ad88',light='#f3edd6',gloss=.28,sheen=.14),
 'gator-leather-metallic-steel':dict(base='#53555f',dark='#22242c',light='#85868f',gloss=.24,sheen=.20,metal=1.1),
 'gator-leather-metallic-silver':dict(base='#e0e1e0',dark='#8b8e90',light='#f6f6f5',gloss=.35,sheen=.25,metal=.8),
 'gator-leather-metallic-gold':dict(base='#cc9c45',dark='#84591a',light='#ecc77e',gloss=.34,sheen=.28,metal=1),
@@ -75,7 +79,7 @@ R={
 'gator-leather-dark-grey':dict(base='#5b5f5f',dark='#333636',light='#808585',gloss=.24,sheen=.14),
 'gator-leather-black':dict(base='#29292c',dark='#0e0e10',light='#46464a',gloss=.26,sheen=.13),
 'gator-leather-yellow':dict(base='#f6cf1f',dark='#c69a08',light='#fbe25e',gloss=.18,sheen=.10,burn=.30,burnc='#dcb00c'),
-'gator-leather-white':dict(soft=0.2,base='#fbfaf8',dark='#d2d0cc',light='#ffffff',gloss=.10,sheen=.12,contrast=.8),
+'gator-leather-white':dict(soft=1.0,base='#fbfaf8',dark='#d2d0cc',light='#ffffff',gloss=.10,sheen=.12,contrast=.8),
 'gator-leather-cognac':dict(base='#985228',dark='#4e2510',light='#c4824a',gloss=.30,sheen=.18,burn=.80,burnc='#47200f'),
 'gator-leather-brown':dict(base='#2d1b13',dark='#0e0705',light='#46302a',gloss=.22,sheen=.40),
 'gator-leather-light-grey':dict(base='#9ba29d',dark='#6e7571',light='#bcc2bd',gloss=.32,sheen=.26),
