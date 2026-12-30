@@ -933,12 +933,14 @@
    "line": "Heritage Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#1d1c21",
+   "hex": "#2c2c31",
    "solid": false,
    "tile": "heritage-leather-black-hide.jpg",
-   "tileInches": 5.35,
+   "tileInches": 10.24,
    "source": "p24@2162,1889",
-   "chip": "heritage-leather-black-chip.jpg"
+   "chip": "heritage-leather-black-chip.jpg",
+   "noLift": true,
+   "sheen": 0.08
   },
   {
    "id": "heritage-leather-red",
@@ -946,12 +948,14 @@
    "line": "Heritage Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#723035",
+   "hex": "#6a2f39",
    "solid": false,
    "tile": "heritage-leather-red-hide.jpg",
-   "tileInches": 5.35,
+   "tileInches": 10.24,
    "source": "p24@1915,1888",
-   "chip": "heritage-leather-red-chip.jpg"
+   "chip": "heritage-leather-red-chip.jpg",
+   "noLift": true,
+   "sheen": 0.12
   },
   {
    "id": "heritage-leather-navy-blue",
@@ -959,12 +963,14 @@
    "line": "Heritage Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#3d4e58",
+   "hex": "#394759",
    "solid": false,
    "tile": "heritage-leather-navy-blue-hide.jpg",
-   "tileInches": 5.35,
+   "tileInches": 10.24,
    "source": "p24@1658,1885",
-   "chip": "heritage-leather-navy-blue-chip.jpg"
+   "chip": "heritage-leather-navy-blue-chip.jpg",
+   "noLift": true,
+   "sheen": 0.08
   },
   {
    "id": "heritage-leather-light-grey",
@@ -972,12 +978,14 @@
    "line": "Heritage Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#b1a38d",
+   "hex": "#e7dac1",
    "solid": false,
    "tile": "heritage-leather-light-grey-hide.jpg",
-   "tileInches": 5.35,
+   "tileInches": 10.56,
    "source": "p24@1406,1888",
-   "chip": "heritage-leather-light-grey-chip.jpg"
+   "chip": "heritage-leather-light-grey-chip.jpg",
+   "noLift": true,
+   "sheen": 0.03
   },
   {
    "id": "heritage-leather-dark-green",
@@ -985,12 +993,14 @@
    "line": "Heritage Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#464a33",
+   "hex": "#57605a",
    "solid": false,
    "tile": "heritage-leather-dark-green-hide.jpg",
-   "tileInches": 5.35,
+   "tileInches": 10.24,
    "source": "p24@1154,1888",
-   "chip": "heritage-leather-dark-green-chip.jpg"
+   "chip": "heritage-leather-dark-green-chip.jpg",
+   "noLift": true,
+   "sheen": 0.05
   },
   {
    "id": "heritage-leather-light-brown",
@@ -998,12 +1008,14 @@
    "line": "Heritage Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#8f5f48",
+   "hex": "#7d5043",
    "solid": false,
    "tile": "heritage-leather-light-brown-hide.jpg",
-   "tileInches": 5.35,
+   "tileInches": 10.24,
    "source": "p24@902,1891",
-   "chip": "heritage-leather-light-brown-chip.jpg"
+   "chip": "heritage-leather-light-brown-chip.jpg",
+   "noLift": true,
+   "sheen": 0.05
   },
   {
    "id": "heritage-leather-brown",
@@ -1011,12 +1023,14 @@
    "line": "Heritage Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#423535",
+   "hex": "#844e3b",
    "solid": false,
    "tile": "heritage-leather-brown-hide.jpg",
-   "tileInches": 5.35,
+   "tileInches": 10.56,
    "source": "p24@650,1891",
-   "chip": "heritage-leather-brown-chip.jpg"
+   "chip": "heritage-leather-brown-chip.jpg",
+   "noLift": true,
+   "sheen": 0.16
   },
   {
    "id": "heritage-leather-charcoal",
@@ -1024,12 +1038,14 @@
    "line": "Heritage Leather",
    "origin": "Italy",
    "kind": "material",
-   "hex": "#333334",
+   "hex": "#353537",
    "solid": false,
    "tile": "heritage-leather-charcoal-hide.jpg",
-   "tileInches": 5.35,
+   "tileInches": 10.56,
    "source": "p24@393,1891",
-   "chip": "heritage-leather-charcoal-chip.jpg"
+   "chip": "heritage-leather-charcoal-chip.jpg",
+   "noLift": true,
+   "sheen": 0.14
   },
   {
    "id": "rustic-gator-leather-cognac",
