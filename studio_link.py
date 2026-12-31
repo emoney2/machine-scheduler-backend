@@ -143,10 +143,17 @@ class StudioLink:
                 # each design on each product: its newest picture (a save that skipped a product keeps the last one)
                 best = {}
                 nv = mine[0]["ver"] if mine else ""
+                # the products each design's newest save was limited to (the club's picks): a save skips the ones that
+                # haven't changed, so their pictures are older but still current
+                kept = {}
+                for p in lst:
+                    if p["letter"] not in kept or p["batch"] > kept[p["letter"]][0]:
+                        kept[p["letter"]] = (p["batch"], p.get("only") or [])
                 for p in lst:
                     # a picture left over from an older save that was drawn by an older Studio (a product since dropped
                     # from the design, e.g. Camo Text on the range finder): gone, never shown as the current design
-                    if done and nv and p["batch"] != newest and p["ver"] != nv and (not listed or p["letter"] in got):
+                    if done and nv and p["batch"] != newest and p["ver"] != nv and (not listed or p["letter"] in got) \
+                            and p["product"] not in kept[p["letter"]][1]:
                         continue
                     if p["letter"] in letters:
                         key = (p["letter"], p["product"])
