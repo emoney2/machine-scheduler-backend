@@ -87,7 +87,7 @@ HOLES = ["9", "18", "27", "36+"]
 STUDIO_PRODUCT_ORDER = ["Driver", "Fairway", "Hybrid", "Utility", "Blade", "Long Neck Blade", "Mallet", "Mid Mallet",
                         "Center Shaft Mallet", "Center Shafted Mallet", "Round Mallet", "DF3 Mallet", "Barrel", "Barrel Fairway",
                         "Alignment Stick Cover", "Zipper Pouch", "Valuables Pouch", "Range Finder Case", "Yardage Book Holder", "Scorecard Holder",
-                        "Wine Tote"]
+                        "Wine Tote", "Printed Towel"]
 PRODUCTS = ["Driver", "Fairway", "Hybrid", "Blade Putter", "Mallet Putter", "Mid Mallet", "Center Shaft Mallet",
             "DF3 Mallet", "Barrel", "Alignment Stick Cover", "Zipper Pouch", "Valuables Pouch", "Wine Tote",
             "Yardage Book Holder", "Towels", "Needlepoint Belts"]
