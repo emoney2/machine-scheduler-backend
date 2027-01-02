@@ -34818,6 +34818,50 @@ try:
 except Exception:
     logger.exception("Logo drop routes failed to load")
 
+# ─── Material labels: QR labels for the racks, and the receive / count screen they open ───
+def _material_labels_send_to_printer(fname, body):
+    drive = get_drive_service()
+    _upsert_drive_file_bytes(
+        drive, _get_label_print_drive_folder_id(drive), fname, body, "application/pdf"
+    )
+
+
+def _material_labels_after_write(material_name):
+    for clear in (
+        invalidate_overview_combined_cache,
+        invalidate_materials_needed_cache,
+        invalidate_material_inventory_status_cache,
+        _invalidate_material_status,
+    ):
+        try:
+            clear()
+        except Exception:
+            logger.warning("material labels: a cache did not clear", exc_info=True)
+    try:
+        socketio.emit(
+            "materialsUpdated",
+            {"status": "ok", "source": "material-label", "material": material_name},
+        )
+    except Exception:
+        logger.warning("material labels: socket emit failed", exc_info=True)
+
+
+try:
+    import material_labels as _material_labels
+
+    _material_labels.register_routes(
+        app,
+        login_required=login_required_session,
+        sheets=get_sheets_service,
+        spreadsheet_id=SPREADSHEET_ID,
+        sheet_lock=acquire_sheet_lock,
+        send_to_printer=_material_labels_send_to_printer,
+        after_write=_material_labels_after_write,
+        logger=logger,
+    )
+except Exception:
+    logger.exception("Material label routes failed to load")
+
 # ─── Studio on the TV: the design on screen in the Headcover Studio, shown full quality on a TV ───
 try:
     import studio_tv as _studio_tv
